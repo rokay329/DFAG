@@ -311,7 +311,7 @@
       const pulse = full && Math.floor(time * 3) % 2 === 0;
       const P = (a, r) => [RG.x + Math.cos(a) * r, RG.y + Math.sin(a) * r * SQ];
       const uOf = a => { const u = ((a - Math.PI / 2) % TAU + TAU * 2) % TAU / TAU; return Math.min(u, 1 - u) * 2; };
-      const col = (a, hot) => !(on && uOf(a) <= k) ? (hot ? BR.scar2 : BR.scar) : blink ? BR.white : hot ? (pulse ? BR.hot : BR.mid) : BR.lo;
+      const col = (a, hot) => SUNK > 0 && 1 - uOf(a) <= SUNK ? (hot ? (Math.floor(time * 6 + a * 9) % 5 ? '#e0b040' : '#ffe9a0') : '#9a7028') /* v3.85 정화: 뒤(왕관 쪽)에서 앞으로 금빛 */ : !(on && uOf(a) <= k) ? (hot ? BR.scar2 : BR.scar) : blink ? BR.white : hot ? (pulse ? BR.hot : BR.mid) : BR.lo;
       const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(snap2(x), snap2(y), 2, 2); };
       const line = (a0, r0, a1, r1, hot) => { const p = P(a0, r0), q = P(a1, r1), n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.5); for (let i = 0; i <= n; i++) { const f = i / n; dot(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, col(a0 + (a1 - a0) * f, hot)); } };
       const arc = (r, a0, a1, hot) => { const n = Math.ceil(r * Math.abs(a1 - a0) * 0.75); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, [x, y] = P(a, r); dot(x, y, col(a, hot)); } };
@@ -380,10 +380,11 @@
     function update(dt) {
       const R = R0(); if (!R || R.seqT == null) return;
       if (R.talkOn) { flashT = Math.max(0, flashT - dt); TRUTH.update(dt); return; } // v3.83 제단 말주머니가 끝날 때까지 연출 멈춤
+      if (R.dayT != null || R.snapReq) { dayUpdate(R, dt); return; } if (R.sunT != null) { sunUpdate(R, dt); return; } // v3.85 태양석 정화 → 낮의 도시
       const t0 = R.seqT, t = R.seqT += dt, ev = R.ev, hit = (k, at) => { if (!ev[k] && t >= at) { ev[k] = true; return true; } return false; };
       for (const k in pressed) pressed[k] = false; G.prompt = null; flashT = Math.max(0, flashT - dt); // 연출 중엔 update 본체를 건너뛰므로 번쩍임은 여기서 줄인다
       for (let i = 0; i < 3; i++) { if (hit('e' + i, TL.emerge[i])) sfx('blip', 1.2 + i * 0.15); if (hit('s' + i, TL.snap[i] + TL.snapDur)) sfx('coin', 0.9 + i * 0.1); }
-      if (hit('done', TL.done)) { sfx('awaken'); flashT = 0.12; flashColor = '#fff0c0'; }
+      if (hit('done', TL.done)) { sfx('awaken'); flashT = 0.12; flashColor = '#fff0c0'; if (G.sunstone) { sunStart(R); return; } }
       if (hit('ring', TL.ring)) sfx('boss');
       if (hit('crumble', TL.crumble)) { sfx('block', 0.5); sfx('drop', 0.5); }
       if (hit('ban', TL.banner)) banner('재의 왕관', '바친 왕관이 재가 되어 흩어졌습니다');
@@ -392,11 +393,138 @@
       if (t >= TL.end && t0 < TL.end) finish();
     }
 
+    // ================================================================ v3.85 태양석 정화 → 낮의 도시
+    // 태양석을 가진 채 파편을 바치면: 세 조각이 맞물린 직후(TL.done) 붉은 낙인 · 잿빛 왕관 대신 이 연출로 갈라짐.
+    //  ① 정화 (R.sunT): 태양석이 주인공 품에서 떠올라 왕관 위로 → 두 번 고동 → 「찰나의 해」 → 낙인이 금빛으로 → 왕관이 방석에 내려앉음
+    //  ② 낮의 도시 (R.dayT): 화면이 재가 되어 날아가며 「재가 되기 전의 성채」가 드러남 → 지명 문구 → 캐릭터별 감상 대사 → (임시) 4장으로
+    const SUNT = { rise: 0.3, fly: 0.9, arrive: 1.7, p1: 1.8, p2: 2.15, flash: 2.5, sunEnd: 3.9, land: 4.8, end: 5.9 };
+    const DAYT = { START: 0.4, SWEEP: 2.9, LIFE: 1.15, TB: 4.6, BLEN: 3.4, TD: 8.8, LINE: 2.5, FADE: 0.9 };
+    const DAY_TITLE = '낮의 도시', DAY_NTH = '첫 번째 낮', DAY_SUB = '눈이 부시도록 찬란한 빛이 하늘에서 쏟아져 내린다';
+    const DAY_SAY = { knight: ['…눈을 뜨기가 어렵군.', '이것이 {해}인가.', '팔의 통증이… 멎었다.', '재가 되기 전의 왕도가 이런 모습이었나.'],
+      ranger: ['…눈부셔.', '그림자가 이렇게 길어질 수도 있구나.', '이게 그 {해}라는 거야?', '…따뜻하네. 기분 나쁘게.'],
+      mage: ['하늘이… 푸른색이에요.', '별이 하나도 보이지 않아요.', '저 빛 하나가 밤을 전부 밀어낸 거군요.', '이것이 {해}. 그리고 {낮}…'],
+      priest: ['아아…', '이렇게 따뜻한 빛은 처음이에요.', '신께서 침묵하신 것이 아니었군요.', '우리가 {해}를 잃어버렸던 거예요.'],
+      gunner: ['…젠장, 눈부시군.', '이게 그 {해}라는 건가.', '재 한 줌 없는 왕도라.', '…나쁘지 않군.'] };
+    const BYR = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dq = (x, y) => BYR[((y & 3) << 2) | (x & 3)] / 16;
+    const SUNS = ['...k...', '..kYk..', '.kYWYk.', 'kYWWWYk', '.kYWYk.', '..kOk..', '...k...'], SUNS_P = { k: '#5a3a08', Y: '#ffd860', W: '#fff6d0', O: '#e8a030' };
+    let SUNK = 0, HIDEP = false, DRAWP = false;
+    const sunStart = R => { R.sunT = 0; R.sunEv = {}; dayImg(); };
+    const crownRest = () => { const lay = L(), C = crownArt(); return lay.AY + 6 - C.h * CS / 2 + 4; };
+    function sunCrown(s) { const lay = L(); if (s < SUNT.sunEnd) return [lay.air.x, lay.air.y + (Math.floor(s / 0.4) % 2 ? -2 : 0)]; const k = clampV((stepT(s, 12) - SUNT.sunEnd) / (SUNT.land - SUNT.sunEnd), 0, 1), e = k * k * (3 - 2 * k); return [lay.air.x, Math.round((lay.air.y + (crownRest() - lay.air.y) * e) / 2) * 2]; }
+    function stonePos(R, s) { const P0 = R.seqP, lay = L(), up = [P0.x, P0.y - 58], to = [lay.air.x, lay.air.y - 36];
+      if (s < SUNT.rise) return null;
+      if (s < SUNT.fly) { const k = ease((s - SUNT.rise) / (SUNT.fly - SUNT.rise)); return [P0.x, P0.y - 26 - 32 * k]; }
+      if (s < SUNT.arrive) { const k = ease((stepT(s, 20) - SUNT.fly) / (SUNT.arrive - SUNT.fly)), mx = (up[0] + to[0]) / 2 + 50, my = Math.min(up[1], to[1]) - 40, a = (1 - k) * (1 - k), b = 2 * (1 - k) * k, c = k * k; return [a * up[0] + b * mx + c * to[0], a * up[1] + b * my + c * to[1]]; }
+      return [to[0], to[1] + (Math.floor(s / 0.3) % 2 ? -2 : 0)]; }
+    function drawStone(x, y) { SUNS.forEach((r, j) => { for (let i = 0; i < r.length; i++) { if (r[i] === '.') continue; ctx.fillStyle = SUNS_P[r[i]]; ctx.fillRect(snap2(x) + (i - 3) * 2, snap2(y) + (j - 3) * 2, 2, 2); } }); }
+    function dglow(cx, cy, r, col, a) { for (let y = -r; y <= r; y += 2) for (let x = -r; x <= r; x += 2) { const d = Math.hypot(x, y) / r; if (d > 1) continue; if (dq((cx + x) >> 1, (cy + y) >> 1) < (1 - d) * a) { ctx.fillStyle = col; ctx.fillRect(snap2(cx + x), snap2(cy + y), 2, 2); } } }
+    function sunUpdate(R, dt) {
+      const s = R.sunT += dt, ev = R.sunEv, hit = (k, at) => { if (!ev[k] && s >= at) { ev[k] = true; return true; } return false; };
+      for (const k in pressed) pressed[k] = false; G.prompt = null; flashT = Math.max(0, flashT - dt);
+      if (hit('rise', SUNT.rise)) sfx('blip', 1.4);
+      if (hit('fly', SUNT.fly)) sfx('select');
+      if (hit('p1', SUNT.p1)) sfx('coin', 0.8); if (hit('p2', SUNT.p2)) sfx('coin', 1.0);
+      if (hit('flash', SUNT.flash)) { sfx('awaken'); flashT = 0.3; flashColor = '#fff6d0'; }
+      if (hit('land', SUNT.land)) sfx('coin', 0.7);
+      if (s >= SUNT.end - 0.06) HIDEP = true; // 옛 화면을 찍기 한 프레임 앞서 주인공을 숨김 (전환 중엔 따로 그림)
+      if (s >= SUNT.end) R.snapReq = true;
+    }
+    function sunTop(R) { // 어둠 위: 왕관 · 태양석 · 찰나의 해
+      const s = R.sunT, C = crownArt(), lay = L(), [cx, cy] = sunCrown(s), ox = cx - C.w, oy = cy - C.h;
+      ctx.imageSmoothingEnabled = false;
+      sparks(TL.done + s, TL.done, lay.air.x, lay.air.y, ['#ffe9a0', '#ffffff', '#e0b040'], 20, 300);
+      const sx = lay.air.x, sy = lay.air.y - 36;
+      if (s >= SUNT.flash && s < SUNT.sunEnd) { // 찰나의 해: 원반 + 도는 빛살
+        const k = s < SUNT.flash + 0.15 ? (s - SUNT.flash) / 0.15 : s < 3.4 ? 1 : Math.max(0, 1 - (s - 3.4) / (SUNT.sunEnd - 3.4)), rr = Math.round(14 * k);
+        dglow(sx, sy, 30 + Math.round(60 * k), '#ffd860', 0.55 * k);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + stepT(s, 12) * 0.9, len = (i % 2 ? 46 : 70) * k; for (let d = rr + 4; d < rr + len; d += 4) { ctx.fillStyle = d < rr + len * 0.5 ? '#fff6d0' : '#ffd860'; ctx.fillRect(snap2(sx + Math.cos(a) * d), snap2(sy + Math.sin(a) * d), 2, 2); } }
+        for (let y = -rr; y <= rr; y += 2) for (let x = -rr; x <= rr; x += 2) { const d = Math.hypot(x, y); if (d > rr) continue; ctx.fillStyle = d > rr - 3 ? '#ffd860' : '#fff6d0'; ctx.fillRect(snap2(sx + x), snap2(sy + y), 2, 2); }
+      }
+      if (s >= SUNT.land) { const p = Math.max(0, Math.sin(clampV((s - SUNT.land) / (SUNT.end - SUNT.land), 0, 1) * Math.PI)); dglow(cx, cy, 44, '#ffe9a0', 0.7 * p); } // 정화된 왕관의 고동
+      blit(C.full, ox, oy);
+      if (s >= SUNT.flash + 0.2 && Math.floor(s * 6) % 3 === 0) for (let i = 0; i < 3; i++) { ctx.fillStyle = '#ffffff'; ctx.fillRect(snap2(ox + C.pc[i][0] * CS), snap2(oy + C.pc[i][1] * CS - 2), 2, 2); } // 보석 반짝임
+      if (s < SUNT.flash) { const p = stonePos(R, s); if (p) {
+        if (s > SUNT.fly && s < SUNT.arrive + 0.2) for (let k = 1; k <= 5; k++) { const q = stonePos(R, s - k * 0.06); if (!q) continue; ctx.fillStyle = k % 2 ? '#ffd860' : '#fff6d0'; ctx.fillRect(snap2(q[0] + (hash(k * 3) - 0.5) * 6), snap2(q[1] + (hash(k * 7) - 0.5) * 6), 2, 2); }
+        for (const t0 of [SUNT.p1, SUNT.p2]) { const u = (s - t0) / 0.32; if (u >= 0 && u < 1) { const r = 6 + u * 26; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; if ((i + Math.floor(u * 4)) % 2) continue; ctx.fillStyle = u < 0.5 ? '#fff6d0' : '#ffd860'; ctx.fillRect(snap2(p[0] + Math.cos(a) * r), snap2(p[1] + Math.sin(a) * r), 2, 2); } } }
+        if (Math.floor(s * 8) % 2) dglow(snap2(p[0]), snap2(p[1]), 12, '#ffd860', 0.5);
+        drawStone(p[0], p[1]); } }
+      if (s >= SUNT.flash + 0.3) for (let i = 0; i < 14; i++) { const ph = ((s - SUNT.flash) * 0.5 + hash(i * 4)) % 1; if (hash(i * 11) > clampV((s - SUNT.flash) / 1.2, 0, 1)) continue; ctx.fillStyle = i % 3 ? '#f2d78c' : '#ffffff'; ctx.fillRect(snap2(lay.ring.x + (hash(i) - 0.5) * 240), snap2(lay.ring.y + 20 - ph * 120), 2, 2); } // 피어오르는 빛 알갱이
+    }
+    function sunLights(R, list) { const s = R.sunT, lay = L(), [cx, cy] = sunCrown(s), p = s < SUNT.flash ? stonePos(R, s) : null;
+      list.push({ x: cx, y: cy, r: 90, a: 0.85, c: '255,200,110', ca: 0.12 });
+      if (p) list.push({ x: p[0], y: p[1], r: 46, a: 0.8, c: '255,216,96', ca: 0.2 });
+      if (s >= SUNT.flash) { const k = s < 3.4 ? 1 : Math.max(0.35, 1 - (s - 3.4) / 1.4 * 0.65); list.push({ x: lay.air.x, y: lay.air.y - 36, r: 520 * k, a: 1, c: '255,224,160', ca: 0.16 * k }); list.push({ x: lay.ring.x, y: lay.ring.y, r: 200, a: 0.6, c: '255,200,110', ca: 0.1 }); } }
+
+    // ---- 낮의 도시: 옛 화면(찍어 둔 그림)이 칸 단위로 재가 되어 날아가고 새 맵이 드러남 — 화면 좌표, 2px 칸
+    let DCV = null; const dcv = () => { if (!DCV) { const c = document.createElement('canvas'); c.width = VW; c.height = VH; DCV = { c, g: c.getContext('2d', { willReadFrequently: true }) }; } return DCV; }; // v3.85 화면 그림을 읽고 쓰는 일은 전부 이 보조 캔버스에서 — 게임 캔버스에서 직접 읽으면 브라우저가 그 캔버스를 느린 방식으로 바꿔 이후 프레임이 떨어짐
+    let DAYI = null, DAYN = null, DAYO = null, DBUF = null, DTH = null, DR1 = null, DR2 = null, DR3 = null, DSH = null, DPART = null;
+    function dayImg() { if (DAYI || typeof DAYCITY_PNG === 'undefined') return; DAYI = new Image(); DAYI.onload = () => { const g = dcv().g; g.drawImage(DAYI, 0, 0); DAYN = g.getImageData(0, 0, VW, VH).data; }; DAYI.src = 'data:image/png;base64,' + DAYCITY_PNG; }
+    function dayPrep() { const CW = VW / 2, CH = VH / 2, hs = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }, sm = t => t * t * (3 - 2 * t);
+      const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi), a = hs(xi, yi), b = hs(xi + 1, yi), c = hs(xi, yi + 1), d = hs(xi + 1, yi + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+      DBUF = ctx.createImageData(VW, VH); DTH = new Float32Array(CW * CH); DR1 = new Float32Array(CW * CH); DR2 = new Float32Array(CW * CH); DR3 = new Float32Array(CW * CH); DPART = new Int32Array(60000 * 3);
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const i = y * CW + x; DR1[i] = hs(x * 1.7, y * 2.3); DR2[i] = hs(x * 3.1 + 7, y * 1.3 + 3); DR3[i] = hs(x * 0.7 + 19, y * 4.1 + 11);
+        DTH[i] = DAYT.SWEEP * (x / CW) * 0.86 + 0.34 * (y / CH) + 0.55 * (vn(x / 34, y / 26) - 0.5) + 0.2 * (vn(x / 9, y / 7) - 0.5) + 0.1 * DR1[i]; } }
+    const dayLines = () => DAY_SAY[G.cls] || DAY_SAY.knight;
+    const dayEnd = () => null; // v3.85 감상 대사는 F로 넘김 — 끝난 시각은 R.dayEndT
+    function dayUpdate(R, dt) {
+      const next = take('f') || take(' ') || take('enter');
+      for (const k in pressed) pressed[k] = false; G.prompt = null; flashT = Math.max(0, flashT - dt);
+      if (!DAYN || !DAYO) return; // 그림이 준비될 때까지 기다림
+      const ev = R.sunEv, d = R.dayT += dt, hit = (k, at) => { if (!ev[k] && d >= at) { ev[k] = true; return true; } return false; };
+      if (hit('sweep', DAYT.START)) { sfx('block', 0.5); sfx('drop', 0.5); }
+      if (hit('title', DAYT.TB)) sfx('select');
+      R.dayCd = Math.max(0, (R.dayCd || 0) - dt);
+      if (R.dayEndT == null) {
+        if (R.dayLi == null) { if (d >= DAYT.TD) { R.dayLi = 0; R.dayCd = 0.25; sfx('blip', 0.9); } }
+        else if (next && R.dayCd <= 0) { R.dayCd = 0.16; R.dayLi++; if (R.dayLi >= dayLines().length) { R.dayLi = null; R.dayEndT = d; sfx('blip', 0.9); } else sfx('blip', 0.9); } // v3.85 감상 대사는 F로 넘김
+      } else if (d >= R.dayEndT + DAYT.FADE) { HIDEP = false; G.sunstone = false; G.dayCity = true; DAYO = null; finish(); } // (임시) 낮의 도시 다음 내용이 생기기 전까지는 4장으로 이어짐
+    }
+    const cineOn = () => { const R = R0(); return !!(R && R.dayT != null && R.dayEndT == null); }; // v3.85 낮의 도시: 위아래 띠 · HUD 숨김 (72_cinema)
+    function dayScreen(R) {
+      if (R.snapReq && !DAYO && R.dayT == null) { { const q = dcv(); q.g.drawImage(cv, 0, 0); DAYO = q.g.getImageData(0, 0, VW, VH).data; } if (!DTH) dayPrep(); DSH = null; R.dayT = 0; R.sunEv = {}; } // 옛 화면을 찍어 둠 (주인공 없이)
+      if (R.dayT == null || !DAYO) return;
+      if (!DAYN) { const q = dcv(); q.g.putImageData(new ImageData(new Uint8ClampedArray(DAYO), VW, VH), 0, 0); ctx.drawImage(q.c, 0, 0); return; }
+      const t = R.dayT, T = t - DAYT.START, D = DBUF.data, CW = VW / 2, CH = VH / 2, W = VW, OLD = DAYO, NEW = DAYN, LIFE = DAYT.LIFE; let np = 0;
+      const setPx = (x, y, r, g, b) => { if (x < 0 || y < 0 || x >= VW - 1 || y >= VH - 1) return; for (let j = 0; j < 2; j++) { const o = ((y + j) * W + x) * 4; D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 4] = r; D[o + 5] = g; D[o + 6] = b; } };
+      for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) { const i = cy * CW + cx, d = T - DTH[i], x = cx * 2, y = cy * 2, o = (y * W + x) * 4; let r, g, b;
+        if (d < 0) { r = OLD[o]; g = OLD[o + 1]; b = OLD[o + 2];
+          if (d > -0.3) { const k = (d + 0.3) / 0.3, l = r * 0.3 + g * 0.59 + b * 0.11, a = 70 + l * 0.9 + DR1[i] * 40; r += (a - r) * k; g += (a - 2 - g) * k; b += (a - 6 - b) * k; } } // 잿빛으로 바램
+        else { r = NEW[o]; g = NEW[o + 1]; b = NEW[o + 2];
+          if (d < 0.55 && dq(cx, cy) < (1 - d / 0.55) * 0.75) { r = 255; g = 236; b = 196; } // 드러나는 순간의 빛
+          else { const v = x * 0.5 - y + 900, bm = Math.sin(v * 0.017 + t * 0.22) + 0.55 * Math.sin(v * 0.043 + 1.3 - t * 0.12), lv = bm > 1.05 ? 0.34 : bm > 0.75 ? 0.16 : 0; if (lv && dq(cx, cy) < lv) { r += (255 - r) * 0.5; g += (246 - g) * 0.5; b += (206 - b) * 0.5; } } // 사선으로 드는 햇살 (디더)
+          if (d < LIFE && np < 60000 && DR3[i] > Math.sqrt(d / LIFE)) { const px = x + d * (70 + 60 * DR1[i]) + Math.sin(d * 7 + DR2[i] * 6.28) * 5, py = y - d * (22 + 40 * DR2[i]) - d * d * 14 + Math.cos(d * 5 + DR1[i] * 6.28) * 3; DPART[np * 3] = Math.round(px) & ~1; DPART[np * 3 + 1] = Math.round(py) & ~1; DPART[np * 3 + 2] = i; np++; } }
+        for (let j = 0; j < 2; j++) { const q = ((y + j) * W + x) * 4; D[q] = r; D[q + 1] = g; D[q + 2] = b; D[q + 3] = 255; D[q + 4] = r; D[q + 5] = g; D[q + 6] = b; D[q + 7] = 255; } }
+      for (let k = 0; k < np; k++) { const i = DPART[k * 3 + 2], a = 150 + DR1[i] * 70 + DR2[i] * 26; setPx(DPART[k * 3], DPART[k * 3 + 1], a, a - 3, a - 8); } // 날아가는 재
+      { const k = clampV((T - DAYT.SWEEP - 0.6) / 1.0, 0, 1); if (k > 0) for (let n = 0; n < 26; n++) { const ph = (t * 0.06 + n * 0.137) % 1, x = (60 + (n * 211) % 640 + Math.sin(ph * 12 + n) * 10) | 0, y = (350 - ph * 300) | 0; if ((Math.floor(t * 3) + n) % 4 && hash(n * 3) < k) setPx(x & ~1, y & ~1, 255, 244, 200); } } // 떠도는 빛 알갱이
+      { const q = dcv(); q.g.putImageData(DBUF, 0, 0); ctx.drawImage(q.c, 0, 0); }
+      // 주인공: 긴 사선 그림자(드러난 자리에만 · 디더) + 몸
+      const P = G.player, psx = Math.round(P.x - CAMX), psy = Math.round(P.y - CAMY), main = ctx, wt0 = WTEXT.length, npz = G.parts.length;
+      if (!DSH) { const c = document.createElement('canvas'); c.width = 128; c.height = 96; DSH = { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
+      DRAWP = true;
+      try { DSH.g.setTransform(1, 0, 0, 1, 0, 0); DSH.g.clearRect(0, 0, 128, 96); DSH.g.setTransform(1, 0, 0, 1, 64 - P.x, 80 - P.y); ctx = DSH.g; drawPlayer(); } catch (e) { console.error(e); } finally { ctx = main; }
+      { const sd = DSH.g.getImageData(0, 0, 128, 80).data; ctx.fillStyle = 'rgba(20,27,22,.55)';
+        for (let y = 0; y < 80; y += 2) for (let x = 0; x < 128; x += 2) { if (sd[(y * 128 + x) * 4 + 3] < 128) continue; const h = 80 - y, X = (psx + x - 64 + Math.round(h * 0.9)) & ~1, Y = (psy + Math.round(h * 0.45)) & ~1; if ((((X >> 1) + (Y >> 1)) & 1) || X < 0 || Y < 0 || X >= VW || Y >= VH) continue; if (T - DTH[(Y >> 1) * CW + (X >> 1)] < 0.3) continue; ctx.fillRect(X, Y, 2, 2); } }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, -CAMX, -CAMY); try { drawPlayer(); } catch (e) { console.error(e); } ctx.restore();
+      DRAWP = false; WTEXT.length = Math.min(WTEXT.length, wt0); G.parts.length = Math.min(G.parts.length, npz);
+      // 지명 문구
+      if (t >= DAYT.TB && t < DAYT.TB + DAYT.BLEN) { const a = Math.min(clampV((t - DAYT.TB) / 0.3, 0, 1), clampV((DAYT.TB + DAYT.BLEN - t) / 0.4, 0, 1));
+        const out = (s, x, y, col, o, sh) => { ctx.fillStyle = '#000'; for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, o], [o, -o], [-o, -o]]) ctx.fillText(s, x + dx, y + dy); if (sh) { ctx.fillText(s, x + 2, y + 4); ctx.fillText(s, x, y + 6); ctx.fillStyle = sh; ctx.fillText(s, x, y + 4); } ctx.fillStyle = col; ctx.fillText(s, x, y); };
+        ctx.save(); ctx.globalAlpha = Math.ceil(a * 3) / 3; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.font = 'bold 24px Galmuri11'; try { ctx.letterSpacing = '3px'; } catch (e) {} out(DAY_TITLE, VW / 2 + 2, 206, '#f2d78c', 2, '#7a4a12'); try { ctx.letterSpacing = '0px'; } catch (e) {}
+        ctx.font = '12px Galmuri11'; out(DAY_NTH, VW / 2, 174, '#ffd89a', 1); // v3.85 「N번째 밤」 자리에 「첫 번째 낮」
+        ctx.font = '10px Galmuri9'; out(DAY_SUB, VW / 2, 228, '#efe6d2', 1); ctx.restore(); }
+      // 감상 대사 (문장마다 말주머니 하나)
+      if (R.dayLi != null) { const Ls = dayLines(), s = Ls[R.dayLi]; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); paintBubble(s, psx, psy - 34, 0); bubbleKey(s, R.dayLi < Ls.length - 1 ? '넘기기' : '닫기', psx, psy - 48); ctx.restore(); } // 문장마다 말주머니 하나 · F로 넘김
+      // 끝: 4단계로 어두워짐
+      if (R.dayEndT != null) { const k = Math.min(4, Math.floor((t - R.dayEndT) / (DAYT.FADE / 4)) + 1); ctx.fillStyle = `rgba(0,0,0,${k / 4})`; ctx.fillRect(0, 0, VW, VH); }
+    }
+    const hideP = () => HIDEP && !DRAWP && !!R0();
+
     // ---- 그리기
     function ents(list) {
       const R = R0(); if (!R) return;
       const t = st(), lay = L(), lit = [0, 1, 2].map(i => t >= TL.snap[i] + TL.snapDur);
-      list.push({ y: A.y0 - 300, d: () => drawBrand(t, lit) }); // 바닥 낙인 (바닥 바로 위)
+      list.push({ y: A.y0 - 300, d: () => { SUNK = R.sunT != null ? clampV((R.sunT - SUNT.flash - 0.1) / 1.0, 0, 1) : 0; drawBrand(t, lit); } }); // 바닥 낙인 (바닥 바로 위)
       list.push({ y: lay.gb, d: () => drawGate(t) });
       list.push({ y: lay.AB, d: () => { dshRect(ctx, lay.AX + 2, lay.AB - 2, 88, 6, 0.5); blit(altarArt(lit), lay.AX, lay.AY); } });
       lay.stat.forEach((sx, i) => list.push({ y: lay.statY, d: () => { dshRect(ctx, snap2(sx - 16), lay.statY - 2, 32, 4, 0.5); const c = statueArt(t >= TL.stat[i], i === 1); blit(c, sx - 16, lay.statY - c.height * CS); } }));
@@ -416,6 +544,7 @@
     }
     function top() { // 어둠 위: 파편 · 왕관 · 빛기둥 · 불티
       const R = R0(); if (!R || R.seqT == null) return;
+      if (R.sunT != null) { sunTop(R); return; } // v3.85
       const t = R.seqT, C = crownArt(), lay = L();
       ctx.imageSmoothingEnabled = false;
       if (t < TL.done) {
@@ -451,6 +580,7 @@
       const t = st(), lay = L(), lit = [0, 1, 2].map(i => t >= TL.snap[i] + TL.snapDur);
       list.push({ x: CX, y: lay.AY + 30, r: 70, a: 0.35 });
       if (R.seqT == null) return;
+      if (R.sunT != null) { sunLights(R, list); return; } // v3.85
       if (t < TL.done) for (let i = 0; i < 3; i++) { const p = shardPos(R, i, t); if (p) list.push({ x: p[0], y: p[1], r: 50, a: 0.7, c: GEM[i].rgb, ca: 0.2 }); }
       else if (t < TL.crumble) { const [cx, cy] = crownCenter(t), g = t >= TL.gray[0]; list.push({ x: cx, y: cy, r: g ? 60 : 90, a: g ? 0.5 : 0.85, c: g ? '200,196,190' : '255,200,110', ca: g ? 0.05 : 0.12 }); if (t < TL.pillar[1]) list.push({ x: cx, y: cy - 60, r: 110, a: 0.6, c: '255,214,140', ca: 0.1 }); }
       lay.stat.forEach((sx, i) => { if (t >= TL.stat[i]) list.push({ x: sx, y: lay.statY - 58, r: 44, a: 0.6, c: '255,50,30', ca: 0.22 }); });
@@ -460,11 +590,12 @@
       if (open > 0) list.push({ x: CX, y: lay.gb - 12, r: 30 + open * 4, a: 0.75, c: '255,90,50', ca: 0.14 });
     }
     function screen() { // 화면 좌표: 4단계로 어두워짐
-      const R = R0(); if (!R || R.seqT == null || R.seqT < TL.fade[0]) return;
+      const R = R0(); if (R && (R.snapReq || R.dayT != null)) { dayScreen(R); return; } // v3.85
+      if (!R || R.seqT == null || R.seqT < TL.fade[0]) return;
       const k = Math.min(4, Math.floor((R.seqT - TL.fade[0]) / ((TL.fade[1] - TL.fade[0]) / 4)) + 1);
       ctx.fillStyle = `rgba(0,0,0,${k / 4})`; ctx.fillRect(0, 0, VW, VH);
     }
-    return { enter, greet, interact, start, busy, update, ents, top, lights, screen, isRoom: () => !!R0(), crownArt, GEM, gateArt, altarArt, statueArt }; // v2.54 왕관 그림은 엔딩도 씀
+    return { enter, greet, interact, start, busy, update, ents, top, lights, screen, isRoom: () => !!R0(), hideP, cineOn, crownArt, GEM, gateArt, altarArt, statueArt }; // v2.54 왕관 그림은 엔딩도 씀
   })();
 
   // ================================================================ v1.02 대장간 방: 스테이지 사이에 걸어 다니는 고정 대장간

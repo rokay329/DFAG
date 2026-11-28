@@ -372,7 +372,7 @@ const CINE = (() => {
     for (const f of G.fx) { if (f.kind === 'lob') continue; f.t -= dt; if (f.grow) f.r += f.grow * dt; } G.fx = G.fx.filter(f => f.t > 0);
   }
   function tick(dt) {
-    on = camOk() && busy();
+    on = (camOk() && busy()) || !!(G && mode === 'play' && CA.cineOn && CA.cineOn()); // v3.85 낮의 도시 감상 대사도 컷신 화면
     if (on && G && G.parts) try { fadeFx(dt); } catch (e) { /* 이펙트 */ }
     k = Math.max(0, Math.min(1, k + (on ? 1 : -1) * dt / 0.25));
     document.body.classList.toggle('cine', on);

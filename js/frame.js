@@ -219,6 +219,7 @@
     if (dbgK('j', '교단의 갱도로 바로 가기') && !G.clear && !G.trans && !G.cine) RUIN.debugMine(); // v3.20 테스트: 갱도 (유적 밖이면 유적에 들어간 뒤 갱도로)
     if (dbgK('l', '불꽃 비늘 교주 전투 (지하 석실로 → 말 걸기 → 페이즈 넘기기)') && !G.clear && !G.trans && !G.cine) CULTB.debug(); // v3.53 테스트
     if (dbgK('m', '엠브라즈 앞으로 (교주 처치 · 용혈 덩어리를 가진 상태 → 말을 걸면 태양석 대화)') && !G.clear && !G.trans && !G.cine) RUIN.debugSun(); // v3.84 테스트
+    if (dbgK('sd8', '재의 제단으로 — 태양석을 가진 상태 (파편을 바치면 정화 → 낮의 도시)') && !G.clear && !G.trans && !G.cine && !G.player.dead) { G.altarDone = false; G.stage = 3; G.noLoad = true; nextStage(); if (mode === 'wmap') wmEnd(); if (mode === 'parchment') closeStageParchment(); G.sunstone = true; lootFeed('테스트 — 재의 제단 · 태양석 보유 (Shift+8)', '#9fd2ff', 2600); sfx('blip'); return; } // v3.85 테스트
     if (dbgK('sd7', '쿠키 · 쿠오 요리 컷 보기 (누를 때마다 A 플립 협동 ↔ B 플람베 대소동 번갈아)') && !COOKCUT.on && !G.trans && !G.cine) { const m = (G.ckTest = !G.ckTest) ? 'B' : 'A', ks = ['atk', 'spd', 'hp', 'stam', 'cd']; mode = 'cook'; COOKCUT.play(ks[Math.floor(Math.random() * 5)], () => { mode = 'play'; }, m); } // v3.85
     if (dbgK('k', '교단 본거지로 (누를 때마다 앞 홀 → 교주의 방 → 지하 석실)') && !G.clear && !G.trans && !G.cine) RUIN.debugCult(); // v3.21 테스트
     if (dbgK('u', '안전 놀이터로') && !G.clear && !G.trans && !G.cine) DEN.debugEnter(); // v3.17 테스트: 영수 명수의 안전 놀이터로 (Shift+U)
@@ -1099,6 +1100,7 @@
   }
   // v1.08 플레이어 그리기 래퍼: 몸 위치를 먼저 2px에 맞춰 손·무기 위치가 몸과 같이 움직이게, 무기 각도는 회전 한 칸(1/96바퀴)의 0.8배 넘게 바뀔 때만 다음 그림으로 (이동 사격 시 무기 떨림 방지)
   function drawPlayer() {
+    if (CA.hideP()) return; // v3.85 낮의 도시 전환: 옛 화면을 찍는 동안 숨김
     if (TRUTH.hidePlayer()) return; // v2.58 점액왕 몸속에 들어간 동안
     const P = G.player, ox = P.x, oy = P.y, ob = P.blade, ob2 = P.blade2, th = TAU / ROT_N * 0.8;
     if (P.bladeShow == null || Math.abs(angDiff(P.blade, P.bladeShow)) > th) P.bladeShow = P.blade;

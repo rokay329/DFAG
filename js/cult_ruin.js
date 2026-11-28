@@ -919,7 +919,7 @@ const RUIN = (() => {
     if (d.li < d.seq.length) return;
     try { if (typeof NOTEBOOK !== 'undefined') { let seg = []; for (const l of d.seq.concat([['note']])) { if (l[0] === 'note') { if (seg.length) NOTEBOOK.heard(seg); seg = []; } else if (l[0] !== 'fx') seg.push([l[0] === 'd' ? 'emb' : l[0], l[1]]); } } } catch (e) { console.error(e); } // v3.80 원정 수첩 (다 들은 뒤) · v3.84 ['note']마다 한 장씩
     if (d.intro) { d.intro = false; G.dun.sunIntro = true; }
-    if (d.after === 'sun') { G.dun.sunstone = true; G.dun.blood = false; sfx('select'); lootFeed('태양석', '#ffd860', 3000); d.after = 'ask'; }
+    if (d.after === 'sun') { G.dun.sunstone = true; G.sunstone = true; /* v3.85 유적을 나와도 남게 (재의 제단에서 씀) */ G.dun.blood = false; sfx('select'); lootFeed('태양석', '#ffd860', 3000); d.after = 'ask'; }
     if (d.after === 'promise') { d.phase = 'choice'; d.opts = PROMISE; d.sel = 0; clearKeys(); return; } // v3.84 약속은 선택지로
     if (d.after === 'ask') { const o = sunOpts(); if (o.length > 1) { d.phase = 'choice'; d.opts = o; d.sel = 0; clearKeys(); return; } d.on = false; clearKeys(); return; } // v3.84 다 물었으면 끝
     if (d.after === 'choice') { d.phase = 'choice'; d.sel = 0; }
