@@ -19,14 +19,11 @@
     const endS = END.onBossDefeat(b); // v2.54 잿빛 왕: 붉은 출구 대신 굳은 몸 앞에 떨어진 왕관
     banner(G.stage < lastStage() ? `STAGE ${G.stage} 보스 처치` : `${STG().boss} 처치`, endS ? '전리품 상자를 열어라 · 떨어진 왕관을 주워라' : '전리품 상자를 열어라 · 탐색을 마치면 붉은 출구로');
     { const R = G.dun.cur; R.cleared = true; G.rs.state = 'done'; sealRoom(false); if (R.exitP && !endS) R.exit = R.exitP; } // v1.01: 보스를 잡아도 바로 넘어가지 않는다
-    const n = (G.stage === 3 ? (Math.random() < 0.25 ? 3 : 2) : Math.random() < 0.25 ? 2 : 1) + (ascOn(5) ? 1 : 0); // v1.97 왕의 분노: 상자 +1
+    const n = (G.stage === 3 ? (Math.random() < 0.25 ? 3 : 2) : Math.random() < 0.25 ? 2 : 1);
     G.newItems = []; const items = [];
     for (let i = 0; i < n; i++) items.push(makeItem(G.cls, G.stage === 3 ? { grade: rollGradeW([50, 42, 7.7, 0.3]), legendFx: 'tusk' } : {}));
-    if (ascOn(8) && !items.some(it => GI[it.grade] >= 2)) items[0] = makeItem(G.cls, { grade: rollGradeW([0, 0, 80, 20]), legendFx: G.stage === 3 ? 'tusk' : undefined }); // v1.97 피의 칼: 유니크 이상 1개
-    if (ascOn(10) && G.stage === lastStage() && !items.some(it => it.grade === 'legend')) items[items.length - 1] = makeItem(G.cls, { grade: 'legend' }); // v1.97 잿빛 왕관: 레전더리 확정
-    if (b.ascRisen) { G.crystal += 2; lootFeed('재기한 보스 — 정령의 결정 +2', '#9fd2ff'); }
     G.dun.cur.chest = { x: CX, y: G.dun.cur.remains ? CY + 74 : CY - 10, opened: false, kind: 'boss', items, fall: 1 }; // v2.54 흔적이 있으면 그 앞에 // v0.98: 보스 장비는 하늘에서 떨어지는 상자로
-    if (ascOn(2) || Math.random() < 0.4) G.crystal++; // v1.97 마른 샘: 보스 결정 확정
+    if (Math.random() < 0.4) G.crystal++;
     if (G.stage === 3) G.crystal++;
     G.clear = true;
   }
@@ -35,7 +32,7 @@
     const statTxt = PCT_STAT[it.stat] ? `${PCT_STAT[it.stat]} +${v}%` : `${sl.label} +${v}`;
     const fx = (it.fx ? `<div class="fx">★ ${LEGEND_FX[it.fx].d}</div>` : '') + itemExtra(it, it.cls || CUR);
     const btn = withEquip ? (ok ? `<button class="pbtn" data-eq="${it.id}">${eq ? '장착 중' : '장착'}</button>` : `<span class="f7" style="color:var(--quiet)">${CLASSES[it.cls].n} 전용</span>`) : '';
-    return `<div class="item" style="--c:${g.c}">${isNew ? '<span class="new">NEW</span>' : ''}<div class="gr">${g.n} · ${slotName(it)}${ascTag(it)}</div><div class="nm">${it.name}${it.lv ? ` <span style="color:var(--gold-l)">+${it.lv}</span>` : ''}</div><div>${statTxt}</div>${it.opts.map(o => `<div>${optText(o)}</div>`).join('')}${fx}${btn}</div>`;
+    return `<div class="item" style="--c:${g.c}">${isNew ? '<span class="new">NEW</span>' : ''}<div class="gr">${g.n} · ${slotName(it)}</div><div class="nm">${it.name}${it.lv ? ` <span style="color:var(--gold-l)">+${it.lv}</span>` : ''}</div><div>${statTxt}</div>${it.opts.map(o => `<div>${optText(o)}</div>`).join('')}${fx}${btn}</div>`;
   }
   function statLine(cls) {
     const s = calcStats([], cls || CUR);
@@ -64,20 +61,13 @@
     }
     else wipeRunItems(); // 사망·포기: 이번 런의 장비·재료·골드를 모두 잃는다
     SAVE.best = Math.max(SAVE.best || 0, (G.stage - 1) * 11 + G.phase);
-    let ascMsg = ''; // v1.96 잿불 단계 돌파·해금
-    if (win && false) { const A = SAVE.asc, L = G.asc || 0; // v2.29 잿불 단계 취소 A.best[G.cls] = Math.max(A.best[G.cls] == null ? -1 : A.best[G.cls], L);
-      const first = !A.unl.includes(L); if (first) A.unl.push(L);
-      { const bonus = 50 * L + (ascOn(6) ? Math.round(G.gold * 0.4) : 0); if (bonus) { SAVE.gold += bonus; G.ascBonus = bonus; } } // v1.97 클리어 정산 골드 · 궁핍 정산
-      if (first && ASC_FIRST[L]) { const f = ASC_FIRST[L]; SAVE.gold += f.gold || 0; SAVE.mats.iron += f.iron || 0; SAVE.mats.crystal += f.crystal || 0; G.ascFirst = f; } // v1.97 첫 돌파 꾸러미
-      if (L >= A.max && A.max < ASC_MAX) { A.max = L + 1; A.sel = A.max; ascMsg = L === 0 ? ` · 잿불 단계가 열렸습니다 (잿불 1 — ${ASC[1].n})` : ` · 잿불 ${L} 돌파 — 잿불 ${L + 1}(${ASC[L + 1].n})이 열렸습니다`; }
-      else if (L > 0) ascMsg = ` · 잿불 ${L} 돌파`; }
     persist();
     resultShowAll = false;
     $('resTitle').textContent = win ? '원정 완료' : '원정 실패';
     { let n = $('resNight'); if (!n) { n = document.createElement('div'); n.id = 'resNight'; n.style.cssText = 'font-size:11px;color:#a89a84;letter-spacing:1px;margin-bottom:2px'; $('resTitle').before(n); } n.textContent = `영원한 어둠의 땅 · ${SAVE.runs}번째 밤`; } // v3.23 회차 = 밤
     $('resTitle').style.color = win ? 'var(--gold-l)' : '#ff7070';
     const chMsg = newChronicle ? ` · [전서 기록: ${newChronicle.label}]` : '';
-    $('resSub').textContent = win ? `STAGE ${Array.from({ length: G.stage }, (_, i) => i + 1).join(' · ')} 돌파 · 처치 수 ${G.kills} · ${opened ? '오크 부락이 열렸습니다 — 다음 원정은 STAGE 3까지 이어집니다' : '다음 원정은 다시 빈손으로 시작합니다'}${ascMsg}${chMsg}` : `${failPlace()}에서 ${quit ? '원정을 포기했습니다' : '쓰러졌습니다'} · 장비 ${G.lostItems}개와 모든 재료·골드를 잃었습니다`;
+    $('resSub').textContent = win ? `STAGE ${Array.from({ length: G.stage }, (_, i) => i + 1).join(' · ')} 돌파 · 처치 수 ${G.kills} · ${opened ? '오크 부락이 열렸습니다 — 다음 원정은 STAGE 3까지 이어집니다' : '다음 원정은 다시 빈손으로 시작합니다'}${chMsg}` : `${failPlace()}에서 ${quit ? '원정을 포기했습니다' : '쓰러졌습니다'} · 장비 ${G.lostItems}개와 모든 재료·골드를 잃었습니다`;
     if (G.newUnl && G.newUnl.length) $('resSub').textContent += ' · 새로 열림: ' + G.newUnl.map(id => { const u = UNLOCKS.find(x => x.id === id); if (id.startsWith('w:')) { const [, c, i] = id.split(':'), W0 = wcat(c)[+i]; return `${GRADES.find(x => x.k === W0.grade).n} 무기 「${W0.name}」`; } return u && u.kind === 'r' ? RELICS[u.key].n : id; }).join(', ') + ' (코코아의 기록 보관소)'; // v2.29
     renderResultItems(win);
     $('ovResult').classList.add('on');
@@ -85,7 +75,7 @@
   function renderResultItems(win) {
     const list = !win ? [] : resultShowAll ? SAVE.inv.slice().reverse() : [...G.newItems, ...G.fieldItems];
     $('resItems').innerHTML = list.length ? list.map(it => itemCard(it, true, !resultShowAll)).join('') : `<p>${!win ? '남은 장비가 없습니다.' : resultShowAll ? '보유 장비가 없습니다.' : '획득한 장비가 없습니다.'}</p>`;
-    $('resMats').innerHTML = win ? `이번 런 — 골드 ${G.gold} · 철광석 조각 ${G.iron} · 정령의 결정 ${G.crystal} · 현장 장비 ${G.fieldItems.length}${G.ascBonus ? ` · <span style="color:#ffb040">잿불 정산 골드 +${G.ascBonus}</span>` : ''}${G.ascFirst ? ` · <span style="color:#ffb040">첫 돌파 꾸러미 ${[G.ascFirst.gold && `골드 ${G.ascFirst.gold}`, G.ascFirst.iron && `철광석 ${G.ascFirst.iron}`, G.ascFirst.crystal && `결정 ${G.ascFirst.crystal}`].filter(Boolean).join(' · ')}</span>` : ''}` : `<span style="color:#ff7070">잃음 — 골드 ${G.gold} · 철광석 조각 ${G.iron} · 정령의 결정 ${G.crystal} · 장비 ${G.lostItems}</span>`;
+    $('resMats').innerHTML = win ? `이번 런 — 골드 ${G.gold} · 철광석 조각 ${G.iron} · 정령의 결정 ${G.crystal} · 현장 장비 ${G.fieldItems.length}` : `<span style="color:#ff7070">잃음 — 골드 ${G.gold} · 철광석 조각 ${G.iron} · 정령의 결정 ${G.crystal} · 장비 ${G.lostItems}</span>`;
     $('resStats').textContent = statLine();
     $('btnInv').textContent = resultShowAll ? '이번 획득만 보기' : `장비 전체 보기 (${SAVE.inv.length})`;
     $('btnInv').style.display = win ? '' : 'none';
@@ -109,7 +99,7 @@
   function chooseBuff(k) {
     G.buffs.push(k); BISTRO.ate(k);
     const hp0 = G.stats.hp; G.stats = calcStats(G.buffs);
-    G.player.hp = ascOn(9) ? Math.min(G.stats.hp, G.player.hp + Math.max(0, G.stats.hp - hp0)) : G.stats.hp; // v1.96 꺼진 모닥불: 꽉 채우지 않음
+    G.player.hp = G.stats.hp;
     $('ovRest').classList.remove('on');
     sfx('select');
     mode = 'play';
@@ -173,6 +163,7 @@
     if (mode === 'wmap' && G) { updateWorldIntro(rdt); return; }
     if (mode !== 'play') return;
     if (G && G.cine) { updateCine(rdt); return; }
+    if (G && typeof DAYC !== 'undefined' && DAYC.on() && DAYC.update(rdt)) return; // v3.87 낮의 도시를 걷는 구간 (성문 앞 → 광장 → 탑)
     if (G && CA.busy()) { CA.update(rdt); return; } // v2.52 재의 제단 연출 중엔 조작 없음
     if (G && END.busy()) { END.update(rdt); return; } // v2.54 엔딩 연출 중엔 조작 없음
     if (G && TRUTH.busy()) { flashT = Math.max(0, flashT - rdt); TRUTH.update(rdt); return; } // v3.83 연출 중에도 번쩍임이 줄어들게 (3장 공명 끝 번쩍임이 말주머니 동안 화면에 남던 문제) // v2.58 진엔딩 단서 대화 · 연출 중엔 조작 없음
@@ -182,7 +173,7 @@
     if (G && G.dun && G.dun.home && HOME.update(rdt)) return; // v2.55 시작 장소: 대사 · 장소 이름 · 아래 문으로 나가면 출발
     if (take('escape')) { openPause(); return; }
     if (take('tab')) { openMap(); return; }
-    if (take('i')) { if (!G.player.dead && !G.trans) openInv('play'); return; }
+    if (pressed.i !== 'shift' && take('i')) { /* v3.91 Shift+I(테스트: 애쉬른과의 대면)는 장비창을 열지 않음 */ if (!G.player.dead && !G.trans) openInv('play'); return; }
     for (const n of ['1', '2', '3']) if (take(n)) { swapWeapon(+n - 1); break; } // v2.19 숫자키로 무기 바꾸기 (장비창 오른쪽 칸 순서)
     if (pressed.h !== 'shift' && take('h')) { /* v3.25 Shift+H(테스트: 빛의 샘)는 조작 안내를 켜지 않음 */ G.kg = !G.kg; G.kgT = G.kg ? 999 : 0; G.kgAuto = false; sfx('blip'); }
     if (G.tut && !G.cine) updateTut(rdt);
@@ -219,6 +210,9 @@
     if (dbgK('j', '교단의 갱도로 바로 가기') && !G.clear && !G.trans && !G.cine) RUIN.debugMine(); // v3.20 테스트: 갱도 (유적 밖이면 유적에 들어간 뒤 갱도로)
     if (dbgK('l', '불꽃 비늘 교주 전투 (지하 석실로 → 말 걸기 → 페이즈 넘기기)') && !G.clear && !G.trans && !G.cine) CULTB.debug(); // v3.53 테스트
     if (dbgK('m', '엠브라즈 앞으로 (교주 처치 · 용혈 덩어리를 가진 상태 → 말을 걸면 태양석 대화)') && !G.clear && !G.trans && !G.cine) RUIN.debugSun(); // v3.84 테스트
+    if (dbgK('sd9', '낮의 도시 성문 앞으로 (정화 연출 없이 걷는 구간만)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(0); sfx('blip'); return; } // v3.87 테스트
+    if (dbgK('i', '낮의 도시 탑 중층 — 애쉬른과의 대면으로 (정화 연출 없이)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(4); sfx('blip'); return; } // v3.91 테스트
+    if (dbgK('sd0', '낮의 도시 탑으로 (정화 연출 없이)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(2); sfx('blip'); return; } // v3.87 테스트
     if (dbgK('sd8', '재의 제단으로 — 태양석을 가진 상태 (파편을 바치면 정화 → 낮의 도시)') && !G.clear && !G.trans && !G.cine && !G.player.dead) { G.altarDone = false; G.stage = 3; G.noLoad = true; nextStage(); if (mode === 'wmap') wmEnd(); if (mode === 'parchment') closeStageParchment(); G.sunstone = true; lootFeed('테스트 — 재의 제단 · 태양석 보유 (Shift+8)', '#9fd2ff', 2600); sfx('blip'); return; } // v3.85 테스트
     if (dbgK('sd7', '쿠키 · 쿠오 요리 컷 보기 (누를 때마다 A 플립 협동 ↔ B 플람베 대소동 번갈아)') && !COOKCUT.on && !G.trans && !G.cine) { const m = (G.ckTest = !G.ckTest) ? 'B' : 'A', ks = ['atk', 'spd', 'hp', 'stam', 'cd']; mode = 'cook'; COOKCUT.play(ks[Math.floor(Math.random() * 5)], () => { mode = 'play'; }, m); } // v3.85
     if (dbgK('k', '교단 본거지로 (누를 때마다 앞 홀 → 교주의 방 → 지하 석실)') && !G.clear && !G.trans && !G.cine) RUIN.debugCult(); // v3.21 테스트
@@ -239,7 +233,6 @@
     if (slowmo > 0) { slowmo -= rdt; dt *= 0.35; }
 
     updatePlayer(dt);
-    ascTick(dt); // v1.96 잿빛 왕관
     updatePressure(dt);
     updateRoom(dt);
     TRUTH.tick(dt); DEN.tick(dt); RUIN.tick(dt); BDC.tick(dt); CULTB.tick(dt); /* v3.53 교주 전투 */ // v2.58 · v3.17 안전 놀이터
@@ -274,7 +267,7 @@
     G.tele = G.tele.filter(t => !t.oa || (t.owner && !t.owner.dead && t.owner.state === 'seq'));
     G.tele = G.tele.filter(t => !t.oSt || (t.owner && !t.owner.dead && t.oSt.includes(t.owner.state))); /* v3.65 공격이 끊기면 예고도 지움 */
     for (const t of G.tele) {
-      t.t += dt * (t.owner && t.owner.type === 'boss' ? ASCF.bossTele() : 1) * (t.owner ? stScale(t.owner) : 1) * engTeleRate(t); // v1.96 왕의 분노 · v2.03 둔화·기절이면 예고도 같이
+      t.t += dt * (t.owner ? stScale(t.owner) : 1) * engTeleRate(t); // v2.03 둔화·기절이면 예고도 같이
       if (t.pin) { const Q = t.owner && t.owner.air; if (Q) { t.x = Q.x1; t.y = Q.y1; } }
       if (t.owner && !t.owner.dead && t.follow && t.t < t.dur * 0.6) { t.x = t.owner.x; t.y = t.owner.y; t.ang = angTo(t.owner, P); if (t.owner.sw == null && t.owner.blade) t.owner.bladeTarget = t.ang - ((t.owner.step % 2 ? 1 : -1) * t.owner.face) * 115 * DEG; }
       if (t.track && t.t < t.dur - 0.6) { t.x += (P.x - t.x) * Math.min(1, dt * 6); t.y += (P.y - t.y) * Math.min(1, dt * 6); }
@@ -1046,6 +1039,19 @@
     const [c, g] = mkCanvas(GW * 2, GH * 2); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const v = G2[y * GW + x]; if (v) { g.fillStyle = v; g.fillRect(x * 2, y * 2, 2, 2); } }
     const r = { c, ox: W - 0 + m * 2, oy: H * 2 + m * 2, m }; r.ox = Math.floor(W * 2 / 2) + m * 2; SMEAR_C.set(ck, r); return r;
   }
+  // v3.96 암살자 대시: 몸을 늘이던 방식 대신 대시 자세 도트 + 지나간 자리에 보랏빛 잔상 3장(체크무늬 디더로 옅어짐) + 몸 뒤 속도선 세 줄
+  const dashKey = P => P.dvy < -0.38 ? 'hRangerDashUp' : Math.abs(P.dvx) > 0.38 ? 'hRangerDash' : 'hRangerDashDn';
+  const DZ_BAY = [[0, 2], [3, 1]];
+  function ditherKey(k, lv) { const d = k + 'Dz' + lv; if (!MAPS[d]) { MAPS[d] = MAPS[k].map((r, y) => [...r].map((ch, x) => DZ_BAY[y & 1][x & 1] < lv ? ch : '.').join('')); PLAYER_MAPS.add(d); } return d; }
+  function dashFx(P) {
+    const D = P.dashFx || (P.dashFx = { n: -1, k: 0, g: [] });
+    if (P.state === 'dodge' && D.n !== P.dodgeN) { D.n = P.dodgeN; D.k = 0; }
+    if (P.state === 'dodge' && P.t >= 0.03 && P.t < BLINK + 0.02) { const u = (P.t - 0.03) / (BLINK - 0.03); while (D.k < 3 && u >= [0.15, 0.45, 0.75][D.k]) { const key = dashKey(P); D.g.push({ x: P.x, y: P.y, key, flip: key === 'hRangerDash' ? P.dvx < 0 : P.face < 0, t0: time }); D.k++; } }
+    D.g = D.g.filter(g => time - g.t0 < 0.22);
+    for (const g of D.g) { const lv = 3 - Math.floor((time - g.t0) / 0.22 * 3); if (lv > 0) drawSprite(ditherKey(g.key, lv), 'hRangerShadow', 2, g.x, g.y + 2, g.flip); }
+    if (P.state === 'dodge' && P.t >= 0.03 && P.t < BLINK + 0.08) { const k = P.t < BLINK ? 1 : 1 - (P.t - BLINK) / 0.08, bx = -P.dvx, by = -P.dvy, nx = -by, ny = bx; ctx.fillStyle = '#fff3d6';
+      [[-7, 12], [0, 18], [7, 10]].forEach(([o, L], i) => { const len = Math.round(L * k); for (let s = 6; s < 6 + len; s += 2) { if (((s >> 1) + i) % 4 === 3) continue; ctx.fillRect(snap2(P.x + bx * s + nx * o), snap2(P.y - 10 + by * s + ny * o), 2, 2); } }); }
+  }
   function dashSmear(P, key, alpha) {
     let pal = 'hRanger'; if (STEALTH_DRAW && PAL.hRangerGhost) pal = 'hRangerGhost'; else if (ASH_DRAW) pal = ashPalKey(pal);
     const k = clamp((P.t - 0.03) / (BLINK - 0.03), 0, 1), L = Math.round(14 - 7 * k), ux = Math.abs(P.dvx) > 0.38 ? Math.sign(P.dvx) : 0, uy = Math.abs(P.dvy) > 0.38 ? Math.sign(P.dvy) : 0;
@@ -1072,11 +1078,13 @@
     const ifr = idleFrame(P), wFr = walkFr(P), bob = ifr ? (ifr.F.drop ? 2 : 0) : (wFr % 2 || wFr === -2) ? 2 : 0; // v2.43 걷기 4프레임 · v2.51 대기 동작
     let rot = 0, alpha = blink ? 0.45 : 1, sx = 1, sy = 1; if (P.blinkRec > time && G.cls === 'mage') alpha = Math.min(alpha, 1 - 0.55 * (P.blinkRec - time) / 0.29); // v3.62 점멸 뒤 나타나는 동안 몸이 또렷해짐
     const dashS = P.state === 'dodge' && P.t >= 0.03 && P.t < BLINK;
-    if (P.state === 'dodge') { const [a, b] = DASH_POSE(P.t), hz = Math.abs(P.dvx) >= Math.abs(P.dvy); [sx, sy] = hz ? [a, b] : [b, a]; } // v3.20 암살자 대시: 웅크림 → 몸 뒷부분만 늘어남 → 되튐 → 자리잡기 (눌림 방향은 가로·세로 중 큰 쪽)
+    if (P.state === 'dodge' && P.t < 0.03) sy = 0.9; // v3.96 암살자 대시: 몸을 늘이지 않고 웅크림만 (이동 중엔 대시 자세 도트)
+    const dashY = P.state === 'dodge' && P.t >= BLINK && P.t < BLINK + 0.04 ? -2 : 0; // 도착하면 1칸 튀었다 섬 · 뒷모습 // v3.20 암살자 대시: 웅크림 → 몸 뒷부분만 늘어남 → 되튐 → 자리잡기 (눌림 방향은 가로·세로 중 큰 쪽)
     if (PPOSE) ({ rot, sx, sy } = PPOSE); // v2.43 공격 모션
     if (P.state === 'shadow') { rot = 0.25 * P.face; sx = 1.1; sy = 0.92; }
     if (storm) { rot = Math.sin(time * 30) * 0.15; }
-    const fhx = P.x + P.face * 7, fhy = P.y - 5 + bob, bhx = P.x - P.face * 7, bhy = P.y - 6 + bob; // v2.43 새 도트의 양손
+    const upA = isUpAtk(P), fhx = P.x + P.face * (upA ? 5 : 7), fhy = P.y - (upA ? 15 : 5) + bob, bhx = P.x - P.face * (upA ? 4 : 7), bhy = P.y - (upA ? 16 : 6) + bob; // v3.96 위로 공격: 두 손을 어깨 높이로 // v2.43 새 도트의 양손
+    const bk = backView(P) || upA; if (upA) rot = 0; // v3.96 뒷모습 (걷기 · 위로 공격)
     const swinging = P.state === 'attack' || P.state === 'shadow' || storm || (P.state === 'ars' && P.arsFront);
     const col = storm ? '120,255,180' : P.state === 'shadow' ? '190,140,255' : weaponTrailCol(weaponTex('ranger'), 0.4); // v2.19 평타 궤적은 무기 색
     if (swinging) {
@@ -1089,14 +1097,16 @@
     const v1 = P.blade + REV, v2 = P.blade2 + REV;
     const f1x = fhx + Math.cos(P.blade) * ext, f1y = fhy + Math.sin(P.blade) * ext * 0.7, b2x = bhx + Math.cos(P.blade2) * ext, b2y = bhy + Math.sin(P.blade2) * ext * 0.7;
     // v1.09 겹침 순서: 뒷날(+광채) → 몸 → 앞날(+광채). 뒷날 광채가 몸 위로 올라오던 문제 수정
-    if (!P.arsHideW) { drawBlade(tex, b2x, b2y, v2, alpha * 0.95); if (!storm) weaponAura(tex, b2x, b2y, v2, 'ranger'); } // v3.22 쌍낫을 던진 동안 빈손
-    if (dashS) dashSmear(P, heroMap(walkMap('hRanger', wFr), P), alpha);
-    else drawSprite(ifr ? ifr.key : heroMap(walkMap('hRanger', wFr), P), 'hRanger', 2, P.x, P.y + 2, P.face < 0, { rot, alpha, white: P.hurtT > 0.12, sx, sy });
-    if (!(ifr && ifr.a.st === 2) && !P.arsHideW) { drawBlade(tex, f1x, f1y, v1, alpha); if (!storm) weaponAura(tex, f1x, f1y, v1, 'ranger'); } // v2.51 그루밍 중엔 앞손 단검을 내려놓음
+    dashFx(P);
+    if (bk && !dashS && !(ifr && ifr.a.st === 2) && !P.arsHideW) drawBlade(tex, f1x, f1y, v1, alpha); // v3.96 뒷모습: 앞손 단검도 몸 뒤
+    if (!P.arsHideW && !dashS) { drawBlade(tex, b2x, b2y, v2, alpha * 0.95); if (!storm) weaponAura(tex, b2x, b2y, v2, 'ranger'); } // v3.22 쌍낫을 던진 동안 빈손
+    if (dashS) { const dk = dashKey(P); drawSprite(dk, 'hRanger', 2, P.x, P.y + 2, dk === 'hRangerDash' ? P.dvx < 0 : P.face < 0, { alpha, white: P.hurtT > 0.12 }); }
+    else drawSprite(upA ? upAtkKey(P, 'hRanger') : ifr ? ifr.key : heroMap(walkMap('hRanger', wFr), P), 'hRanger', 2, P.x, P.y + 2 + dashY, P.face < 0, { rot, alpha, white: P.hurtT > 0.12, sx, sy });
+    if (!bk && !dashS && !(ifr && ifr.a.st === 2) && !P.arsHideW) { drawBlade(tex, f1x, f1y, v1, alpha); if (!storm) weaponAura(tex, f1x, f1y, v1, 'ranger'); } // v2.51 그루밍 중엔 앞손 단검을 내려놓음
     if (ifr) idleZz(ifr, snap2(P.x), snap2(P.y + 2), P.face < 0);
     if (storm) for (let i = 0; i < 4; i++) { const a = P.spin * 1.3 + i * Math.PI / 2; drawBlade(BLADES.daggerG, P.x + Math.cos(a) * 16, P.y - 10 + Math.sin(a) * 7, a, 0.75, false, 1, 'lighter'); }
-    ctx.fillStyle = 'rgba(232,228,216,.45)';
-    ctx.fillRect(Math.round(P.x + Math.cos(P.ang) * 26) - 1, Math.round(P.y - 8 + Math.sin(P.ang) * 26) - 1, 2, 2);
+    if (!bk) { ctx.fillStyle = 'rgba(232,228,216,.45)';
+    ctx.fillRect(Math.round(P.x + Math.cos(P.ang) * 26) - 1, Math.round(P.y - 8 + Math.sin(P.ang) * 26) - 1, 2, 2); }
   }
   // v1.08 플레이어 그리기 래퍼: 몸 위치를 먼저 2px에 맞춰 손·무기 위치가 몸과 같이 움직이게, 무기 각도는 회전 한 칸(1/96바퀴)의 0.8배 넘게 바뀔 때만 다음 그림으로 (이동 사격 시 무기 떨림 방지)
   function drawPlayer() {
@@ -1119,7 +1129,8 @@
     if (P.krsHideW) ROLL_HIDEW = true; // v3.21 바게트 · 대검을 던져 손이 비어 있음
     const lift = P.lift || 0;
     const ifr = idleFrame(P), wFr = walkFr(P), bob = ifr ? (ifr.F.drop ? 2 : 0) : (wFr % 2 || wFr === -2) ? 2 : 0; // v2.43 걷기 4프레임 · v2.51 대기 동작
-    const hx = P.x + P.face * 7, hy = P.y - 9 - lift + bob; // v2.43 새 도트: 옆구리의 손
+    const upA = isUpAtk(P); // v3.96 위로 공격: 뒷모습 · 손은 어깨 높이 · 대검과 궤적은 몸 뒤
+    const hx = P.x + P.face * (upA ? 4 : 7), hy = P.y - (upA ? 15 : 9) - lift + bob; // v2.43 새 도트: 옆구리의 손
     const holy = P.awakenT > 0 || P.state === 'awaken';
     const brk = !holy && G.breadBrk > 0 && wSkill() === 'bread', tex = brk ? breadHalf(0) : weaponTex('knight'); // v2.19 각성해도 들고 있는 무기 모양 그대로 (금빛은 덧칠로)
     const chainLash = !holy && wSkill() === 'chain' && ((P.state === 'attack' && P.combo === 2) || (P.state === 'krs' && P.krsChain));
@@ -1137,6 +1148,7 @@
     if (P.state === 'dodge') { if (P.rolling) rot = rollPose(P).rot; else { alpha = 0.5 + 0.5 * clamp((P.t - BLINK) / 0.09, 0, 1); sx = 0.9; sy = 1.1; } }
     if (P.state === 'charge') { rot = 0.3 * P.face; sx = 1.1; }
     if (PPOSE) ({ rot, sx, sy } = PPOSE); // v2.43 공격 모션
+    if (upA) rot = 0;
     if (P.state === 'skill') { rot = (P.t < SKILL.wind ? -0.25 : 0.2) * P.face; sx = 1.06; sy = P.t < SKILL.wind ? 0.9 : 1.04; }
     if (P.state === 'awaken') { sy = P.t < 0.15 ? 0.88 : 1; rot = P.t > 0.9 && P.t < 1.1 ? 0.3 * P.sign : 0; }
     const swinging = P.state === 'attack' || P.state === 'skill' || P.state === 'awaken' || (P.state === 'krs' && P.krsFront);
@@ -1148,16 +1160,17 @@
       drawSlashPx(P.trail, hx, hy + 4, rout, P.state === 'skill' ? SLASH_COL.ice : holy ? SLASH_COL.holy : rbySlash('knight', SLASH_COL.knight), P.state !== 'attack' || P.combo === 2); // v2.50 도트 궤적 · v3.19 RGB? 무지개
     }
     if (brk) drawBlade(breadHalf(1), P.x - P.face * 8, hy + 4, P.blade + Math.PI * 0.85 * P.face, alpha); // 반대 손의 반 토막
+    if (upA) { if (P.trail.length > 3) { drawBlade(tex, hx, hy + 4, P.trail[P.trail.length - 3].a, 0.25); drawBlade(tex, hx, hy + 4, P.trail[P.trail.length - 2].a, 0.45); } drawBlade(tex, hx, hy + 4, P.blade, alpha); if (!holy && !brk) weaponAura(tex, hx, hy + 4, P.blade, 'knight'); }
     if (behind && !ifr) { drawBlade(tex, hx - P.face * 2, hy + 2, P.blade, alpha); if (!holy && !brk) weaponAura(tex, hx - P.face * 2, hy + 2, P.blade, 'knight'); }
     const rmk = rollMap(P, 'hKnight'), [rox, roy] = rmk ? rollOff(rmk, rot) : [0, 0];
-    drawSprite(rmk || (ifr ? ifr.key : heroMap(walkMap('hKnight', wFr), P)), (P.krs && P.krs.k === 'gate' && P.krs.did && !P.krs.did.end ? 'hKnightDark' : wSkill() === 'gate' ? 'hKnightGray' : 'hKnight') /* v3.44 철퇴를 들면 어두운 무채색 */, 2, /* v3.40 단죄 돌진 중 검은 실루엣 */ P.x + rox, P.y + 2 - lift + roy, P.face < 0, { rot, alpha, white: P.hurtT > 0.12, sx, sy });
+    drawSprite((upA ? upAtkKey(P, 'hKnight') : null) || rmk || (ifr ? ifr.key : heroMap(walkMap('hKnight', wFr), P)), (P.krs && P.krs.k === 'gate' && P.krs.did && !P.krs.did.end ? 'hKnightDark' : wSkill() === 'gate' ? 'hKnightGray' : 'hKnight') /* v3.44 철퇴를 들면 어두운 무채색 */, 2, /* v3.40 단죄 돌진 중 검은 실루엣 */ P.x + rox, P.y + 2 - lift + roy, P.face < 0, { rot, alpha, white: P.hurtT > 0.12, sx, sy });
     if (ifr) { idleKnightBlade(ifr, tex, snap2(P.x), snap2(P.y + 2 - lift), P.face < 0, alpha); idleZz(ifr, snap2(P.x), snap2(P.y + 2 - lift), P.face < 0); } // v2.51 대기 동작
     if (giantK > 0) {
       { const sc = 1 + 1.7 * giantK; // v2.19 빛의 거대검도 들고 있는 무기 모양 · 배율마다 회전 그림을 새로 만들면 끊기므로 배율 1 그림을 늘려 그린다
         const drawBig = (al, comp) => { if (!tex.cells) { drawBlade(tex, hx, hy + 4, P.giantAng, al, false, sc, comp); return; } const r = rotW(tex, P.giantAng); ctx.save(); ctx.globalAlpha = al; if (comp) ctx.globalCompositeOperation = comp; ctx.imageSmoothingEnabled = false; ctx.translate(snap2(hx), snap2(hy + 4)); ctx.scale(sc, sc); ctx.drawImage(r.c, -r.o + 1, -r.o + 1); ctx.restore(); };
         drawBig(0.8 * giantK); drawBig(0.55 * giantK, 'lighter'); }
     } else if (chainLash) { drawChainBlade(hx, hy + 4);
-    } else if (!behind) {
+    } else if (!behind && !upA) {
       if ((P.state === 'attack' || P.state === 'skill') && P.trail.length > 3) {
         drawBlade(tex, hx, hy + 4, P.trail[P.trail.length - 3].a, 0.25);
         drawBlade(tex, hx, hy + 4, P.trail[P.trail.length - 2].a, 0.45);
@@ -1759,7 +1772,7 @@ void main() {
   const SKSHAKE = { t: 0, max: 0.3, n: 0, dx: 0, dy: 0, last: 0 };
   function skShake(n, ang) { const A = Math.min(10, n * 0.7); if (A < SKSHAKE.n * (SKSHAKE.t / SKSHAKE.max)) return; SKSHAKE.n = A; SKSHAKE.max = 0.18 + A * 0.02; SKSHAKE.t = SKSHAKE.max; SKSHAKE.dx = ang == null ? 0 : Math.cos(ang); SKSHAKE.dy = ang == null ? 1 : Math.sin(ang); } // v3.25 화면 흔들림은 v1.07부터 꺼 두었음 — 기사 레전더리 기술(별의 서약 · 처형)에서만 켬
   function sideClip(fn) { // v3.25 2~4장 방: 캐릭터 · 적 · 시체를 좌우 벽 안쪽(옆문 자리는 열어 둠)으로만 그림
-    const D = G && G.dun, R = D && D.cur; if (!R || G.stage === 1 || D.forge || D.home || D.ruin || D.den || D.lab || ['home', 'archive', 'lab', 'den', 'forge', 'ruin'].includes(R.type)) return fn();
+    const D = G && G.dun, R = D && D.cur; if (R && R.type === 'home' && typeof HOME !== 'undefined' && HOME.side) { const [x0, x1] = HOME.side(R); ctx.save(); ctx.beginPath(); ctx.rect(x0, A.y0 - 600, x1 - x0, A.y1 - A.y0 + 1200); ctx.clip(); try { return fn(); } finally { ctx.restore(); } } // v3.97 시작 장소: 좌우 벽 밖으로 나온 무기 · 몸은 벽에 가려짐 if (!R || G.stage === 1 || D.forge || D.home || D.ruin || D.den || D.lab || ['home', 'archive', 'lab', 'den', 'forge', 'ruin'].includes(R.type)) return fn();
     ctx.save(); ctx.beginPath(); ctx.rect(A.x0, A.y0 - 600, A.x1 - A.x0, A.y1 - A.y0 + 1200);
     for (const d of ['w', 'e']) if (R.doors && R.doors[d] != null && !(typeof hiddenDoor === 'function' && hiddenDoor(R, d))) { const p = DOOR[d].y; ctx.rect(d === 'w' ? A.x0 - 120 : A.x1, p - 30, 120, 60); }
     ctx.clip(); try { return fn(); } finally { ctx.restore(); } }
@@ -1904,7 +1917,7 @@ void main() {
     hudFade(); // v2.38 캐릭터·적이 좌우 패널 뒤로 가면 패널을 흐리게
     if (mode !== 'map' && !(G && G.cine) && !(G && END.busy()) && !(G && G.dun && G.dun.home)) drawMinimap(); // v1.92 TAB 지도를 열면 미니맵은 숨김
     drawCombo();
-    CA.screen(); END.screen(); HOME.screen(); ARCH.screen(); DEN.screen(); RUIN.screen(); TRUTH.hud(); // v2.52 · v2.54 · v2.55
+    CA.screen(); END.screen(); HOME.screen(); ARCH.screen(); DEN.screen(); RUIN.screen(); if (typeof DAYC !== 'undefined') DAYC.screen(); /* v3.87 낮의 도시 */ TRUTH.hud(); // v2.52 · v2.54 · v2.55
     if (flashT > 0) { ctx.globalAlpha = Math.min(0.6, flashT * 2.5); ctx.fillStyle = flashColor; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     if (mode === 'map') drawMapOverlay();
     if (G && G.cine) drawCinematic();
@@ -2578,7 +2591,7 @@ void main() {
       if (sub !== hudPrev.phSub) { hudPrev.phSub = sub; $('phaseSub').textContent = sub; }
       updateBossKeys(); }
     { const R0 = G.dun && G.dun.cur; if (R0 && R0.type === 'archive') { const k = 'arch' + R0.fl; if (hudPrev.hearts !== k) { hudPrev.hearts = k; $('hearts').innerHTML = `<span class="f7" style="color:var(--quiet)">${ARCH.floorSub()}</span>`; } } } // v3.00
-    if (!(G.dun && G.dun.cur && G.dun.cur.type === 'archive') && hudPrev.hearts !== G.stage) { hudPrev.hearts = G.stage; $('hearts').innerHTML = `<span class="f7" style="color:var(--quiet)">STAGE ${G.stage} · ${STG().n}${G.asc ? ` · <b style="color:#ffb040">잿불 ${G.asc}</b>` : ''}</span>`; }
+    if (!(G.dun && G.dun.cur && G.dun.cur.type === 'archive') && hudPrev.hearts !== G.stage) { hudPrev.hearts = G.stage; $('hearts').innerHTML = `<span class="f7" style="color:var(--quiet)">STAGE ${G.stage} · ${STG().n}</span>`; }
     // 스킬: 공격 콤보 단계
     const step = G.cls === 'mage' ? (P.boltN || 0) % 3 : G.cls === 'gunner' ? (P.reload > 0 ? 0 : 3) : P.state === 'attack' ? P.combo + 1 : P.comboWin > 0 ? P.combo : 0;
     if (G.cls === 'gunner') setCnt('skA', gunMag() !== GUN_MAG ? P.ammo : null); else setCnt('skA', null);
@@ -2761,8 +2774,6 @@ void main() {
     else if (mode === 'select') {
       if (k === 'ArrowLeft' || k === 'a' || k === 'A' || k === 'ArrowRight' || k === 'd' || k === 'D') { const ks = Object.keys(CLASSES), d = (k === 'ArrowLeft' || k === 'a' || k === 'A') ? -1 : 1; selCls = ks[(ks.indexOf(selCls) + d + ks.length) % ks.length]; sfx('blip'); renderSelect(); }
       else if (k === 'Enter' || k === ' ' || k === 'j' || k === 'J') { e.preventDefault(); chooseClass(selCls); }
-      else if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); ascShift(1); }
-      else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); ascShift(-1); }
       else if (k === 'Escape') closeSelect();
     } else if (mode === 'forge') {
       if (k === 'Escape') closeForge();
@@ -2947,7 +2958,7 @@ void main() {
     const idx = myWeapons(cls).indexOf(it) + 1;
     const K = t => `<span class="key">${t}</span>`; // 키보드·마우스 키는 네모 칸으로
     const keys = TOUCH.on ? [ok && !on ? '한 번 더 탭 — 장착' : on ? '장착 중' : `${CLASSES[it.cls].n} 전용 무기라 지금 직업으로는 쓸 수 없습니다.`] : [ok && !on ? `${K('좌클릭')} 장착` : on ? '장착 중' : `${CLASSES[it.cls].n} 전용 무기라 지금 직업으로는 쓸 수 없습니다.`, idx ? `${K(idx)} 게임 중 바꿔 들기` : '', invCanDrop() ? `${K('F')} 길게 누르거나 창 밖으로 끌어 놓아 버리기` : '', `${K('I')} ${K('ESC')} 닫기`].filter(Boolean);
-    return `<div class="dl"><div class="gr">${g.n} · ${slotName(it)}${ascTag(it)}${on ? ' · 장착 중' : ''}</div><div class="nm">${it.name}${it.lv ? ` <b>+${it.lv}</b>` : ''}</div>
+    return `<div class="dl"><div class="gr">${g.n} · ${slotName(it)}${on ? ' · 장착 중' : ''}</div><div class="nm">${it.name}${it.lv ? ` <b>+${it.lv}</b>` : ''}</div>
       <div class="mn">${main}</div>${it.opts.map(o => `<div class="op">${optText(o)}</div>`).join('')}${it.fx ? `<div class="fx">★ ${LEGEND_FX[it.fx].d}</div>` : ''}${itemExtra(it, cls)}${pasLine(it, cls)}
       ${it.lv || it.fail ? `<div class="rp">강화 +${it.lv || 0}${it.fail ? ` · 장인의 숨결 +${2 * it.fail}%` : ''}</div>` : ''}</div>${right}
       <div class="tK">${keys.map(x => `<span class="kI">${x}</span>`).join('')}</div>${TOUCH.on && invCanDrop() ? '<button class="tHold"><i></i>길게 눌러 버리기</button>' : '<div class="tDrop"><i></i></div>'}`;
@@ -3069,33 +3080,9 @@ void main() {
     $('stageTabs').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { setStage(+b.dataset.st); }));
   }
   function setStage(k) { if (!STAGES[k] || k === STAGE) return; STAGE = k; SAVE.lastStage = k; persist(); sfx('blip'); renderStages(); }
-  // v1.96 직업 선택 화면의 잿불 단계 고르기
-  function ascShift(d) { return; // v2.29 잿불 단계 취소
-  }
-  function ascShiftOld(d) { const A = SAVE.asc, v = clamp((A.sel || 0) + d, 0, A.max || 0); if (v === (A.sel || 0)) return; A.sel = v; persist(); sfx('blip'); renderAsc(); }
-  function skinRowHtml() { // v1.99 외형 고르기 (설명은 마우스를 올리면)
-    const open = skinOpen(), cur = SAVE.skin === 'ash' && open ? 'ash' : '';
-    const tip = open ? '잿빛 몸·무기, 붉은 안광과 기운' + '' : '잿불 3을 돌파하면 열립니다';
-    return `<span class="skinRow"><span class="ascT">외형</span><button class="ascB skinB${cur ? '' : ' on'}" data-skin="">기본</button><button class="ascB skinB${cur ? ' on' : ''}" data-skin="ash" ${open ? '' : 'disabled'} ${aTip('잿불 외형', tip, '#ffb040')}>잿불</button></span>`;
-  }
-  function bindSkin(el) { el.querySelectorAll('.skinB').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; pxTip.hide(); SAVE.skin = b.dataset.skin || undefined; persist(); sfx('blip'); renderAsc(); $('selCards').querySelectorAll('canvas[data-pv]').forEach(c => classPreview(c, c.dataset.pv, true)); })); }
-  // 잿불 단계: 한 줄만 보이고, 자세한 내용은 마우스를 올리면 도트 말풍선으로
+  // 마우스를 올리면 도트 말풍선으로 자세한 내용
   const escAttr = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const aTip = (name, html, c) => `data-atip="${escAttr(html)}" data-aname="${escAttr(name)}"${c ? ` data-ac="${c}"` : ''}`;
-  function renderAsc() {
-    const A = SAVE.asc, el = $('ascRow'); if (!el) return;
-    if (true) { el.innerHTML = ''; el.style.display = 'none'; return; } // v2.29 잿불 단계 취소 · v3.84 외형 변경도 폐기 → 줄 자체를 숨김
-    if (!A.max) { el.innerHTML = `<div class="ascHead"><span class="ascT" ${aTip('잿불 단계', '첫 원정(마지막 보스)을 마치면 열립니다', '#ffb040')}>잿불 단계</span><span class="ascLock">잠김</span>${skinRowHtml()}</div>`; bindSkin(el); return; }
-    const L = Math.min(A.sel || 0, A.max), best = A.best[selCls];
-    const next = A.max < ASC_MAX ? `잿불 ${A.max} 단계를 클리어하면 다음 단계가 열립니다` : '모든 단계가 열렸습니다';
-    const sum = `<div>${CLASSES[selCls].name} 최고 ${best == null || best < 0 ? '—' : '잿불 ' + best} · ${next}</div>`
-      + (L ? `<div class="fx">보상 재료 +${L * 10}% · 장비 수치 +${L * 2}%<br>높은 등급 ↑ · 클리어 골드 +${L * 50}</div><div class="rp">적용 중인 규칙</div>` + ASC.slice(1, L + 1).map((r, i) => `<div><b style="color:#ff8a2a;font-weight:normal">${i + 1}</b> ${r.n}</div>`).join('') : '<div class="rp">원래 난이도 — 규칙 없음</div>');
-    const pips = Array.from({ length: ASC_MAX }, (_, i) => { const r = ASC[i + 1], open = i < A.max; return `<i class="${i < L ? 'on' : ''}${open ? '' : ' lock'}" ${aTip(`잿불 ${i + 1} · ${open ? r.n : '???'}`, open ? r.d : `잿불 ${i} 단계를 클리어하면 열립니다`, i < L ? '#ffb040' : '#9a8ea5')}></i>`; }).join('');
-    el.innerHTML = `<div class="ascHead"><span class="ascT" ${aTip(`잿불 ${L}`, sum, '#ffb040')}>잿불 단계</span><button class="ascB" data-d="-1">◀</button><b class="ascN" ${aTip(`잿불 ${L}`, sum, '#ffb040')}>${L}</b><button class="ascB" data-d="1">▶</button>
-      <span class="ascEm">${pips}</span>${skinRowHtml()}</div>`;
-    bindSkin(el);
-    el.querySelectorAll('.ascB:not(.skinB)').forEach(b => b.addEventListener('click', () => ascShift(+b.dataset.d)));
-  }
   { // data-atip이 달린 요소에 마우스를 올리면 도트 말풍선
     const at = e => e.target.closest && e.target.closest('[data-atip]');
     addEventListener('mouseover', e => { const r = at(e); if (!r) return; pxTip.show(`<div class="tN">${r.dataset.aname}</div><div class="tD">${r.dataset.atip}</div>`, r.dataset.ac || null); pxTip.at(e.clientX, e.clientY); });
@@ -3103,7 +3090,6 @@ void main() {
     addEventListener('mouseout', e => { const r = at(e); if (r && !(e.relatedTarget && r.contains(e.relatedTarget))) pxTip.hide(); });
   }
   function renderSelect() {
-    renderAsc();
     $('stageTabs').style.display = 'none';
     $('selCards').querySelectorAll('.selc').forEach(el => el.classList.toggle('sel', el.dataset.cls === selCls));
     const C = CLASSES[selCls];
@@ -3175,7 +3161,7 @@ void main() {
     const can = !max && has.iron && has.crystal && has.gold;
     const eq = isEq(forgeCls, it), ok = canEquip(it, forgeCls);
     d.innerHTML = `
-      <div class="fgHead" style="--c:${g.c}"><div class="gr">${g.n} · ${slotName(it)}${ascTag(it)}</div><div class="big">${it.name} <b>+${lv}</b></div></div>
+      <div class="fgHead" style="--c:${g.c}"><div class="gr">${g.n} · ${slotName(it)}</div><div class="big">${it.name} <b>+${lv}</b></div></div>
       <div class="fgStat"><span>${label}</span><b>${cur}${unit}</b>${max ? '' : `<i>▶</i><b class="up">${next}${unit}</b>`}</div>
       ${it.opts.map(o => `<div class="fgOpt">${optText(o)}</div>`).join('')}${it.fx ? `<div class="fgOpt fx">★ ${LEGEND_FX[it.fx].d}</div>` : ''}<div class="fgOpt">${itemExtra(it, forgeCls)}</div>
       ${max ? (full ? '<div class="fgRate"><b>MAX</b><span>최대 강화</span></div>' : `<div class="fgRate"><b>+${cap}</b><span>이 대장간에서는 +${cap}까지 강화할 수 있습니다.</span></div>`) : `
@@ -3197,7 +3183,7 @@ void main() {
   let forgeSalvArm = null;
   const GI = { common: 0, rare: 1, unique: 2, legend: 3, rby: 4 };
   const rerollCost = it => ({ gold: [40, 90, 160, 260, 160][GI[it.grade]], crystal: GI[it.grade] >= 2 ? 1 : 0 });
-  const salvageGain = it => ({ iron: [1, 2, 4, 6, 6][GI[it.grade]] + Math.floor((it.lv || 0) / 2) + Math.floor((it.asc || 0) / 3), crystal: [0, 0, 1, 2, 3][GI[it.grade]] + ((it.lv || 0) >= 10 ? 1 : 0) });
+  const salvageGain = it => ({ iron: [1, 2, 4, 6, 6][GI[it.grade]] + Math.floor((it.lv || 0) / 2), crystal: [0, 0, 1, 2, 3][GI[it.grade]] + ((it.lv || 0) >= 10 ? 1 : 0) });
   function doReroll() {
     const it = SAVE.inv.find(i => i.id === forgeSel); if (!it) return;
     const c = rerollCost(it); if (fgGold() < c.gold || SAVE.mats.crystal < c.crystal) { sfx('block'); forgeMsg = '<span class="ng">재료가 부족합니다</span>'; renderForgeDetail(); return; }
@@ -3430,7 +3416,7 @@ void main() {
   try { if (sessionStorage.getItem('acr_reset_done')) { sessionStorage.removeItem('acr_reset_done'); const b = document.querySelector('#tmMain [data-act="reset"]'); if (b) b.textContent = '초기화 완료'; } } catch (e) { /* 무시 */ } // v2.86 저장 초기화 뒤 새로 불러왔음을 표시
   requestAnimationFrame(frame);
 
-  window.__proto = { TRUTH, get dlv() { return DLV; }, set dlv(v) { DLV = v; DGC.clear(); }, dRadial: (...a) => dRadial(...a), get dither() { return DITHER_ON; }, set dither(v) { DITHER_ON = !!v; LIGHT_DITH = !!v; }, get lightDith() { return LIGHT_DITH; }, set lightDith(v) { LIGHT_DITH = !!v; }, get lightGL() { return !!(LGL && !LGL.off && LIGHT_GL); }, set lightGL(v) { LIGHT_GL = !!v; }, wmIntro: () => wmStart(), get wmReady() { return WM.ready; }, spawnInv: (k, x, y) => { invInit(); const e = makeEnemy(k, x, y); G.enemies.push(e); return e; }, spawnPanda: (x, y) => { invInit(); const e = makeEnemy("panda", x, y); G.enemies.push(e); return e; }, invade: { markInvader, startInvasion }, art4: () => ({ genMeltKing, genBell, genWallBlock, KING4, BELL4, STONE4, ashCap, gCanvas, propCanvas, withSeed }), set opt(v) { OPT = v; }, get opt() { return OPT; }, renderAt: (t, seed) => { const t0 = time; time = t; withSeed(seed || 7, () => { render(); }); time = t0; return document.getElementById('game').toDataURL(); }, setMode: m => { mode = m; }, sr: { SR, srPal, gCanvas }, camS: () => [CAMX, CAMY], spr: { sprite, drawSprite, drawBlade, BLADES, get ctx() { return ctx; } }, artk: { genHedge, genWallBlock, genPalisade, LEAF, STONE, PEN_PAL, gCanvas, withSeed }, WEAP, fxt: { chainBolt, ghostSword, fireWave, gearOnKill, gearOnHurt, fxRing, nearFoes, damageEnemy, killEnemy, gxNova, gxThorns, gxCoins, gxCrit, gxExec, gxSpurt, gxFocus, gxIgnite, gxOrbs }, gear: { makeItem, spawnLoot, openForge, EFX, SETS, CURSES, setCount, recalc: () => { G.stats = calcStats(G.buffs); } }, get G() { return G; }, get cam() { return cam; }, get fxs() { return { shake, zoomK }; }, get mode() { return mode; }, start, SAVE: () => SAVE, mk: makeEnemy, stage3: () => { G.stage = 3; G.last = 3; G.ash = []; newDungeon(); }, orc: { ORC_SPEC, orcSprite, genOrcBody, rotW }, inv: { open: openInv, close: closeInv, equipNow, statsIf, makeItem, get sel() { return invSel; } }, choose: chooseClass, asc: { ASC, get lv() { return ascLv(); }, set lv(v) { if (G) G.asc = v; }, F: ASCF, save: () => SAVE.asc, result: w => showResult(w), openSelect: () => openSelect(), rest: () => openRest() }, dbg: { get ICON32() { return ICON32; }, pen: (wc, hc, k) => gCanvas(genPalisade(wc, hc, k).g, PEN_PAL), propCv: n => { ensureOrcProps(); return propCanvas(n); }, floorCv: () => fg.canvas, MAPS, PAL, sprite, propRect, navFlood, navIdx, get CENTER() { return { x: CX, y: CY - 10, r: CLEAR_R }; }, artCache, DOOR, doorIn, doorState, hitCrack, crackPoint, enterRoom, goRoom, newDungeon: () => { G.dun = genDungeon(G.stage); G.dun.cur = null; enterRoom(G.dun.start, null); }, get mode() { return mode; } } };
+  window.__proto = { TRUTH, get dlv() { return DLV; }, set dlv(v) { DLV = v; DGC.clear(); }, dRadial: (...a) => dRadial(...a), get dither() { return DITHER_ON; }, set dither(v) { DITHER_ON = !!v; LIGHT_DITH = !!v; }, get lightDith() { return LIGHT_DITH; }, set lightDith(v) { LIGHT_DITH = !!v; }, get lightGL() { return !!(LGL && !LGL.off && LIGHT_GL); }, set lightGL(v) { LIGHT_GL = !!v; }, wmIntro: () => wmStart(), get wmReady() { return WM.ready; }, spawnInv: (k, x, y) => { invInit(); const e = makeEnemy(k, x, y); G.enemies.push(e); return e; }, spawnPanda: (x, y) => { invInit(); const e = makeEnemy("panda", x, y); G.enemies.push(e); return e; }, invade: { markInvader, startInvasion }, art4: () => ({ genMeltKing, genBell, genWallBlock, KING4, BELL4, STONE4, ashCap, gCanvas, propCanvas, withSeed }), set opt(v) { OPT = v; }, get opt() { return OPT; }, renderAt: (t, seed) => { const t0 = time; time = t; withSeed(seed || 7, () => { render(); }); time = t0; return document.getElementById('game').toDataURL(); }, setMode: m => { mode = m; }, sr: { SR, srPal, gCanvas }, camS: () => [CAMX, CAMY], spr: { sprite, drawSprite, drawBlade, BLADES, get ctx() { return ctx; } }, artk: { genHedge, genWallBlock, genPalisade, LEAF, STONE, PEN_PAL, gCanvas, withSeed }, WEAP, fxt: { chainBolt, ghostSword, fireWave, gearOnKill, gearOnHurt, fxRing, nearFoes, damageEnemy, killEnemy, gxNova, gxThorns, gxCoins, gxCrit, gxExec, gxSpurt, gxFocus, gxIgnite, gxOrbs }, gear: { makeItem, spawnLoot, openForge, EFX, SETS, CURSES, setCount, recalc: () => { G.stats = calcStats(G.buffs); } }, get G() { return G; }, get cam() { return cam; }, get fxs() { return { shake, zoomK }; }, get mode() { return mode; }, start, SAVE: () => SAVE, mk: makeEnemy, stage3: () => { G.stage = 3; G.last = 3; G.ash = []; newDungeon(); }, orc: { ORC_SPEC, orcSprite, genOrcBody, rotW }, inv: { open: openInv, close: closeInv, equipNow, statsIf, makeItem, get sel() { return invSel; } }, choose: chooseClass, ui: { result: w => showResult(w), openSelect: () => openSelect(), rest: () => openRest() }, dbg: { get ICON32() { return ICON32; }, pen: (wc, hc, k) => gCanvas(genPalisade(wc, hc, k).g, PEN_PAL), propCv: n => { ensureOrcProps(); return propCanvas(n); }, floorCv: () => fg.canvas, MAPS, PAL, sprite, propRect, navFlood, navIdx, get CENTER() { return { x: CX, y: CY - 10, r: CLEAR_R }; }, artCache, DOOR, doorIn, doorState, hitCrack, crackPoint, enterRoom, goRoom, newDungeon: () => { G.dun = genDungeon(G.stage); G.dun.cur = null; enterRoom(G.dun.start, null); }, get mode() { return mode; } } };
 
   // ================================================================
   // 전서(캐릭터 전기) & 스테이지 입장 양피지 서사 시스템

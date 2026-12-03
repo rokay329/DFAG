@@ -43,7 +43,7 @@
       urg: { hp: 620, atk: 24, def: 60, spd: 40, r: 18, kb: 0.15, grogiMax: 75 }, troll: { hp: 580, atk: 22, def: 50, spd: 36, r: 20, kb: 0.15, grogiMax: 80 },
     }[type];
     const kind = null;
-    const SM = STG(); sc.hp *= SM.hpMul * ASCF.eHp(); sc.atk *= SM.atkMul * ASCF.eAtk(); // v1.96 잿불 단계
+    const SM = STG(); sc.hp *= SM.hpMul; sc.atk *= SM.atkMul;
     const ne = {
       type, kind, x, y, z: 0, squash: 0, r: base.r, hp: base.hp * sc.hp, maxHp: base.hp * sc.hp, atk: base.atk * sc.atk, def: base.def, spd: base.spd, kbRes: base.kb,
       state: 'chase', t: 0, cd: rand(0.4, 1.2), vx: 0, vy: 0, flash: 0, dead: false, face: 1, lockAng: 0, hitPlayer: false,
@@ -56,7 +56,6 @@
     if (type === 'goblin' || type === 'garcher') ne.gv = randi(0, 3); // v3.25 고블린 피부 4색 (오크와 같은 방식)
     if (type === 'ghoul') { ne.sq = Math.random() < 0.5; if (ne.sq) ne.sv = randi(0, 2); else ne.blade = null; } // v0.96: 감염된 주민과 타락한 종자 반반, 종자는 외형 3종
     orcInit(ne);
-    if (ascOn(10) && isEliteT(type)) { ne.ascAff = pick(Object.keys(ASC_AFF)); if (ne.ascAff === 'fast') ne.spd *= 1.3; else if (ne.ascAff === 'tough') { ne.hp *= 1.35; ne.maxHp *= 1.35; } else ne.atk *= 1.2; } // v1.96 잿빛 왕관 특성
     return ne;
   }
   function cancelTele(owner) { G.tele = G.tele.filter(t => t.owner !== owner); G.fx = G.fx.filter(f => !(f.kind === 'lob' && f.owner === owner)); }
@@ -594,23 +593,11 @@
     if (G.deadSays) { G.deadSays = G.deadSays.filter(d => time < d.until); for (const d of G.deadSays) if (!(d.from > time)) drawBubble(d.text, d.x, d.y, 0); } // v3.61 from: 늦게 뜨는 말주머니 (문장 나눠 차례로)
   }
   const INV_MAP = { weasel: 'invWeasel', panda: 'invPanda', reaper: 'invReaper', shrewA: 'invShrew', shrewB: 'invShrewB' }; // 2·3·4장 난입자는 다음 작업
-  function ascBoss(b) { const kh = ASCF.eHp() * ASCF.bossHp(); b.hp *= kh; b.maxHp *= kh; b.atk *= ASCF.eAtk(); b.ascRise = ascOn(10); }
-  // v1.96 잿빛 왕관(10단계): 정예 특성 · 보스가 HP 30% 아래로 처음 떨어지면 최대 HP 20% 회복하며 다시 일어섬
-  const ASC_AFF = { fast: { n: '날랜', c: ['#9fd2ff', '#e4f2ff'] }, tough: { n: '단단한', c: ['#c8c8d0', '#8a8a96'] }, fury: { n: '격노한', c: ['#ff5040', '#ffb090'] } };
-  function ascTick(dt) {
-    if (!ascOn(10) || !G.enemies) return;
-    for (const e of G.enemies) {
-      if (e.dead) continue;
-      if (e.ascAff && Math.random() < dt * 5) G.parts.push({ x: e.x + rand(-8, 8), y: e.y - rand(4, 24), vx: 0, vy: -rand(15, 35), t: 0.45, c: pick(ASC_AFF[e.ascAff].c), g: 0, glow: true });
-      if (e.type === 'boss' && e.ascRise && e.hp < e.maxHp * 0.3) { e.ascRise = false; e.ascRisen = true; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.2); banner('잿빛 왕관', '재의 힘으로 다시 일어선다'); sfx('boss'); addShake(5); G.fx.push({ kind: 'ring', x: e.x, y: e.y - 14, r: 10, grow: 260, t: 0.6, max: 0.6, c: '#ffb040' }); }
-    }
-  }
   function markInvader(D, stage) {
     const k = INV_KIND[stage]; if (!k) return;
     const fight = D.rooms.filter(r => r.type === 'combat' || r.type === 'survive'); if (!fight.length) return;
     const area = r => SHAPES[r.shape].w * SHAPES[r.shape].h, mx = Math.max(...fight.map(area));
     pick(fight.filter(r => area(r) === mx)).invade = k;
-    if (ascOn(7)) { const rest = fight.filter(r => !r.invade).sort((a, b) => area(b) - area(a)); if (rest.length) rest[0].invade = k; } // v1.96 침입자의 땅
   }
   function startInvasion(R) {
     const P = G.player, k = R.invade || 'panda';
@@ -844,7 +831,6 @@
     const P0 = G.player, b = makeEnemy('ghoul', clamp(P0.x, A.x0 + 80, A.x1 - 80), clamp(P0.y - 170, A.y0 + 50, A.y1 - 40));
     Object.assign(b, { type: 'boss', kind: 'ashking', r: 16, hp: 4600 * STG().hpMul, maxHp: 4600 * STG().hpMul, atk: 25 * STG().atkMul, def: 80, spd: 50, kbRes: 0, grogiMax: 110,
       stage: 1, state: 'idle', cd: 1.6, blade: 'akScepter', bladeAng: -Math.PI / 2, bladeTarget: -Math.PI / 2, trail: [], rise: 0.8, tall: 70, head: 0, shard: 0, rainT: 2, fell: false, face: 1, walk: 0 });
-    ascBoss(b);
     G.boss = b; G.enemies.push(b); G.akRings = [];
     dust(b.x, b.y, 30); burst(b.x, b.y - 30, '#3a2a20', 30);
     G.fx.push({ kind: 'skybeam', x: b.x, y: b.y, w: 60, c: '255,130,50', t: 0.7, max: 0.7 });
@@ -1002,7 +988,6 @@
     const P0 = G.player, b = makeEnemy('ghoul', clamp(P0.x, A.x0 + 60, A.x1 - 60), clamp(P0.y - 170, A.y0 + 40, A.y1 - 40));
     Object.assign(b, { type: 'boss', r: 16, hp: 3900 * STG().hpMul, maxHp: 3900 * STG().hpMul, atk: 25 * STG().atkMul, def: 80, spd: 58, kbRes: 0, grogiMax: 100,
       stage: 1, state: 'idle', cd: 1.5, shield: false, summonT: 0, vortexT: 0, nextPat: 0, blade: 'boss', rise: 0.8 });
-    ascBoss(b);
     G.boss = b; G.enemies.push(b);
     dust(b.x, b.y, 30); burst(b.x, b.y - 20, '#3a1a48', 30);
     G.fx.push({ kind: 'skybeam', x: b.x, y: b.y, w: 60, c: '170,80,230', t: 0.7, max: 0.7 });
@@ -1222,8 +1207,6 @@
     if (!kill && !dot && hasRelic('feather') && Math.random() < 0.05) { P.inv = 0.4; sfx('block'); for (let i = 0; i < 6; i++) G.parts.push({ x: P.x + rand(-6, 6), y: P.y - rand(8, 20), vx: rand(-30, 30), vy: rand(-40, -10), t: 0.5, c: '#eef6ff', g: 30 }); return; } // v2.19 수호 깃털
     let dmg = 1; G.hitStage = G.stage; // v2.36 순례자의 지팡이 기록 (이번 챕터에 맞음)
     if (s.curse.has('glass') && Math.random() < 0.25) dmg = 2;
-    if (!dot && src && ascOn(3) && (src.type === 'boss' || isElite(src))) dmg = 2; // 잿불 3 날 선 칼
-    if (!dot && ascOn(8) && Math.random() < 0.2) dmg = 2; // 잿불 8 피의 칼
     if (!kill && hasRelic('crown')) dmg *= 2; // v2.19 깨진 왕관 조각
     if (kill) dmg = P.hp;
     if (G.dun && G.dun.cur && G.dun.cur.type === 'boss') G.bossClean = false; // v2.02 무피격 훈장 실패
@@ -1261,7 +1244,7 @@
     if (got > 0) G.fx.push({ kind: 'ring', x: P.x, y: P.y - 10, r: 6, grow: 90, t: 0.35, max: 0.35, c: '#ff6a7a' });
     return got;
   }
-  const healPct = p => healHalves(p * 10 * ASCF.heal());
+  const healPct = p => healHalves(p * 10);
   // v2.07 유물: 보스 처치 때 떨어짐 · 이번 런 동안 유지 · 효과는 나중에 더 늘림
   const RELICS = { // v2.19 보스가 아직 없는 것 중 무작위로 떨어뜨린다
     finger: { n: '거인의 손가락뼈', d: '공격력이 5% 증가합니다.', c: '#e8dcc0' },
@@ -2324,13 +2307,13 @@
       G.fx.push({ kind: 'ring', x: e.x, y: e.y - 10, r: 8, t: 0.4, max: 0.4, c: '#fff0d0', grow: 420 });
     }
     const gold = e.type === 'boss' ? STG().bossGold : isElite(e) ? 40 : isSemi(e) ? randi(15, 20) : randi(3, 7);
-    G.gold += Math.round(gold * ASCF.gold() * (hasRelic('greed') ? 1.5 : 1) * hueGold());
+    G.gold += Math.round(gold * (hasRelic('greed') ? 1.5 : 1) * hueGold());
     if (e.type === 'bloat' && !e.exploded) {
       e.exploded = true; const ex = e.x, ey = e.y, dmg = e.atk * 0.8;
       G.tele.push({ shape: 'circle', x: ex, y: ey, r: 44, t: 0, dur: 0.45, owner: {}, heavy: true, onFire: tt => bloatBlast(ex, ey, tt.r, dmg) });
     }
     if (e.type !== 'boss' && e.type !== 'ghost') rollLoot(e);
-    if (e.type !== 'boss' && Math.random() < (isElite(e) ? 1 : ascOn(4) ? 0.22 : 0.15)) { // v1.97 무리 보상
+    if (e.type !== 'boss' && Math.random() < (isElite(e) ? 1 : 0.15)) { // v1.97 무리 보상
       G.iron += isElite(e) ? 3 : 1;
       G.nums.push({ x: e.x, y: e.y - 30, v: '1', t: 0.6, c: '#c9b07a', s: 1 });
     }
@@ -2386,7 +2369,7 @@
     let mx = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0), my = (keys['s'] ? 1 : 0) - (keys['w'] ? 1 : 0);
     if (TOUCH.on && TOUCH.mv && TOUCH.stick) { mx = TOUCH.mv.x; my = TOUCH.mv.y; } // v2.26 모바일 아날로그 스틱
     const ml = Math.hypot(mx, my); if (ml) { mx /= ml; my /= ml; }
-    P.moving = ml > 0;
+    P.moving = ml > 0; P.upMove = ml > 0 && my < -0.38; // v3.96 위로(대각선 위 포함) 걸으면 뒷모습
     { const held = mouse.down || mouse.rdown || Object.keys(keys).some(k => keys[k]); if (IDLE_PING || held || P.moving || P.state !== 'idle' || P.hurtT > 0) P.idleT = 0; else P.idleT = (P.idleT || 0) + dt; IDLE_PING = false; } // v2.51 대기 동작 시간
     mouse.active = Math.max(0, mouse.active - dt);
     if (mouse.active > 0) P.ang = Math.atan2(mouse.y + cam.y - (P.y - 10), mouse.x + cam.x - P.x);
@@ -2417,7 +2400,7 @@
       P.stam--; rec('blink'); P.stiletT = time + 1; if (G.cls === 'mage') P.surgeT = SURGE_T; P.state = 'dodge'; P.t = 0; P.dodgeT = 0; P.iframe = DODGE_IF; P.blinkRec = 0; P.dodgeN = (P.dodgeN || 0) + 1; /* v3.63 투사체: 회피를 누른 순간 곧 맞을 투사체는 피한 것으로 · v3.62 구르기 · 점멸 무적 같음 */ P.perfectUsed = false; P.combo = 0; P.queued = false; P.blinkEnd = false; // v3.81 고침: 주석 뒤로 밀려 실행되지 않던 초기화 — 점멸(네로 · 세리안) 두 번째 회피가 바로 끝나던 문제
       if (G.tut && G.tut.step === 4) { G.tut.dashN++; if (G.tut.dashN < 3) P.stam = Math.max(P.stam, 1); }
       const da = ml ? Math.atan2(my, mx) : P.ang;
-      P.dvx = Math.cos(da); P.dvy = Math.sin(da);
+      P.dvx = Math.cos(da); P.dvy = Math.sin(da); P.rollUp = P.dvy < -0.38; // v3.96 위로 구르기는 뒷모습
       if (Math.abs(P.dvx) > 0.2) P.face = P.dvx > 0 ? 1 : -1;
       P.blinkFrom = { x: P.x, y: P.y }; engOnBlinkStart(P.x, P.y, da); // v2.41
       if (s.efx.has('blinkFire')) { (G.pfire = G.pfire || []).push({ x: P.x, y: P.y, t: 4, tick: 0 }); gxIgnite(P.x, P.y); }
@@ -2490,7 +2473,7 @@
         P.x = clamp(P.x, A.x0 + P.r, A.x1 - P.r); P.y = clamp(P.y, A.y0 + P.r, A.y1 - P.r);
         if (G.cls === 'ranger') dashDust(P.x, P.y, P.dvx, P.dvy, 8); else blinkBurst(P.x, P.y - 10);
         if (pasO('wallWave') && (P.x - A.x0 < 30 || A.x1 - P.x < 30 || P.y - A.y0 < 30 || A.y1 - P.y < 30)) { G.fx.push({ kind: 'ring', x: P.x, y: P.y - 6, r: 6, grow: 140, t: 0.2, max: 0.2, c: '#d8c9a8' }); addShake(2, 0); for (const e of nearFoes(P.x, P.y, 52)) damageEnemy(e, 0.2, { proc: true, ang: angTo(P, e), kb: 120, gauge: 1 }); } // v2.22 보관 패시브: 성문 방패
-        if (G.cls === 'ranger') { for (const o of [-8]) G.fx.push({ kind: 'streak', px: '#cfc8bc', x0: P.blinkFrom.x - P.dvy * o * 0.3, y0: P.blinkFrom.y + o, x1: P.x - P.dvx * 12 - P.dvy * o * 0.3, y1: P.y + o - P.dvy * 12, t: 0.16, max: 0.16 }); } // 바람 가르는 선 (도트 한 색)
+        if (G.cls === 'ranger') { if (0) for (const o of [-8]) G.fx.push({ kind: 'streak', px: '#cfc8bc', x0: P.blinkFrom.x - P.dvy * o * 0.3, y0: P.blinkFrom.y + o, x1: P.x - P.dvx * 12 - P.dvy * o * 0.3, y1: P.y + o - P.dvy * 12, t: 0.16, max: 0.16 }); } // 바람 가르는 선 (도트 한 색)
         else G.fx.push({ kind: 'streak', x0: P.blinkFrom.x, y0: P.blinkFrom.y - 10, x1: P.x, y1: P.y - 10, t: 0.18, max: 0.18 });
         engOnBlinkEnd(P.blinkFrom.x, P.blinkFrom.y); // v2.41
         if (wSkill() === 'broom') { G.dustC = G.dustC || []; for (let i = 0; i <= 4; i++) G.dustC.push({ x: P.blinkFrom.x + (P.x - P.blinkFrom.x) * i / 4, y: P.blinkFrom.y + (P.y - P.blinkFrom.y) * i / 4, t: 2.5 }); } // v2.08 마녀 빗자루
@@ -2538,7 +2521,7 @@
     solveObs(P, P.r, P.state === 'dodge' && P.t < BLINK && !P.rolling);
     P.x = clamp(P.x, A.x0 + P.r, A.x1 - P.r); P.y = clamp(P.y, A.y0 + P.r, A.y1 - P.r);
     if (['charge', 'skill', 'awaken', 'storm', 'shadow', 'butt'].includes(P.state)) hitCrack(P.x, P.y, 2, 60);
-    if (G.bonfire && dist(P, G.bonfire) < 30) healPct(0.2 * dt * (ascOn(9) ? 0.5 : 1));
+    if (G.bonfire && dist(P, G.bonfire) < 30) healPct(0.2 * dt);
   }
   const BLINK = 0.11;
   // v3.20 기사 · 거너 · 사제는 점멸 대신 구르기 확정 (보이는 채로 굴러 이동 · 벽과 구덩이에 막힘 · 90°씩 도는 도트). 마법사 · 레인저만 점멸
@@ -2552,12 +2535,13 @@
   const rollPose = P => { const k = clamp(P.t / ROLL_T, 0, 1), f = P.face || 1;
     if (k < ROLL_K0) return { key: 'pre', rot: 0, lift: 0, air: false };
     if (k < ROLL_K1) return { key: 'dive', rot: 0, lift: 2, air: true };
+    if (k < ROLL_K2 && P.rollUp) { const u = (k - ROLL_K1) / (ROLL_K2 - ROLL_K1), st = Math.min(3, Math.floor(u * 4)); return { key: st % 2 ? 'curlB' : 'curl', rot: 0, lift: Math.round(Math.sin(Math.PI * u) * 7) * 2, air: true }; } // v3.96 위로 구르기: 옆으로 돌리지 않고 등 · 발이 번갈아 보이는 공
     if (k < ROLL_K2) { const u = (k - ROLL_K1) / (ROLL_K2 - ROLL_K1); return { key: 'curl', rot: (Math.min(3, Math.floor(u * 4)) + 1) % 4 * Math.PI / 2 * f, lift: Math.round(Math.sin(Math.PI * u) * 7) * 2, air: true }; }
     return { key: 'land', rot: 0, lift: 0, air: true }; };
   // 말림 회전은 그림 한가운데를 축으로 (drawSprite는 발밑 가운데를 축으로 돌리므로 그만큼 옮겨 그림)
   const rollOff = (key, rot) => { if (!rot || !MAPS[key]) return [0, 0]; const h = MAPS[key].length * 2; return [Math.round(-h / 2 * Math.sin(rot) / 2) * 2, Math.round(-h / 2 * (1 - Math.cos(rot)) / 2) * 2]; };
   // 몸 그림 키: 구르는 중이면 그 장면, 끝난 직후 서 있거나 걷는 중이면 튕김 · 살짝 눌림
-  const rollMap = (P, base) => { if (P.state === 'dodge' && P.rolling) return base + '_r' + rollPose(P).key;
+  const rollMap = (P, base0) => { const base = P.rollUp && MAPS[base0 + 'Up_rcurl'] ? base0 + 'Up' : base0; if (P.state === 'dodge' && P.rolling) return base + '_r' + rollPose(P).key; // v3.96 위로 구르면 뒷모습 구르기 도트
     if (P.rollEndAt != null && (P.state === 'idle') && time - P.rollEndAt < ROLL_POST) return base + (time - P.rollEndAt < ROLL_POST / 2 ? '_rup' : '_rsettle'); return null; };
   // 전투가 끝난 방에서는 두 배로 달린다 (흙먼지·잔상·속도선·발소리)
   function isCalm() { return !!(G.dun && G.dun.cur && G.dun.cur.cleared && !G.sealed && !G.trans && !G.enemies.some(e => !e.dead && !isDummy(e))); }
@@ -2839,7 +2823,11 @@
     BLINK_EYE[base](R, off, base !== 'hGunner' && k.endsWith('G') ? 1 : 0); MAPS[g] = R.map(r => r.join('')); PLAYER_MAPS.add(g); return g; // 옆을 볼 때(시선 도트)는 눈이 앞으로 1칸
   };
   const heroBlink = P => { if (P.dead || P.hurtT > 0) return false; const t = time % 8.6; return t < 0.12 || (t >= 4.3 && t < 4.42) || (t >= 4.6 && t < 4.72); };
-  const heroMap = (k, P) => { const g = gazeSide(P) ? gazeMap(k) : k; return heroBlink(P) ? blinkMap(g) : g; };
+  const upKey = k => k.replace(/^(h[A-Z][a-z]+)/, '$1Up'); // v3.96 뒷모습 도트 키 (hKnightW1 → hKnightUpW1)
+  const backView = P => !!P && !P.dead && P.moving && P.upMove && (P.state === 'idle' || (P.state === 'dodge' && !P.rolling && G.cls === 'mage')); // 멈추면 정면으로
+  const isUpAtk = P => !!P && !P.dead && (((P.state === 'attack' || P.state === 'rattack' || P.state === 'butt') && Math.sin(P.atkAng != null ? P.atkAng : P.ang) < -0.5) || (G.cls === 'gunner' && P.state === 'idle' && !P.moving && time - (P.shotAt || -9) < 0.45 && Math.sin(P.ang) < -0.5)); // v3.96 위로(대각선 위 포함) 공격 · 사격: 뒷모습 (그레이브는 쏜 뒤 0.45초 유지)
+  const upAtkKey = (P, m) => { const st = swingTable()[P.combo] || swingTable()[0]; return m + (P.state === 'attack' && st && P.t < st.wind ? 'UpA1' : P.state === 'attack' && P.combo === 2 ? 'UpA3' : 'UpA2'); }; // 감아올림 → 휘두름 (3타 마무리)
+  const heroMap = (k, P) => { if (backView(P)) { const u = upKey(k); if (MAPS[u]) return u; } const g = gazeSide(P) ? gazeMap(k) : k; return heroBlink(P) ? blinkMap(g) : g; };
   const walkMap = (m, f) => f === -2 ? idleMap(m) : f < 0 ? m : MAPS[m + 'W' + f] ? m + 'W' + f : m; // v2.44 W0·W2가 있으면 그 장면 (기사 망토·고양이 머플러가 휘날림)
   // ================================================================ v2.51 대기 동작: 아무 입력이 없으면 12초부터 고유 동작을 계속 반복, 30초부터 휴식(졸기). 입력하면 바로 끝남
   let IDLE_PING = false; // 키·마우스·터치 입력이 있었음
@@ -3293,6 +3281,7 @@
     for (let i = 0; i < 14; i++) { const a = rand(0, TAU), sp = rand(60, 160); G.parts.push({ x, y: y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - 30, t: rand(0.25, 0.5), c: pick([col, '#ffd080', '#5b5560']), g: 120 }); }
     for (const e of nearFoes(x, y, R)) damageEnemy(e, coef, { proc: true, ang: Math.atan2(e.y - y, e.x - x), kb: 220, grogi: 6, gauge: 2, heavy: true }); }
   function fireMusket() { rangedWave(); // v1.76 거너 그로기 절반 (사격 9→4.5, 산탄 10→5, 저격 60→30, 개머리판 6→4)
+    G.player.shotAt = time; // v3.96 위로 쏜 뒤 잠시 뒷모습 유지
     const P = G.player, k = wSkill();
     P.navyShot = !!P.navyNext; P.navyNext = false; setTimeout(() => { P.navyShot = false; }, 0); // v2.30 해군 머스킷: 재장전 뒤 첫 발
     P.state = 'rattack'; P.t = 0; P.blade = P.ang; P.atkAng = P.ang; P.ammo = Math.max(0, P.ammo - 1); const last = P.ammo === 0; if (last && k !== 'harpoon') startReload(); P.recoil = 1;
@@ -3450,14 +3439,15 @@
     if (P.state === 'dodge') { if (P.rolling) rot = rollPose(P).rot; else { alpha = 0.5 + 0.5 * clamp((P.t - BLINK) / 0.09, 0, 1); sx = 0.9; sy = 1.1; } }
     if (PPOSE) ({ rot, sx, sy } = PPOSE); // v2.43 공격 모션
     if (P.state === 'pray') sy = 1.05;
-    const h = heroHand(), hy = h.y + bob;
-    const behind = cls === 'priest' ? (P.state === 'idle' || P.state === 'dodge') : cls === 'gunner' ? (Math.sin(P.blade) < 0.55 && P.state !== 'butt') /* v2.42 정면 도트: 총은 몸 뒤 옆으로 (아래로 겨눌 때만 앞) */ : (Math.sin(P.blade) < -0.45 && P.state !== 'cast' && P.state !== 'butt');
+    const upA = isUpAtk(P), h0 = heroHand(), h = upA ? { x: P.x + P.face * 4, y: P.y - 15 } : h0, hy = h.y + bob, rk0 = rollMap(P, C.map), bk = backView(P) || upA || !!(rk0 && rk0.includes('Up_r')); // v3.96 위로 공격: 손은 어깨 높이 // v3.96 뒷모습: 무기는 몸 뒤
+    const behind = bk ? true : cls === 'priest' ? (P.state === 'idle' || P.state === 'dodge') : cls === 'gunner' ? (Math.sin(P.blade) < 0.55 && P.state !== 'butt') /* v2.42 정면 도트: 총은 몸 뒤 옆으로 (아래로 겨눌 때만 앞) */ : (Math.sin(P.blade) < -0.45 && P.state !== 'cast' && P.state !== 'butt');
     if (cls === 'priest' && ((P.state === 'attack' && !['water', 'whip'].includes(wSkill())) || (P.state === 'prs' && P.trail && P.trail.length && wSkill() !== 'whip'))) { // v3.22 기술 중 메이스 궤적
       drawSlashPx(P.trail, h.x, hy, tex.reach, rbySlash('priest', SLASH_COL.priest), P.combo === 2); // v2.50 도트 궤적 · v3.19 RGB? 무지개
     }
     if (cls === 'gunner' && P.state === 'butt') drawTrail(P.trail, h.x, hy, 4, 30, '230,220,200', true);
     const wsk = cls === 'priest' ? wSkill() : null;
     let bAng = P.blade;
+    if (bk && !upA && cls === 'gunner') bAng = P.face > 0 ? -1.0 : Math.PI + 1.0; // v3.96 뒷모습: 총을 몸 뒤에서 사선으로 (총구 위)
     if (wsk === 'water') { // v2.18 물뿌리개는 손잡이를 쥐고 똑바로 든다 · 평타 때 앞으로 기울여 붓는다
       const st = SWING_P[P.combo] || SWING_P[0], f = P.state === 'attack' ? Math.cos(P.atkAng) >= 0 ? 1 : -1 : P.face;
       const tilt = P.state === 'attack' ? (P.t < st.wind ? -0.25 * (P.t / st.wind) : P.t < st.wind + st.swing ? -0.25 + 0.95 * easeOut((P.t - st.wind) / st.swing) : 0.7 * (1 - Math.min(1, (P.t - st.wind - st.swing) / st.rec))) : Math.sin(P.walk || 0) * 0.06;
@@ -3466,13 +3456,14 @@
     else if (ifr && ifr.F.gun) idleGun(ifr, tex, { x: h.x, y: hy }, P, alpha, true); // v2.51 대기 동작: 긴 총은 몸 뒤
     else if (behind && wsk !== 'water') drawBlade(tex, h.x, hy, bAng, alpha);
     const rmk = rollMap(P, C.map), [rox, roy] = rmk ? rollOff(rmk, rot) : [0, 0];
-    drawSprite(rmk || (ifr ? ifr.key : heroMap(walkMap(C.map, wFr), P)), C.pal, 2, P.x + rox, P.y + 2 + roy, P.face < 0, { rot, alpha, white: P.hurtT > 0.12, sx, sy });
+    if (upA) rot = 0;
+    drawSprite((upA && MAPS[C.map + 'UpA1'] ? upAtkKey(P, C.map) : null) || rmk || (ifr ? ifr.key : heroMap(walkMap(C.map, wFr), P)), C.pal, 2, P.x + rox, P.y + 2 + roy, P.face < 0, { rot, alpha, white: P.hurtT > 0.12, sx, sy });
     if (ifr && ifr.F.gun) idleGun(ifr, tex, { x: h.x, y: hy }, P, alpha, false);
     if (ifr) idleZz(ifr, snap2(P.x), snap2(P.y + 2), P.face < 0);
     if (wsk === 'whip') { if (!behind) drawWhip(h.x, hy); }
     else if ((!behind || wsk === 'water') && !(ifr && ifr.F.gun)) drawBlade(tex, h.x, hy, bAng, alpha);
-    if (wsk !== 'whip' && !(ifr && ifr.F.gun)) weaponAura(tex, h.x, hy, bAng, cls);
-    if (cls === 'mage') {
+    if (!bk && wsk !== 'whip' && !(ifr && ifr.F.gun)) weaponAura(tex, h.x, hy, bAng, cls);
+    if (cls === 'mage' && !bk) {
       const tp = staffTip(), big = P.state === 'cast';
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = big ? 'rgba(255,170,80,.55)' : 'rgba(190,120,255,.4)'; ctx.beginPath(); ctx.arc(tp.x, tp.y + bob, (big ? 9 : 4) + Math.sin(time * 9), 0, TAU); ctx.fill();
@@ -3484,7 +3475,7 @@
       ctx.strokeStyle = `rgba(255,236,160,${0.5 + Math.sin(time * 14) * 0.2})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(P.x, P.y - 10, 15, 17, 0, 0, TAU); ctx.stroke(); ctx.restore();
     }
-    if (cls === 'gunner') return;
+    if (cls === 'gunner' || bk) return;
     ctx.fillStyle = 'rgba(232,228,216,.45)';
     ctx.fillRect(Math.round(P.x + Math.cos(P.ang) * 26) - 1, Math.round(P.y - 8 + Math.sin(P.ang) * 26) - 1, 2, 2);
   }

@@ -368,7 +368,7 @@
     function start() {
       const R = R0(); if (!R || R.seqT != null) return;
       R.seqT = 0; R.seqP = { x: G.player.x, y: G.player.y }; R.ev = {}; G.prompt = null;
-      Object.assign(G.player, { state: 'idle', t: 0, queued: false });
+      Object.assign(G.player, { state: 'idle', t: 0, queued: false, moving: false, upMove: false }); // v3.96 바치는 동안 제자리에서 걷지 않게
       for (const k in pressed) pressed[k] = false; mouse.down = false; mouse.rdown = false;
       sfx('select');
     }
@@ -408,7 +408,7 @@
     const BYR = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dq = (x, y) => BYR[((y & 3) << 2) | (x & 3)] / 16;
     const SUNS = ['...k...', '..kYk..', '.kYWYk.', 'kYWWWYk', '.kYWYk.', '..kOk..', '...k...'], SUNS_P = { k: '#5a3a08', Y: '#ffd860', W: '#fff6d0', O: '#e8a030' };
     let SUNK = 0, HIDEP = false, DRAWP = false;
-    const sunStart = R => { R.sunT = 0; R.sunEv = {}; dayImg(); };
+    const sunStart = R => { R.sunT = 0; R.sunEv = {}; dayImg(); if (typeof DAYC !== 'undefined') DAYC.preload(); /* v3.87 낮의 도시 걷는 맵 그림을 미리 불러옴 */ };
     const crownRest = () => { const lay = L(), C = crownArt(); return lay.AY + 6 - C.h * CS / 2 + 4; };
     function sunCrown(s) { const lay = L(); if (s < SUNT.sunEnd) return [lay.air.x, lay.air.y + (Math.floor(s / 0.4) % 2 ? -2 : 0)]; const k = clampV((stepT(s, 12) - SUNT.sunEnd) / (SUNT.land - SUNT.sunEnd), 0, 1), e = k * k * (3 - 2 * k); return [lay.air.x, Math.round((lay.air.y + (crownRest() - lay.air.y) * e) / 2) * 2]; }
     function stonePos(R, s) { const P0 = R.seqP, lay = L(), up = [P0.x, P0.y - 58], to = [lay.air.x, lay.air.y - 36];
@@ -477,9 +477,11 @@
       if (R.dayEndT == null) {
         if (R.dayLi == null) { if (d >= DAYT.TD) { R.dayLi = 0; R.dayCd = 0.25; sfx('blip', 0.9); } }
         else if (next && R.dayCd <= 0) { R.dayCd = 0.16; R.dayLi++; if (R.dayLi >= dayLines().length) { R.dayLi = null; R.dayEndT = d; sfx('blip', 0.9); } else sfx('blip', 0.9); } // v3.85 감상 대사는 F로 넘김
-      } else if (d >= R.dayEndT + DAYT.FADE) { HIDEP = false; G.sunstone = false; G.dayCity = true; DAYO = null; finish(); } // (임시) 낮의 도시 다음 내용이 생기기 전까지는 4장으로 이어짐
+      } else if (!R.dayHand && typeof DAYC !== 'undefined' && DAYC.ready() && DAYC.start({ sx: G.player.x - CAMX, sy: G.player.y - CAMY, onEnd: () => { DAYO = null; finish(); } })) { R.dayHand = true; HIDEP = false; G.sunstone = false; G.dayCity = true; } // v3.87 감상 대사가 끝나면 그 자리에서 걸어 다니는 구간으로 (성문 앞 → 광장 → 탑) — 탑 문으로 들어가면 아래 임시 흐름으로
+      else if (!R.dayHand && typeof DAYC !== 'undefined' && DAYC.pending() && d - (R.dayWait0 == null ? (R.dayWait0 = d) : R.dayWait0) < 30) R.dayEndT = d; // v3.88 걷는 맵 그림을 아직 받는 중이면 어두워지지 않고 그 자리에서 기다림 (30초가 지나면 아래 예전 흐름)
+      else if (!R.dayHand && d >= R.dayEndT + DAYT.FADE) { HIDEP = false; G.sunstone = false; G.dayCity = true; DAYO = null; finish(); } // (임시) 낮의 도시 다음 내용이 생기기 전까지는 4장으로 이어짐
     }
-    const cineOn = () => { const R = R0(); return !!(R && R.dayT != null && R.dayEndT == null); }; // v3.85 낮의 도시: 위아래 띠 · HUD 숨김 (72_cinema)
+    const cineOn = () => { const R = R0(); return !!(R && R.dayT != null && R.dayEndT == null) || (typeof DAYC !== 'undefined' && DAYC.cine()); }; /* v3.87 걷는 구간의 전환 · 첫 인사 컷신도 */ // v3.85 낮의 도시: 위아래 띠 · HUD 숨김 (72_cinema)
     function dayScreen(R) {
       if (R.snapReq && !DAYO && R.dayT == null) { { const q = dcv(); q.g.drawImage(cv, 0, 0); DAYO = q.g.getImageData(0, 0, VW, VH).data; } if (!DTH) dayPrep(); DSH = null; R.dayT = 0; R.sunEv = {}; } // 옛 화면을 찍어 둠 (주인공 없이)
       if (R.dayT == null || !DAYO) return;
@@ -500,11 +502,12 @@
       // 주인공: 긴 사선 그림자(드러난 자리에만 · 디더) + 몸
       const P = G.player, psx = Math.round(P.x - CAMX), psy = Math.round(P.y - CAMY), main = ctx, wt0 = WTEXT.length, npz = G.parts.length;
       if (!DSH) { const c = document.createElement('canvas'); c.width = 128; c.height = 96; DSH = { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
-      DRAWP = true;
+      DRAWP = true; P.inv = 0; P.iframe = 0; P.hurtT = 0; P.moving = false; P.state = 'idle'; // v3.93 제자리에서 달리는 모션으로 서 있던 문제 (대기 자세로) // v3.92 낮의 도시에 처음 들어설 때 무적 시간 때문에 주인공이 깜빡이던 문제
       try { DSH.g.setTransform(1, 0, 0, 1, 0, 0); DSH.g.clearRect(0, 0, 128, 96); DSH.g.setTransform(1, 0, 0, 1, 64 - P.x, 80 - P.y); ctx = DSH.g; drawPlayer(); } catch (e) { console.error(e); } finally { ctx = main; }
       { const sd = DSH.g.getImageData(0, 0, 128, 80).data; ctx.fillStyle = 'rgba(20,27,22,.55)';
         for (let y = 0; y < 80; y += 2) for (let x = 0; x < 128; x += 2) { if (sd[(y * 128 + x) * 4 + 3] < 128) continue; const h = 80 - y, X = (psx + x - 64 + Math.round(h * 0.9)) & ~1, Y = (psy + Math.round(h * 0.45)) & ~1; if ((((X >> 1) + (Y >> 1)) & 1) || X < 0 || Y < 0 || X >= VW || Y >= VH) continue; if (T - DTH[(Y >> 1) * CW + (X >> 1)] < 0.3) continue; ctx.fillRect(X, Y, 2, 2); } }
       ctx.save(); ctx.setTransform(1, 0, 0, 1, -CAMX, -CAMY); try { drawPlayer(); } catch (e) { console.error(e); } ctx.restore();
+      if (typeof DAYC !== 'undefined' && psx >= 0 && psy >= 0 && psx < VW && psy < VH && T - DTH[(psy >> 1) * CW + (psx >> 1)] > 0.3) { if (R.crownT == null) { R.crownT = t; sfx('coin', 1.3); } DAYC.crownAt(psx, psy, P.face, 0, t - R.crownT); } // v3.92 드러나는 순간 「뿅」 // v3.91 낮의 세계가 드러난 뒤로 머리 위에 왕관이 떠 있음
       DRAWP = false; WTEXT.length = Math.min(WTEXT.length, wt0); G.parts.length = Math.min(G.parts.length, npz);
       // 지명 문구
       if (t >= DAYT.TB && t < DAYT.TB + DAYT.BLEN) { const a = Math.min(clampV((t - DAYT.TB) / 0.3, 0, 1), clampV((DAYT.TB + DAYT.BLEN - t) / 0.4, 0, 1));
@@ -590,7 +593,7 @@
       if (open > 0) list.push({ x: CX, y: lay.gb - 12, r: 30 + open * 4, a: 0.75, c: '255,90,50', ca: 0.14 });
     }
     function screen() { // 화면 좌표: 4단계로 어두워짐
-      const R = R0(); if (R && (R.snapReq || R.dayT != null)) { dayScreen(R); return; } // v3.85
+      const R = R0(); if (R && R.dayHand) return; /* v3.87 걷는 구간은 DAYC가 그림 */ if (R && (R.snapReq || R.dayT != null)) { dayScreen(R); return; } // v3.85
       if (!R || R.seqT == null || R.seqT < TL.fade[0]) return;
       const k = Math.min(4, Math.floor((R.seqT - TL.fade[0]) / ((TL.fade[1] - TL.fade[0]) / 4)) + 1);
       ctx.fillStyle = `rgba(0,0,0,${k / 4})`; ctx.fillRect(0, 0, VW, VH);
@@ -887,7 +890,7 @@
     if (l.type === 'heartUp' || l.type === 'medal') { heartUp(1, L.n); return; }
     if (l.type === 'relic') { const k = l.relic || 'emberheart'; (G.relics = G.relics || []).push(k); { const hp0 = G.stats.hp; G.stats = calcStats(G.buffs); G.player.hp = clamp(G.player.hp + Math.max(0, G.stats.hp - hp0), 1, G.stats.hp); } sfx('legend'); banner(RELICS[k].n, RELICS[k].d); G.fx.push({ kind: 'ring', x: P.x, y: P.y - 10, r: 8, grow: 220, t: 0.6, max: 0.6, c: RELICS[k].c }); return; }
     if (l.type === 'meat' || l.type === 'bigmeat') {
-      healHalves((l.type === 'bigmeat' ? 2 : 1) * (s.curse.has('nopot') ? 0.5 : 1) * ASCF.heal()); P.poisonT = 0; sfx('heal'); // v2.00 물약 반 칸 · 대형 한 칸
+      healHalves((l.type === 'bigmeat' ? 2 : 1) * (s.curse.has('nopot') ? 0.5 : 1)); P.poisonT = 0; sfx('heal'); // v2.00 물약 반 칸 · 대형 한 칸
       burst(P.x, P.y - 12, '#ff6a6a', 6);
       lootFeed(`${L.n} — 회복 · 해독`, L.c);
     } else if (l.type === 'orb') {
@@ -895,7 +898,7 @@
       burst(P.x, P.y - 12, '#ffd34d', 8);
       lootFeed(`${L.n} — 투지 +15`, L.c);
     } else if (l.type === 'pouch') {
-      const g = Math.round(randi(25, 45) * ASCF.gold() * (hasRelic('greed') ? 1.5 : 1) * hueGold()); G.gold += g; sfx('coin');
+      const g = Math.round(randi(25, 45) * (hasRelic('greed') ? 1.5 : 1) * hueGold()); G.gold += g; sfx('coin');
       G.nums.push({ x: P.x, y: P.y - 34, v: '+' + g, t: 0.9, c: '#ffd34d', s: 2 });
       lootFeed(`${L.n} — 골드 +${g}`, L.c);
     } else if (l.type === 'sealkey') {
@@ -1032,7 +1035,7 @@
   // 이번 런에서 모은 골드·재료 중 아직 대장간에 넘기지 않은 몫을 넘긴다
   function commitRunMats() {
     const c = G.committed;
-    SAVE.gold += G.gold - c.gold; const mk = ASCF.mat(), rr = v => Math.floor(v * mk + Math.random()); SAVE.mats.iron += rr(G.iron - c.iron); SAVE.mats.crystal += rr(G.crystal - c.crystal); // v1.96 잿불 단계 재료 +10%×단계
+    SAVE.gold += G.gold - c.gold; SAVE.mats.iron += G.iron - c.iron; SAVE.mats.crystal += G.crystal - c.crystal;
     G.committed = { gold: G.gold, iron: G.iron, crystal: G.crystal };
   }
   function takeBossItems() {
@@ -5002,6 +5005,8 @@ function forgeNewProp(w, h) { const k = h === undefined ? w : FORGE_SIG[w + 'x' 
     const R = { id: 0, gx: 0, gy: 0, type: 'home', shape: shapeKey(cls), cls, doors: { n: null, s: null, w: null, e: null }, visited: true, seen: true, cleared: true, loot: [], seed: 7171, obs: [], props: [], style: { path: 'none' }, deco: [], sprites: [] };
     for (const [x, y, r] of I.obs) { const p = toW(cls, x, y); R.obs.push({ t: 'prop', c: true, x: p.x, y: p.y, r: r * 2 }); }
     for (const [x0, y0, x1, y1] of I.rects || []) { const a = toW(cls, x0, y0), b = toW(cls, x1, y1); R.obs.push({ t: 'prop', c: false, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x, h: b.y - a.y, x0: a.x, y0: a.y, x1: b.x, y1: b.y }); } // v2.96 직사각형 막기 (역참 다락 가장자리: 보이는 건 그대로, 사다리로만 오르내림)
+    { const sx0 = cls === 'mage' ? toW('mage', 82, 0).x : A.x0, sx1 = cls === 'mage' ? toW('mage', 302, 0).x : A.x1, M = 6; // v3.97 좌우 벽: 몸이 벽에 걸쳐 보이지 않게 벽 앞에서 몸 반 폭만큼 일찍 멈춤
+      for (const [x0, x1] of [[sx0 - 40, sx0 + M], [sx1 - M, sx1 + 40]]) R.obs.push({ t: 'prop', c: false, x: (x0 + x1) / 2, y: (A.y0 + A.y1) / 2, w: x1 - x0, h: A.y1 - A.y0 + 80, x0, y0: A.y0 - 40, x1, y1: A.y1 + 40 }); }
     const e = toW(cls, S.exit[0], S.exit[1]); R.door = { x: e.x, y: A.y1 }; // v2.55 출구는 아래 문 (마법진 없음) — 문으로 걸어 나가면 출발
     R.nav = buildNav(R.obs);
     return R;
@@ -5162,6 +5167,7 @@ function forgeNewProp(w, h) { const k = h === undefined ? w : FORGE_SIG[w + 'x' 
   const line = cls => INFO[cls] ? INFO[cls].line : '…';
   return {
     enter, place, update, busy, screen, drawTitle, interact, leave, talkNpc, spk, paint, lights, ents, wmPath, name, line,
+    side: R => R && R.cls === 'mage' ? [toW('mage', 82, 0).x, toW('mage', 302, 0).x] : [A.x0, A.x1], // v3.97 좌우 벽 안쪽 선 (관측탑은 둥근 벽)
     set again(v) { again = !!v; }, get again() { return again; },
   };
   })();
@@ -5775,7 +5781,7 @@ const BISTRO = (() => {
     const win = $('ovRest').querySelector('.win'); win.classList.add('bis');
     const kc = cv('pawP', D.paw, { k: '#0b0a0e', L: '#ffd6e2', P: '#f7a8c2', D: '#d87a9c' }, 2).toDataURL(), cc = cv('pawS', D.paw, { k: '#0b0a0e', L: '#d6f2ff', P: '#94d4f4', D: '#5eaad8' }, 2).toDataURL();
     win.querySelector('h2').innerHTML = `<img class="bisPaw" src="${kc}"><span>${NAME}</span><img class="bisPaw" src="${cc}">`; // 연분홍 발바닥(왼쪽 쿠키) · 하늘색 발바닥(오른쪽 쿠오)
-    win.querySelector('p').textContent = ascOn(9) ? '식사를 하면 체력이 절반 회복되고 이로운 효과를 얻습니다.' : '식사를 하면 체력이 모두 회복되고 이로운 효과를 얻습니다.';
+    win.querySelector('p').textContent = '식사를 하면 체력이 모두 회복되고 이로운 효과를 얻습니다.';
     const first = Math.random() < 0.5 ? 0 : 1;
     setTimeout(() => { if (!DA) dishAnim(); }, 0);
     return opts.map((k, i) => { const d = D.dishes[k], who = CHEF[(first + i) % 2], img = '';
@@ -9260,7 +9266,6 @@ drawTG = function (G, ox, oy, outline = true, pal) {
     Object.assign(b, { type: 'boss', kind: 'krugash', r: 30, hp: 4200 * S.hpMul, maxHp: 4200 * S.hpMul, atk: 27 * S.atkMul, def: 90, spd: 46, kbRes: 0, grogiMax: 120,
       stage: 1, state: 'idle', cd: 1.6, summonT: 22, rise: 0.8, armorMul: 1, huntT: 11 });
     orcSetup(b, 'krugash'); b.semiName = null;
-    ascBoss(b);
     G.boss = b; G.enemies.push(b);
     dust(b.x, b.y, 36); debris(b.x, b.y, 24);
     G.fx.push({ kind: 'skybeam', x: b.x, y: b.y, w: 70, c: '255,90,40', t: 0.7, max: 0.7 });

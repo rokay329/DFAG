@@ -1666,7 +1666,6 @@ huskUp:[
     const P0 = G.player, S = STG(), b = makeEnemy('ghoul', clamp(P0.x, A.x0 + 80, A.x1 - 80), clamp(P0.y - 170, A.y0 + 50, A.y1 - 50));
     Object.assign(b, { type: 'boss', kind: 'slimeking', r: 22, hp: 2400 * S.hpMul, maxHp: 2400 * S.hpMul, atk: 15 * S.atkMul, def: 50, spd: 40, kbRes: 0, grogiMax: 90,
       stage: 1, state: 'idle', cd: 1.6, shield: false, summonT: 4, nextPat: 0, blade: null, rise: 0.8, z: 0, squash: 0, rollA: 0 });
-    ascBoss(b);
     G.boss = b; G.enemies.push(b);
     dust(b.x, b.y, 30); splat(b.x, b.y, 40, '60,120,30');
     G.fx.push({ kind: 'skybeam', x: b.x, y: b.y, w: 60, c: '140,230,90', t: 0.7, max: 0.7 });
@@ -2404,7 +2403,7 @@ huskUp:[
         const mul = realStage === 4 ? 1.9 : stage === 2 ? 1.3 : stage === 3 ? 1.6 : 1;
         const all = [['meat', 100], ['orb', 45], ['vial', 55], ['gear', 650], ['iron', 30], ['armor', 220]].filter(([k]) => !(k === 'orb' && G && G.cls === 'priest')); // v2.00 방패 조각 · v3.83 성직자는 투지 결정 없음
         const pickd = [all.find(x => x[0] === 'meat'), all.find(x => x[0] === 'gear'), ['heartUp', 800], ...all.filter(x => x[0] !== 'meat' && x[0] !== 'gear').sort(() => Math.random() - 0.5).slice(0, 1)].sort((a, b) => a[1] - b[1]); // v2.02 빈 하트 그릇은 가게마다 하나
-        r.shop = pickd.map(([k, p], i) => ({ k, price: Math.round(p * mul * ASCF.shop() / 5) * 5, x: CX - 135 + i * 90, y: CY + 40, sold: false }));
+        r.shop = pickd.map(([k, p], i) => ({ k, price: Math.round(p * mul / 5) * 5, x: CX - 135 + i * 90, y: CY + 40, sold: false }));
       }
       // 방 꾸미기 설정과 서 있는 소품
       r.style = stage === 3
@@ -2494,7 +2493,7 @@ huskUp:[
     if (fresh && R.type === 'survive') banner('닫힌 결계', `문이 닫혔다 · ${SURV_N}차례의 습격을 견뎌야 한다`);
     if (fresh && R.type === 'boss') { const kgQuiet = G.stage === 3 && typeof TRUTH3 !== 'undefined' && TRUTH3.T3 && TRUTH3.T3.freed; /* v3.80 저주가 풀린 크루가쉬: 이름 배너 · 보스 등장음 없이 조용히 (결투가 시작될 때 「약속의 결투」) */ if (!kgQuiet) banner(STG().boss, STG().bossSub); $('bossName').textContent = STG().boss; if (!kgQuiet) sfx('boss'); G.bossTime = 300; G.phase = 11; }
     if (R.type === 'shop') shopHeartFix(R);
-    if (R.type === 'rest') { G.bonfire = { x: CX + SR_FIRE.dx, y: CY + SR_FIRE.dy }; if (!R.healed) { R.healed = true; if (hasRelic('lantern')) { addArmor(1); lootFeed('희망의 등불 — 방패 +1', '#ffd34d'); } /* v2.36 */ P.hp = ascOn(9) ? Math.min(G.stats.hp, P.hp + Math.round((G.stats.hp - P.hp) * 0.5 * ASCF.heal())) : G.stats.hp; /* v1.96 꺼진 모닥불 */ banner(BISTRO.NAME, '언제든 식사 됩니다.', false, CX); /* v3.10 맵 가운데 */ /* v3.10 */ } }
+    if (R.type === 'rest') { G.bonfire = { x: CX + SR_FIRE.dx, y: CY + SR_FIRE.dy }; if (!R.healed) { R.healed = true; if (hasRelic('lantern')) { addArmor(1); lootFeed('희망의 등불 — 방패 +1', '#ffd34d'); } /* v2.36 */ P.hp = G.stats.hp; banner(BISTRO.NAME, '언제든 식사 됩니다.', false, CX); /* v3.10 맵 가운데 */ /* v3.10 */ } }
     if (R.type === 'shop' && !R.greeted) { R.greeted = true; banner('살구의 비밀상점', '네고 없음, 환불 불가'); }
     if (R.type === 'reward' && !R.greeted) { R.greeted = true; banner('숨은 보고', ''); }
     if (hasRelic('oldmap')) for (const r of G.dun.rooms) if (r.type === 'secret') r.seen = true; // v2.29 낡은 지도
@@ -2622,7 +2621,7 @@ huskUp:[
       R.chest = { x: CX, y: CY - 10, opened: false, kind: 'reward' };
       G.fx.push({ kind: 'skybeam', x: CX, y: CY - 10, w: 30, c: '255,210,120', t: 0.6, max: 0.6 });
     }
-    if (R.invaded) { rec('invader'); rec('inv_' + (R.invade || 'panda')); /* v3.00 난입자별 기록 (기록보관소 석상) */ banner('난입자 격퇴', '전리품 상자가 남았다'); R.chest = { x: CX, y: CY - 10, opened: false, kind: 'elite', inv: true }; if (ascOn(7)) { G.crystal++; lootFeed('난입자 격퇴 — 정령의 결정 +1', '#9fd2ff'); } G.fx.push({ kind: 'skybeam', x: CX, y: CY - 10, w: 30, c: '255,120,80', t: 0.6, max: 0.6 }); } // v1.57 난입자 처치 → 장비 3택1
+    if (R.invaded) { rec('invader'); rec('inv_' + (R.invade || 'panda')); /* v3.00 난입자별 기록 (기록보관소 석상) */ banner('난입자 격퇴', '전리품 상자가 남았다'); R.chest = { x: CX, y: CY - 10, opened: false, kind: 'elite', inv: true }; G.fx.push({ kind: 'skybeam', x: CX, y: CY - 10, w: 30, c: '255,120,80', t: 0.6, max: 0.6 }); } // v1.57 난입자 처치 → 장비 3택1
     // 건전식 방 클리어 보상: 일정 확률로 보급품
     if (R.type === 'combat' && Math.random() < 0.35) { const p = freePoint(CX, CY); spawnLoot(pick(['meat', 'meat', 'orb', 'pouch']), p.x, p.y); }
     if (R.tele && !G.dun.teleHint) { G.dun.teleHint = true; lootFeed(TOUCH.on ? '텔레포터 활성화 — 지도에서 순간이동' : '텔레포터 활성화 — <span class="key">TAB</span> 지도에서 순간이동', '#9fd2ff'); }
@@ -2744,10 +2743,10 @@ huskUp:[
     const s = R.shop.find(x => x.k === 'heartUp' && !x.sold); if (!s) return;
     const have = new Set(R.shop.map(x => x.k)), alt = [['armor', 220], ['vial', 55], ['orb', 45], ['iron', 30], ['meat', 100]].find(([k]) => !have.has(k) && !(k === 'orb' && G.cls === 'priest')) || ['armor', 220];
     const mul = G.stage === 4 ? 1.9 : G.stage === 2 ? 1.3 : G.stage === 3 ? 1.6 : 1;
-    s.k = alt[0]; s.price = Math.round(alt[1] * mul * ASCF.shop() / 5) * 5;
+    s.k = alt[0]; s.price = Math.round(alt[1] * mul / 5) * 5;
   }
   const SHOP_N = { heartUp: '빈 하트 그릇', meat: '하트 반 칸', orb: '투지 결정', vial: '핏빛 영약', gear: '장비 꾸러미', iron: '철광석 3개', armor: '방패 조각' };
-  function rollGradeW(w) { w = ascGradeW(w); let r = Math.random() * w.reduce((a, b) => a + b, 0); const ks = ['common', 'rare', 'unique', 'legend']; for (let i = 0; i < 4; i++) { if (r < w[i]) return ks[i]; r -= w[i]; } return 'common'; }
+  function rollGradeW(w) { let r = Math.random() * w.reduce((a, b) => a + b, 0); const ks = ['common', 'rare', 'unique', 'legend']; for (let i = 0; i < 4; i++) { if (r < w[i]) return ks[i]; r -= w[i]; } return 'common'; }
   function doInteract(it) {
     const R = G.dun.cur;
     if (it.k === 'station') { openForge('station', it.o.k); return; }
@@ -2808,9 +2807,8 @@ huskUp:[
     return `<div class="pkCmp"><i>${curIt ? `가방으로 · 「${curIt.name}」 대신 끼면` : '빈 칸 — 바로 장착'}</i>${rows || '<span>능력치 변화 없음</span>'}</div>`;
   }
   function rollChestWeapon(kind, c) { // v2.19 상자 무기 한 개 (예전 세 개 중 고르기와 같은 등급 규칙)
-    const w = PICK_W[kind][G.stage] || PICK_W[kind][1], up = c && c.inv && ascOn(7);
-    let gk = rollGradeW(w); if (up) gk = GRADES[Math.min(3, GI[gk] + 1)].k;
-    if (kind === 'elite' && ascOn(3) && gk === 'common') gk = rollGradeW([0, w[1] || 1, w[2] || 0, w[3] || 0]); // 날 선 칼: 레어 이상 보장
+    const w = PICK_W[kind][G.stage] || PICK_W[kind][1];
+    let gk = rollGradeW(w);
     return makeItem(G.cls, { grade: gk, slot: 'weapon' });
   }
   // v0.98 보스 전리품 상자: 열면 장비가 튀어나와 등급 빛기둥을 세우고, 잠시 뒤 대장간(또는 결과 화면)으로
@@ -5898,7 +5896,7 @@ huskUp:[
       ctx.fillStyle = '#c8a050'; for (const [cx, cy] of [[px0, py0], [px0 + pw - 6, py0], [px0, py0 + ph - 6], [px0 + pw - 6, py0 + ph - 6]]) { ctx.fillRect(cx, cy, 6, 2); ctx.fillRect(cx, cy, 2, 6); ctx.fillRect(cx + 4, cy, 2, 6); ctx.fillRect(cx, cy + 4, 6, 2); }
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       const tx = VW / 2, tl = (txt, y, font, c) => { ctx.font = font; ctx.fillStyle = '#000'; ctx.fillText(txt, tx + 2, y + 2); ctx.fillStyle = c; ctx.fillText(txt, tx, y); };
-      tl(`STAGE ${s}${G.asc ? ' · 잿불 ' + G.asc : ''}`, py0 + 20, '16px Galmuri7', G.asc ? '#ffb040' : '#c8a050');
+      tl(`STAGE ${s}`, py0 + 20, '16px Galmuri7', '#c8a050');
       tl(st.n, py0 + 46, '24px Galmuri11', '#f4e6bc');
       tl(st.sub, py0 + 66, '10px Galmuri9', '#a89a84');
     }
@@ -5947,7 +5945,7 @@ huskUp:[
     G.spawning++;
     G.tele.push({ shape: 'spawn', x: pt.x, y: pt.y, r: isEliteT(type) ? 16 : type === 'bigslime' ? 13 : 10, t: 0, dur: 0.7, owner: null, onFire: () => { G.spawning--; G.enemies.push(makeEnemy(type, pt.x, pt.y)); burst(pt.x, pt.y - 6, '#2a1830', 10); } });
   }
-  function spawnWave(w) { for (const [type, n] of w) for (let i = 0; i < n; i++) queueSpawn(type); const R = G.dun && G.dun.cur; if (ascOn(4) && w.length && R && (R.type === 'combat' || R.type === 'survive' || R.type === 'elite')) queueSpawn(w[0][0]); } // v1.96 무리: 웨이브마다 +1
+  function spawnWave(w) { for (const [type, n] of w) for (let i = 0; i < n; i++) queueSpawn(type); }
 
   function updatePhase(dt) {
     G.phaseT += dt;
