@@ -72,10 +72,10 @@ const DAYC = (() => {
     h.slice(2).forEach(s => L.push(['H', s])); L.push(['A', '그럴 줄 알았네.'], ['A', '몇 번이고 다시 걸어오던 자이니.'], ['A', '그럼, 억지로라도 받아 가겠네.']); return L; }
   const ARR = 2.9, TURN = 0.7, FLOAT = 26;
   let MB = null, MC = null, HC = null; // 화면 버퍼 · 보조 캔버스 · 주인공을 그려 읽는 캔버스
-  function meetStart() { S.sc = 4; S.st = 'meet'; S.t = 0; S.wash = 0; S.m = { li: -1, lt: 0, turn: -1, crown: -1, end: -1, L: meetLines(), cd: 0 }; }
+  function meetStart() { S.sc = 4; S.st = 'meet'; S.t = 0; S.wash = 0; S.m = { li: -1, lt: 0, turn: -1, crown: -1, end: -1, L: meetLines(), cd: 0 }; dayMusic(); }
   function meetNext() { const m = S.m; if (S.t < ARR + 0.4 || m.end >= 0 || S.t - m.lt < 0.15) return; m.li++; m.lt = S.t; sfx('blip', 0.9);
     if (m.li === 1) m.turn = S.t; if (m.L[m.li] && m.L[m.li][2] === 'crown') m.crown = S.t; if (m.li >= m.L.length) m.end = S.t; }
-  function meetUpdate(next) { const m = S.m; if (m.li < 0 && S.t > ARR + 0.6) meetNext(); else if (next) meetNext(); if (m.end >= 0 && S.t - m.end > 2.2) { end(); return true; } return false; }
+  function meetUpdate(next) { const m = S.m; if (m.li < 0 && S.t > ARR + 0.6) meetNext(); else if (next) meetNext(); if (m.end >= 0 && S.t - m.end > 2.2) { bossStart(); return true; } return false; } // v3.98 흰빛이 차면 전투맵으로 (전투는 아직 없음)
   function ashPose(t) { const ph = Math.sin(t * 2.4), bob = Math.round(ph * 2.4) * 2, sb = Math.round(Math.sin(t * 1.25 + 1.1) * 2) * 2, wf = ph > 0.55 ? 0 : ph > -0.1 ? 1 : ph > -0.65 ? 2 : 3; return { bob, sb, wf }; }
   function meetScreen() { const t = S.t, m = S.m, F = MT.fx, I = MT.im, W = VW, H = VH, P = G.player, HX = F.hero[0], HY = F.hero[1], AX = F.ash[0], AY = F.ash[1];
     if (!MB) { MB = ctx.createImageData(W, H); MC = document.createElement('canvas'); MC.width = W; MC.height = H; const c = document.createElement('canvas'); c.width = 160; c.height = 112; HC = { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
@@ -148,19 +148,88 @@ const DAYC = (() => {
         if (inE(x, y, 732, 716, 196, 76)) return false; // 탑 밑동
         if (Math.abs(x - 732) < 190 && y < 716) return false; // 탑 뒤쪽 (탑 그림에 가려지는 자리)
         return true; } },
-    { k: 'lib', w: 752, h: 778, free: (x, y) => (inE(x, y, 376, 566, 292, 138) && !inE(x, y, 376, 560, 44, 40)) || (Math.abs(x - 376) < 32 && y >= 640 && y <= 752) }]; // v3.92 탑 내부 서재: 둥근 바닥 (가운데 마법진 위 떠 있는 책 바로 밑은 막음) · 아래 계단
+    { k: 'lib', w: 752, h: 778, free: (x, y) => (inE(x, y, 376, 566, 292, 138) && !inE(x, y, 376, 560, 44, 40)) || (Math.abs(x - 376) < 32 && y >= 640 && y <= 752) }];
+  MAPS[4] = MAPS[0]; MAPS[5] = { k: 'boss', w: 768, h: 432, free: (x, y) => x >= 16 && x <= 752 && y >= 40 && y <= 424 }; // v3.98 애쉬른 전투맵: 화면 전체가 싸우는 자리 // v3.92 탑 내부 서재: 둥근 바닥 (가운데 마법진 위 떠 있는 책 바로 밑은 막음) · 아래 계단
+  // ---------------------------------------------------------------- v3.98 애쉬른 전투맵: 보이지 않는 바닥 위 · 발아래로 해가 뜨지 않는 밤의 세계(구체)
+  function planetInit() {
+const W=384,H=216, pc=document.createElement('canvas'); pc.width=W; pc.height=H; const pg=pc.getContext('2d'), PI=pg.createImageData(W,H), PD=PI.data;
+const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], dq=(x,y)=>(BY[((y&3)<<2)|(x&3)]+0.5)/16;
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const RAMP_SEA=['#030409','#05070f','#080c1a','#0c1326'].map(hex), RAMP_LAND=['#08080b','#0f0e13','#17151c','#211e27','#2b2732'].map(hex), RAMP_CLD=['#1c2030','#272c3e','#353c52','#454d66'].map(hex), SPACE=hex('#04050a');
+function ramp(R,v,x,y){ v=Math.max(0,Math.min(0.9999,v))*(R.length-1); const i=Math.floor(v), f=v-i; return R[Math.min(R.length-1, i+(f>dq(x,y)?1:0))]; }
+// 값 노이즈 (가로로 이어짐: 한 바퀴가 정수 칸이 되게)
+function mkNoise(seed){ const N=256, g=new Float32Array(N*N); let s=seed; for(let i=0;i<N*N;i++){ s=(s*1103515245+12345)&0x7fffffff; g[i]=s/0x7fffffff; }
+  const sm=t=>t*t*(3-2*t);
+  return (x,y,per)=>{ const at=(a,b)=>g[(((b%N)+N)%N)*N+(((a%per)+per)%per)]; const xi=Math.floor(x), yi=Math.floor(y), fx=sm(x-xi), fy=sm(y-yi); const a=at(xi,yi),b=at(xi+1,yi),c=at(xi,yi+1),d=at(xi+1,yi+1); return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy; }; }
+const n1=mkNoise(17), n2=mkNoise(91);
+const TW=512, TH=256, LAND=new Float32Array(TW*TH), CLD=new Float32Array(TW*TH);
+for(let y=0;y<TH;y++) for(let x=0;x<TW;x++){ const u=x/TW, v=y/TH; let l=0,a=0.5,f=1; for(let o=0;o<5;o++){ l+=a*n1(u*8*f,v*4*f+o*7,8*f); a*=0.5; f*=2; }
+  let c=0; a=0.5; f=1; for(let o=0;o<5;o++){ c+=a*n2(u*12*f,v*7*f+o*5,12*f); a*=0.5; f*=2; } LAND[y*TW+x]=l; CLD[y*TW+x]=c; }
+// 불빛: 땅 위에 무리지어
+const LIGHTS=[]; { let s=99; const r=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }; // 대륙의 불빛: 해안을 따라 촘촘히, 안쪽은 드문드문 · 몇몇은 무리(도시)
+  for(let k=0;k<9000;k++){ const u=r()*TW, v=TH*0.08+r()*TH*0.84, l=LAND[(v|0)*TW+(u|0)]; if(l<0.47) continue; const coast=l<0.53; if(r()>(coast?0.7:0.22)) continue;
+    LIGHTS.push({u,v,ph:r()*6.28,big:r()<0.05,red:r()<0.12,b:0.45+r()*0.55}); }
+  for(let k=0;k<26;k++){ const u=r()*TW, v=TH*0.15+r()*TH*0.7; if(LAND[(v|0)*TW+(u|0)]<0.5) continue; for(let i=0;i<14;i++) LIGHTS.push({u:(u+(r()-0.5)*9+TW)%TW, v:v+(r()-0.5)*5, ph:r()*6.28, big:i<2, red:false, b:0.8+r()*0.2}); } }
+// 구체 좌표 미리 계산
+const CX=192, CY=196, R=206, SPH=new Float32Array(W*H*3), INS=new Uint8Array(W*H);
+for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const nx=(x+0.5-CX)/R, ny=(y+0.5-CY)/R, d=Math.hypot(nx,ny), i=y*W+x; if(d<1){ const z=Math.sqrt(1-d*d); INS[i]=1; SPH[i*3]=Math.atan2(nx,z); SPH[i*3+1]=Math.asin(Math.max(-1,Math.min(1,ny))); SPH[i*3+2]=z; } else { INS[i]=0; SPH[i*3+2]=d; } }
+const STARS=[]; { let s=7; const r=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }; for(let k=0;k<260;k++){ const x=Math.floor(r()*W), y=Math.floor(r()*H); if(!INS[y*W+x]) STARS.push({x,y,ph:r()*6.28,b:r()}); } }
+function planet(t){ const rot=t*0.012, crot=t*0.02;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x, o=i*4; let c;
+    if(INS[i]){ const lon=SPH[i*3]+rot, lat=SPH[i*3+1], z=SPH[i*3+2]; const u=((lon/6.2832)%1+1)%1, v=lat/3.1416+0.5, tx=(u*TW)|0, ty=Math.min(TH-1,(v*TH)|0);
+      const land=LAND[ty*TW+tx], nx=(x+0.5-CX)/R, ny=(y+0.5-CY)/R, lam=Math.max(0,-0.52*nx-0.58*ny+0.63*z), lim=Math.min(1.25,0.12+0.55*Math.pow(z,1.1)+0.7*lam*lam); // 구체감: 가장자리로 갈수록 어둡고, 왼쪽 위에서 흐린 별빛이 비침
+      if(land>0.47) c=ramp(RAMP_LAND,((land-0.47)*3.0)*lim+0.08,x,y); else c=ramp(RAMP_SEA,(0.3+land*0.95)*lim,x,y);
+      const cu=((((SPH[i*3]+crot)/6.2832)%1+1)%1), cl=CLD[ty*TW+((cu*TW)|0)], cd=(cl-0.5)*3.0*lim; if(cd>dq(x+1,y+2)*0.9) c=ramp(RAMP_CLD,cd*0.8,x,y);
+      if(z<0.3){ const k=Math.pow((0.3-z)/0.3,1.6)*(0.55+0.6*Math.max(0,-nx*0.6-ny*0.8)); if(k>dq(x,y)) c=k>0.7?[48,84,156]:[24,42,86]; } }
+    else { const d=SPH[i*3+2]; c=SPACE; if(d<1.07){ const k=1-(d-1)/0.07, sd=0.6+0.5*Math.max(0,-(x-CX)/R*0.6-(y-CY)/R*0.8); if(k*k*sd>dq(x,y)) c=d<1.01?[70,112,196]:d<1.03?[34,58,118]:[16,26,56]; } }
+    PD[o]=c[0]; PD[o+1]=c[1]; PD[o+2]=c[2]; PD[o+3]=255; }
+  for(const s of STARS){ const tw=0.5+0.5*Math.sin(t*1.7+s.ph*3); if(tw<0.25) continue; const o=(s.y*W+s.x)*4, b=s.b>0.85?220:s.b>0.5?140:90; PD[o]=b*0.85|0; PD[o+1]=b*0.9|0; PD[o+2]=b; }
+  // 불빛 (보이는 반구만): 대부분 한 칸짜리 따뜻한 점, 큰 도시는 둘레에 디더 번짐 · 불탄 자리는 붉게 일렁임
+  const put=(xx,yy,c)=>{ const o=(yy*W+xx)*4; PD[o]=c[0]; PD[o+1]=c[1]; PD[o+2]=c[2]; };
+  for(const L of LIGHTS){ const lon=L.u/TW*6.2832-rot, lat=(L.v/TH-0.5)*3.1416; let a=((lon+Math.PI)%(6.2832)+6.2832)%6.2832-Math.PI; if(Math.abs(a)>1.5) continue;
+    const z=Math.cos(lat)*Math.cos(a), nx=Math.cos(lat)*Math.sin(a), ny=Math.sin(lat); if(z<0.08) continue; const x=Math.round(CX+nx*R-0.5), y=Math.round(CY+ny*R-0.5); if(x<1||y<1||x>=W-1||y>=H-1) continue;
+    const i=y*W+x; if(!INS[i]) continue; const fl=L.red?0.55+0.45*Math.sin(t*5.3+L.ph):0.8+0.2*Math.sin(t*1.3+L.ph), k=L.b*fl*Math.min(1,z*2.2);
+    const core=L.red?[255,110,60]:k>0.75?[255,214,140]:k>0.5?[236,164,86]:[150,96,50], gl=L.red?[100,34,20]:[84,54,28];
+    if(L.big) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if(dq(x+dx,y+dy)<0.6*k) put(x+dx,y+dy,gl);
+    if(k>0.2) put(x,y,core); }
+  pg.putImageData(PI,0,0); }
+    return { c: pc, draw: planet };
+  }
+  let PLN = null, ASHF = null;
+  const BOSS_TITLE = '애쉬른', BOSS_SUB = '되감긴 모든 밤을 지켜보는 자';
+  function bossStart() { S.sc = 5; S.st = 'walk'; S.t = 0; S.wash = 0; S.boss = { t0: 0 }; S.x = 384; S.y = 352; actReset(); Object.assign(G.player, { face: 1 }); dayMusic(); }
+  function bossTitle(t) { const a0 = 1.2, a1 = 5.0; if (t < a0 || t > a1) return; const a = Math.min(clampV((t - a0) / 0.3, 0, 1), clampV((a1 - t) / 0.4, 0, 1));
+    const out = (str, x, y, col, o, sh) => { ctx.fillStyle = '#000'; for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, o], [o, -o], [-o, -o]]) ctx.fillText(str, x + dx, y + dy); if (sh) { ctx.fillText(str, x + 2, y + 4); ctx.fillText(str, x, y + 6); ctx.fillStyle = sh; ctx.fillText(str, x, y + 2); } ctx.fillStyle = col; ctx.fillText(str, x, y); };
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.ceil(a * 3) / 3; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 24px Galmuri11'; try { ctx.letterSpacing = '3px'; } catch (e) {} out(BOSS_TITLE, VW / 2 + 2, 206, '#f2d78c', 2, '#7a4a12'); try { ctx.letterSpacing = '0px'; } catch (e) {}
+    ctx.font = '10px Galmuri9'; out(BOSS_SUB, VW / 2, 228, '#efe6d2', 1); ctx.restore(); }
+  function ashernDraw(AX, AY, t) { const I = MT.im, P = ashPose(t), aox = AX - 66, aoy = AY - 40 + P.bob - 92, dr = (im, dx, dy) => ctx.drawImage(im, aox + (dx || 0), aoy + (dy || 0), im.width * 2, im.height * 2), rdy = Math.round(Math.sin(t * 2.4 - 2.1) * 2.6) * 2 - P.bob, bk = t % 3.1, blink = bk < 0.12 || (Math.floor(t / 3.1) % 3 === 1 && bk > 0.28 && bk < 0.4);
+    for (let yy = -6; yy <= 6; yy += 2) for (let xx = -18; xx <= 18; xx += 2) { const d = Math.hypot(xx / 18, yy / 6); if (d > 1) continue; if (dq((AX + xx) >> 1, (AY + 2 + yy) >> 1) < (1 - d * d) * 0.45) { ctx.fillStyle = '#000006'; ctx.fillRect((AX + xx) & ~1, (AY + 2 + yy) & ~1, 2, 2); } } // 떠 있는 몸 아래 디더 그림자
+    dr(I.rings, 0, rdy); dr(I['wf' + P.wf]); dr(blink ? I.blink : I.front); dr(I.scep, 0, P.sb - P.bob); }
+  function bossScreen() { const t = S.t, P = G.player; if (!PLN) PLN = planetInit(); if (!ASHF) { ASHF = []; for (let i = 0; i < 40; i++) ASHF.push({ x: Math.random() * VW, y: Math.random() * VH, s: 6 + Math.random() * 14, ph: Math.random() * 6 }); }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    PLN.draw(time); ctx.drawImage(PLN.c, 0, 0, VW, VH);
+    for (const f of ASHF) { const y = ((f.y - time * f.s) % 460 + 460) % 460 - 14, x = (f.x + Math.sin(time * 0.7 + f.ph) * 12 + time * 4) % VW; if (((x >> 1) + (y >> 1) + Math.floor(time * 3)) % 7 === 0) continue; ctx.fillStyle = f.s > 14 ? '#8a8a96' : '#55555f'; ctx.fillRect(x & ~1, y & ~1, 2, 2); } // 잿가루가 천천히 떠오름
+    ctx.restore();
+    const AX = 384, AY = 168, hx = Math.round(S.x), hy = Math.round(S.y), drawH = () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); for (let yy = -4; yy <= 4; yy += 2) for (let xx = -12; xx <= 12; xx += 2) { const d = Math.hypot(xx / 12, yy / 4); if (d <= 1 && dq((hx + xx) >> 1, (hy + 1 + yy) >> 1) < (1 - d * d) * 0.5) { ctx.fillStyle = '#000006'; ctx.fillRect((hx + xx) & ~1, (hy + 1 + yy) & ~1, 2, 2); } } ctx.restore(); heroDraw(0, 0); crownAt(hx, hy, P.face, 0); };
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    if (hy < AY) { drawH(); ctx.setTransform(1, 0, 0, 1, 0, 0); ashernDraw(AX, AY, time); } else { ashernDraw(AX, AY, time); drawH(); }
+    ctx.restore(); bossTitle(t);
+    if (t < 0.9) { const n = Math.min(16, Math.floor((1 - t / 0.9) * 17)); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fffcec'; for (let y = 0; y < VH; y += 2) for (let x = 0; x < VW; x += 2) if (BYR[(((y >> 1) & 3) << 2) | ((x >> 1) & 3)] < n) ctx.fillRect(x, y, 2, 2); ctx.restore(); } } // 대면 끝의 흰빛에서 걷혀 나옴
+  // 낮의 도시 음악: 탑 밖(성문 앞 · 광장 · 탑 맵)은 거의 소리가 없고, 탑 안(서재 · 대면 · 전투맵)은 낮은 오르간의 성가
+  function dayMusic() { if (!S) return; try { window.AudioSys.setMood(S.sc >= 3 ? 'dayTower' : 'dayOut', true); } catch (e) { /* 소리 없음 */ } }
   // ---------------------------------------------------------------- 드나들기
   // o.sx · o.sy: 감상 대사가 끝난 순간 주인공의 화면 자리 · o.onEnd: 탑 문으로 들어간 뒤 부를 함수 (임시: 4장으로)
   function start(o) { o = o || {}; if (!ready()) return false; const P = G.player;
     S = { sc: o.sc || 0, x: 384, y: 300, st: 'walk', t: 0, wash: 0, ox: 384, oy: 40, greet: { id: -1, t0: -9 }, pass: {}, cut: null, seen: !!o.seen, onEnd: o.onEnd || null, back: { x: P.x, y: P.y } };
     if (S.sc === 0 && o.sx != null) { S.x = clampV(o.sx, 216, 552); S.y = clampV(o.sy, 104, 420); }
-    if (S.sc === 1) { S.x = 852; S.y = 1392; S.st = 'in'; S.wash = 1.15; } if (S.sc === 2) { S.x = 732; S.y = 1404; S.st = 'in'; S.wash = 1.15; } if (S.sc === 3) { S.x = 376; S.y = 748; S.st = 'in'; S.wash = 1.15; } if (S.sc === 4) meetStart();
+    if (S.sc === 1) { S.x = 852; S.y = 1392; S.st = 'in'; S.wash = 1.15; } if (S.sc === 2) { S.x = 732; S.y = 1404; S.st = 'in'; S.wash = 1.15; } if (S.sc === 3) { S.x = 376; S.y = 748; S.st = 'in'; S.wash = 1.15; } if (S.sc === 4) meetStart(); if (S.sc === 5 && meetReady()) bossStart();
     Object.assign(P, { state: 'idle', moving: false, inv: 0, iframe: 0, hurtT: 0, idleT: 0 }); G.prompt = null; G.parts = []; G.fx = []; G.proj = []; G.mproj = []; // v3.93 제단 방에 남아 있던 불티 · 이펙트가 낮의 도시 맵 위에 그려지던 문제
-    try { window.AudioSys.hush(1.2); } catch (e) { /* 소리 없음 */ } // 낮의 도시는 아무 소리도 나지 않는다
+    dayMusic(); // v3.98 낮의 도시 음악 (탑 밖은 거의 무음 · 탑 안은 성가)
     return true; }
   function end() { const s = S; if (!s) return; S = null; Object.assign(G.player, { x: s.back.x, y: s.back.y, moving: false }); if (s.onEnd) s.onEnd(); }
   const on = () => !!S, cine = () => !!(S && (S.st === 'cut' || S.st === 'out' || S.st === 'full' || S.st === 'in' || S.st === 'meet' || S.st === 'lib' || S.st === 'pan' || S.st === 'read' || S.st === 'say'));
-  function goMap(n) { S.sc = n; S.st = 'in'; S.t = 0; S.greet = { id: -1, t0: -9 }; if (n === 1) { S.x = 852; S.y = 1392; } else if (n === 3) { S.x = 376; S.y = 748; } else { S.x = 732; S.y = 1404; } }
+  function goMap(n) { S.sc = n; S.st = 'in'; S.t = 0; S.greet = { id: -1, t0: -9 }; dayMusic(); if (n === 1) { S.x = 852; S.y = 1392; } else if (n === 3) { S.x = 376; S.y = 748; } else { S.x = 732; S.y = 1404; } }
   // ---------------------------------------------------------------- 진행
   // v3.92 걷는 동안에도 공격 · 스킬 · 회피를 쓸 수 있게: 게임의 주인공 갱신을 낮의 도시 맵 좌표로 잠깐 옮겨 돌린다 (막힌 자리는 맵 규칙으로 되돌림)
   function act(dt, M, cx, cy) { const P = G.player, A0 = { x0: A.x0, y0: A.y0, x1: A.x1, y1: A.y1 }, ob = G.obs, en = G.enemies, cam0 = { x: cam.x, y: cam.y }, bx = P.x, by = P.y;
@@ -262,7 +331,7 @@ const DAYC = (() => {
     if (S.st === 'walk' && nearBook()) keyHint('읽기', hsx, hsy + 8); }
   function keyHint(label, x, y) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = '10px Galmuri11, sans-serif'; ctx.textBaseline = 'middle'; const w = Math.ceil(ctx.measureText(label).width) + 24, x0 = (x - w / 2) & ~1, y0 = y & ~1;
     ctx.fillStyle = '#0b0a0e'; ctx.fillRect(x0, y0, w, 16); ctx.fillStyle = '#f2d78c'; ctx.fillRect(x0 + 3, y0 + 3, 10, 10); ctx.fillStyle = '#0b0a0e'; ctx.textAlign = 'center'; ctx.fillText('F', x0 + 8, y0 + 8); ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'left'; ctx.fillText(label, x0 + 17, y0 + 8); ctx.restore(); }
-  function screen() { if (!S) return; if (S.st === 'meet') { meetScreen(); return; } const M = MAPS[S.sc], [cx, cy] = dcCam(), t = time, P = G.player;
+  function screen() { if (!S) return; if (S.st === 'meet') { meetScreen(); return; } if (S.sc === 5) { bossScreen(); return; } const M = MAPS[S.sc], [cx, cy] = dcCam(), t = time, P = G.player;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
     if (S.sc === 3) { if (LIB) libScreen(cx, cy, t); }
     else { const im = IMG[M.k]; ctx.drawImage(im, cx, cy, VW, VH, 0, 0, VW, VH);
@@ -305,7 +374,7 @@ const DAYC = (() => {
     else if (S.sc === 1 && S.st === 'walk' && S.greet.id >= 0 && time - S.greet.t0 < 2.8) { const r = RES[S.greet.id]; paintBubble(GREET, r[0] - cx, r[1] - 36 - cy, 0); }
     ctx.restore(); }
   // 테스트: 정화 연출 없이 바로 (n: 0 성문 앞 · 1 광장 · 2 탑 · 3 서재 · 4 대면)
-  function debug(n) { preload(); gateImg(); const go = () => { if (!ready() || (n === 3 && !LIB) || (n === 4 && !meetReady())) { setTimeout(go, 120); return; } start({ sc: n }); }; go(); } // n: 3 = 탑 내부 서재 · 4 = 애쉬른과의 대면 (v3.92)
+  function debug(n) { preload(); gateImg(); const go = () => { if (!ready() || (n === 3 && !LIB) || ((n === 4 || n === 5) && !meetReady())) { setTimeout(go, 120); return; } start({ sc: n }); }; go(); } // n: 3 = 탑 내부 서재 · 4 = 애쉬른과의 대면 · 5 = 애쉬른 전투맵 (v3.92)
   const pending = () => loading && !failed && !ready(); // v3.88 그림을 받는 중 (받을 때까지 감상 대사 끝에서 기다림)
   return { preload, ready, pending, start, end, on, cine, update, screen, debug, crownAt, state: () => S };
 })();

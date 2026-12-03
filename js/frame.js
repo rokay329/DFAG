@@ -211,7 +211,7 @@
     if (dbgK('l', '불꽃 비늘 교주 전투 (지하 석실로 → 말 걸기 → 페이즈 넘기기)') && !G.clear && !G.trans && !G.cine) CULTB.debug(); // v3.53 테스트
     if (dbgK('m', '엠브라즈 앞으로 (교주 처치 · 용혈 덩어리를 가진 상태 → 말을 걸면 태양석 대화)') && !G.clear && !G.trans && !G.cine) RUIN.debugSun(); // v3.84 테스트
     if (dbgK('sd9', '낮의 도시 성문 앞으로 (정화 연출 없이 걷는 구간만)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(0); sfx('blip'); return; } // v3.87 테스트
-    if (dbgK('i', '낮의 도시 탑 중층 — 애쉬른과의 대면으로 (정화 연출 없이)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(4); sfx('blip'); return; } // v3.91 테스트
+    if (dbgK('i', '낮의 도시 탑 중층 — 애쉬른과의 대면으로 (정화 연출 없이 · 대사를 끝까지 넘기면 전투맵)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(4); sfx('blip'); return; } // v3.91 테스트
     if (dbgK('sd0', '낮의 도시 탑으로 (정화 연출 없이)') && !G.clear && !G.trans && !G.cine && !G.player.dead && typeof DAYC !== 'undefined' && !DAYC.on()) { DAYC.debug(2); sfx('blip'); return; } // v3.87 테스트
     if (dbgK('sd8', '재의 제단으로 — 태양석을 가진 상태 (파편을 바치면 정화 → 낮의 도시)') && !G.clear && !G.trans && !G.cine && !G.player.dead) { G.altarDone = false; G.stage = 3; G.noLoad = true; nextStage(); if (mode === 'wmap') wmEnd(); if (mode === 'parchment') closeStageParchment(); G.sunstone = true; lootFeed('테스트 — 재의 제단 · 태양석 보유 (Shift+8)', '#9fd2ff', 2600); sfx('blip'); return; } // v3.85 테스트
     if (dbgK('sd7', '쿠키 · 쿠오 요리 컷 보기 (누를 때마다 A 플립 협동 ↔ B 플람베 대소동 번갈아)') && !COOKCUT.on && !G.trans && !G.cine) { const m = (G.ckTest = !G.ckTest) ? 'B' : 'A', ks = ['atk', 'spd', 'hp', 'stam', 'cd']; mode = 'cook'; COOKCUT.play(ks[Math.floor(Math.random() * 5)], () => { mode = 'play'; }, m); } // v3.85
@@ -1401,6 +1401,15 @@
       if (dy * dy >= r2) { ctx.fillRect(x0, y, x1 - x0, 2); continue; }
       const hw = (Math.round(Math.sqrt(r2 - dy * dy) / 2) * 2), l = cx - hw, r = cx + hw;
       if (l > x0) ctx.fillRect(x0, y, l - x0, 2); if (r < x1) ctx.fillRect(r, y, x1 - r, 2); }
+    { // v3.98 장막 경계: 행성 가장자리 대기 빛처럼 — 경계에 밝은 보랏빛 선, 바깥 어둠 쪽으로 두 겹 옅어지는 빛 번짐, 안쪽 바닥으로 짧게 스미는 빛 (모두 2px 칸 · 4×4 디더)
+      const R = v.r, WO = 18, WI = 10, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], pu = 0.9 + 0.1 * Math.sin(time * 2.2);
+      for (let y = Math.max(y0, (cy - R - WO) & ~1); y < Math.min(y1, cy + R + WO); y += 2) { const dy = y + 1 - cy; if (Math.abs(dy) > R + WO) continue;
+        const xo = Math.sqrt(Math.max(0, (R + WO) * (R + WO) - dy * dy)), xi = Math.abs(dy) < R - WI ? Math.sqrt((R - WI) * (R - WI) - dy * dy) : -1;
+        for (let x = Math.max(x0, (cx - xo) & ~1); x < Math.min(x1, cx + xo); x += 2) { const dx = x + 1 - cx; if (xi > 0 && Math.abs(dx) < xi - 2) { x = (cx + Math.floor(xi - 2)) & ~1; continue; }
+          const d = Math.hypot(dx, dy), q = (BY[(((y >> 1) & 3) << 2) | ((x >> 1) & 3)] + 0.5) / 16; let c = null;
+          if (d >= R) { const k = 1 - (d - R) / WO; if (k > 0 && k * k * pu > q) c = d - R < 2.5 ? '#a77ae6' : d - R < 7 ? '#55308a' : '#26133e'; }
+          else { const k = Math.pow(1 - (R - d) / WI, 1.6) * 0.75 * pu; if (k > q) c = R - d < 3 ? '#8556c8' : '#4a2a74'; }
+          if (c) { ctx.fillStyle = c; ctx.fillRect(x, y, 2, 2); } } } }
     ctx.restore();
     if (outside && !P.dead) drawPlayer();
   }
@@ -3631,6 +3640,7 @@ void main() {
     $('parchStg').textContent = data.title;
     $('parchCls').textContent = `${C.name} · ${C.sub}`;
     const paras = data[cls];
+    $('parchBody').style.minHeight = ''; // v3.98 여러 장 기록에서 고정한 높이를 풂
     $('parchBody').innerHTML = paras.map(t => `<div class="stPara wait"><span class="typed"></span><span class="rest">${parchPlain(t)}</span></div>`).join(''); // 자리를 미리 잡아 창 크기가 변하지 않게
     parchState = { stage, paras, total: paras.length, idx: -1, ch: 0, typing: false, tick: null, timer: null };
     parchPrompt();
@@ -3646,11 +3656,12 @@ void main() {
     $('parchNo').textContent = o.no || '';
     $('parchStg').textContent = o.title || '';
     $('parchCls').textContent = '';
-    const paras = o.paras;
-    $('parchBody').innerHTML = paras.map(t => `<div class="stPara wait"><span class="typed"></span><span class="rest">${parchPlain(t)}</span></div>`).join('');
+    const paras = o.paras, B = $('parchBody');
+    B.style.minHeight = ''; $('ovParchment').classList.add('on');
+    if (o.pages && o.pages.length) { let mh = 0; for (const pg of [paras, ...o.pages]) { B.innerHTML = pg.map(t => `<div class="stPara"><span class="rest">${parchPlain(t)}</span></div>`).join(''); mh = Math.max(mh, B.offsetHeight); } B.style.minHeight = mh + 'px'; } // v3.98 여러 장 기록: 가장 긴 장에 맞춰 종이 높이를 고정 (장을 넘겨도 제목 · 부문구가 움직이지 않게)
+    B.innerHTML = paras.map(t => `<div class="stPara wait"><span class="typed"></span><span class="rest">${parchPlain(t)}</span></div>`).join('');
     parchState = { stage: 0, paras, total: paras.length, idx: -1, ch: 0, typing: false, tick: null, timer: null, truth: o };
     parchPrompt();
-    $('ovParchment').classList.add('on');
     bakeParchment();
     parchState.timer = setTimeout(() => advanceStageParchment(), 160);
   }

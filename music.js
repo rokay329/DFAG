@@ -225,6 +225,21 @@ window.AudioSys = (() => {
     ['Am', 'A5 Bb5 A5 G5 A5 C6 Bb5 A5'], ['Bbdim', 'Bb5:2 E6:2 D6 C6 Bb5 A5'], ['Dm', 'F5 E5 D5 E5 F5 G5 A5 Bb5'], ['B7', 'B5:2 A5 G5 F#5:2 D#5:2'],
     ['Em', 'E6:2 D6 C6 B5:2 G5:2'], ['F', 'C6:2 Bb5 A5 G5:2 F5:2'], ['Em', 'G5 F5 E5 F5 G5 A5 B5 C6'], ['B7', 'D#6:2 C6 B5 A5:2 F#5:2'],
   ], lead: { i: 'brass', vol: 0.11 }, p2: { style: 'arp16', i: 'harpsi', vol: 0.07, oct: 12 }, pad: { i: 'choir', vol: 0.065 }, bass: { style: 'drive16', i: 'bassP' }, drum: { pat: DR.boss2, fill: DR.boss2F, kit: 'orch', vol: 1 }, echo: { t: 0.16, fb: 0.4, mix: 0.4 }, stab: true });
+  // ================= v3.98 낮의 도시 — 해가 뜬 세계는 거의 소리가 없다 (성문 앞 · 광장 · 탑 밖)
+  // 멀리서 반짝이듯 드문드문 맺히는 높은 첼레스타 한 음 + 들릴 듯 말 듯한 현 지속음 · 아주 긴 메아리 · 북 없음
+  SONGS.dayOut = mk({ bpm: 46, M: 16, rows: [
+    ['D', '-:8'], ['D', '-:2 A5 -:5'], ['G', '-:8'], ['G', '-:5 F#6 -:2'],
+    ['Bm', '-:8'], ['G', '-:3 E6 -:4'], ['D', '-:8'], ['A', '-:6 C#6 -'],
+    ['D', '-:8'], ['G', '-:2 D6 -:5'], ['Em', '-:8'], ['A', '-:4 E6 -:3'],
+    ['G', '-:8'], ['D', '-:3 A5 -:4'], ['G', '-:8'], ['D', '-:8'],
+  ], lead: { i: 'celesta', vol: 0.06, oct: 0 }, p2: { style: 'none', i: 'strpad', vol: 0 }, pad: { i: 'strpad', vol: 0.012 }, bass: { style: 'none', i: 'piano' }, drum: null, echo: { t: 0.24, fb: 0.62, mix: 0.62 } });
+  // 탑 안 (서재 · 애쉬른과의 대면): 낮은 오르간 위로 좁은 음역을 천천히 걷는 성가 — D 도리안 · 협화음 위주 (교단처럼 음울하지 않고 장엄하게) · 두 마디에 한 번 낮은 종소리
+  SONGS.dayTower = mk({ bpm: 50, M: 16, rows: [
+    ['Dm', 'D4:4 E4:2 F4:2'], ['C', 'G4:4 F4:2 E4:2'], ['Dm', 'F4:2 G4:2 A4:4'], ['Am', 'A4:6 -:2'],
+    ['F', 'A4:4 C5:2 A4:2'], ['C', 'G4:2 A4:2 G4:2 E4:2'], ['G', 'D4:2 E4:2 F4:2 G4:2'], ['Dm', 'E4:2 D4:6'],
+    ['Bb', 'F4:4 G4:2 F4:2'], ['F', 'A4:2 G4:2 F4:4'], ['C', 'E4:4 G4:2 F4:2'], ['Dm', 'D4:8'],
+    ['F', 'C5:4 A4:2 G4:2'], ['Bb', 'F4:2 G4:2 A4:4'], ['C', 'G4:2 F4:2 E4:2 G4:2'], ['Dm', 'D4:8'],
+  ], lead: { i: 'choir', vol: 0.09, gate: 0.97, oct: -12 }, p2: { style: 'trem', i: 'organ', vol: 0.028, oct: -12 }, pad: { i: 'organ', vol: 0.014 }, bass: { style: 'long', i: 'contra' }, drum: { pat: ['t...............', '................'], kit: 'orch', vol: 0.32 }, echo: { t: 0.24, fb: 0.6, mix: 0.6 } });
   // 옛 무드 이름 호환
   const ALIAS = { field: 's1', survive: 's1Survive', boss: 's1Boss', rest: 's1Rest', citadel: 's2', citadelSurvive: 's2Survive', citadelBoss: 's2Boss', citadelRest: 's2Rest', orc: 's3', orcboss: 's3Boss' };
 
