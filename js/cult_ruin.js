@@ -852,7 +852,7 @@ const RUIN = (() => {
     priest: ['…{해}라고 하셨어요?', '[(두 손을 모으며)]', '들어 보기만 했어요.|그것이 신께서 주신 것인가요?', '…네?|그게 무슨 말씀이세요?'],
     gunner: ['…또 {해}냐.', '[(모자챙을 내리며)]', '들어 보긴 했지.', '…헛소리는 됐고.'] };
   const sunLines = () => { const K = SUN_K[G.cls] || SUN_K.knight; return LINES.flatMap(l => l[0] === 'k' && typeof l[1] === 'number' ? (l[2] ? [['k', K[l[1]], l[2]]] : (K[l[1]].includes('|') ? K[l[1]].split('|') : K[l[1]].split(/(?<=[.!?])\s+/)).map(t => ['k', t.trim()])) : [l]); }; // 지문 줄은 그대로, 대사는 문장마다 한 말주머니
-  const CHOICE = ['부탁을 들어준다', '그만둔다'], ACCEPT = [['d', '고맙네.'], ['d', '오른쪽 문을 열어 두지.']], DECLINE = [['d', '마음이 바뀌면 다시 오게나.']], AFTER = [['d', '부탁하네, 작은 이여.'], ['d', '문은 열어 두었네.']];
+  const CHOICE = ['부탁을 들어준다.', '그만둔다.'], ACCEPT = [['d', '고맙네.'], ['d', '오른쪽 문을 열어 두지.']], DECLINE = [['d', '마음이 바뀌면 다시 오게나.']], AFTER = [['d', '부탁하네, 작은 이여.'], ['d', '문은 열어 두었네.']];
   const IDLE = ['이리 가까이 와보게나. 작은 이여', '으으.. 가려워. 가려워'], IDLE2 = ['으으.. 가려워. 가려워', '부탁하네, 작은 이여.']; // 부탁을 받아들인 뒤
   // v3.20 교단원을 모두 물리치고 보고하면 추가 의뢰 (근원을 끊어 달라 · 꼬리 방 도굴 구멍 → 갱도)
   const REPORT = [['d', '오오… 가려움이 사라졌군.'], ['d', '그렇구만…'], ['d', '고맙네, 작은 이여.'], ['d', '아마 내 비늘에 담긴 불의 힘을 탐내는 자들일 테지.'], ['d', '머지않아 그들은 또 올 걸세.'], ['d', '흠…'], ['d', '꼬리 쪽 벽을 뚫고 들어왔다고 했지.'], ['d', '그 구멍 끝에 그들의 소굴이 있을 게야.'], ['d', '근원을 끊어 주게나.'], ['d', '그리해 준다면 약속한 것에 더해 보답하겠네.']];
@@ -884,8 +884,8 @@ const RUIN = (() => {
     { id: 'stone', label: '태양석이란 무엇인가', q: 6, a: ['본래 태양석은 세 가지로 빚어진다네.', '영혼과 피, 그리고 강한 불의 정수일세.', '어느 하나도 쉽게 손에 넣을 수 있는 것이 아니지.', '헌데 그대가 가져온 그 덩어리를 보게나.', '내 피가 굳어 생긴 것이니 피는 이미 갖추었네.', '그 안엔 재가 된 우두머리의 영혼이 녹아 있지.', '스스로 목숨을 바친 자들의 영혼도 함께 스며 있을 테고.', '남은 것은 불의 정수뿐이네.', '그것이라면 내가 내어 줄 수 있지.', '그대가 {낮}의 세계로 가 이 밤을 끝내겠다고 약속한다면…', '그 덩어리를 태양석으로 바꿔 주겠네.'], promise: true }];
   const sunAsked = () => G.dun.sunAsked || (G.dun.sunAsked = {});
   function sunOpts() { const A = sunAsked(), o = SUN_Q.filter(q => !A[q.id] && !(q.id === 'day' && (G.dun.sunstone || !A.drg)) && !(q.id === 'stone' && (G.dun.sunstone || !A.day))).map(q => ({ label: q.label, q })); // v3.84 「낮의 세계」는 엠브라즈가 그 말을 한 뒤(용 질문)에야 물을 수 있음
-    if (G.dun.sunPend && !G.dun.sunstone) o.push({ label: '태양석을 부탁한다', pend: true }); o.push({ label: '그만 묻는다' }); return o; }
-  const PROMISE = [{ label: '약속한다', pr: 1 }, { label: '아직 약속할 수 없다', pr: 2 }];
+    if (G.dun.sunPend && !G.dun.sunstone) o.push({ label: '태양석을 부탁한다.', pend: true }); o.push({ label: '그만 묻는다.' }); return o; }
+  const PROMISE = [{ label: '약속한다.', pr: 1 }, { label: '아직 약속할 수 없다.', pr: 2 }];
   function promiseSeq() { const K = Q_K[G.cls] || Q_K.knight; return [...K[5].map(t => ['k', t]), ['d', '좋네.'], ['d', '밤을 끝내려 한다면, 결국 그자와 마주하게 될 걸세.'], ['d', '그 덩어리를 이리 내밀게나.'], ['fx', 'breath'], ['d', '받게나. 태양석일세.'], ['d', '빛은 찰나뿐이니 때를 잘 가리게나.']]; }
   function sunSeq(q) { const K = Q_K[G.cls] || Q_K.knight, d = t => ['d', t], k = t => ['k', t]; sunAsked()[q.id] = true;
     return [k(K[q.q]), ...q.a.map(t => Array.isArray(t) ? t : d(t))]; } // v3.84 a 안의 ['note'] = 수첩을 나눠 적는 자리
@@ -1024,7 +1024,7 @@ const RUIN = (() => {
     const KBX = Math.round(P.x - CAMX), KBY = Math.round(P.y - CAMY) - 38, d = DLG;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (d.on && d.R === R && d.phase === 'talk' && d.seq[d.li] && d.seq[d.li][0] === 'fx') drawSunFx(d); // v3.84 태양석 연출
-    if (d.on && d.R === R && d.phase === 'talk' && d.seq[d.li] && d.seq[d.li][0] !== 'fx') { const l = d.seq[d.li], r = l[0] === 'd' ? bubble(l[1], DBX, DBY, -1) : bubble(l[1], KBX + 14, KBY + 14, 1); keyTag(r.x + r.w - 6, r.y + 8 + (Math.floor(time * 2.5) % 2), 'F', '다음'); }
+    if (d.on && d.R === R && d.phase === 'talk' && d.seq[d.li] && d.seq[d.li][0] !== 'fx') { const l = d.seq[d.li], r = l[0] === 'd' ? bubble(l[1], DBX, DBY, -1) : bubble(l[1], KBX + 14, KBY + 14, 1); keyTag(r.x + r.w - 6, r.y + 8 + (Math.floor(time * 2.5) % 2), 'F', '넘기기'); } // v4.22 다른 대화와 같은 「넘기기」
     else if (d.on && d.R === R && d.phase === 'choice') { const bx = KBX + 18, by = KBY + 46; const OL = d.opts ? d.opts.map(o => o.label) : CHOICE; OL.forEach((c, i) => optTag(bx, by - (OL.length - 1 - i) * 18, c, i === d.sel)); keyTag(bx, by + 20, 'F', '정하기', { border: '#4a3d52', color: '#cfc6b4' }); }
     else if (!d.on && !nearHead(o, P)) { const c = time % 13, I = G.dun.sunstone ? IDLE_SUN : G.dun.quest2 && (G.dun.blood || G.dun.cultDead) ? IDLE_BACK : G.dun.quest2 ? IDLE3 : R.ru.open && cultsDone() ? IDLE_OK : R.ru.open ? IDLE2 : IDLE; if (c > 1 && c < 4.4) bubble(I[0], DBX, DBY, -1); else if (c > 7.5 && c < 10.9 && I[1]) bubble(I[1], DBX, DBY, -1); }
     ctx.restore();

@@ -51,7 +51,7 @@ const DAYC = (() => {
     ['대부분은 첫 번째 조각에도 닿지 못한다.', '같은 자리에서 같은 것에게 바스러진다. 밤이 되감기고, 다시 같은 자리에서 바스러진다.', '그러다 어느 밤에는 숨을 거두지 않는다. 한 걸음 옆으로 비켜 선다.', '왜 비켰는지 본인은 모른다. 기억은 남지 않는다.'],
     ['눈여겨보는 자가 하나 있다.', '처음 몇 밤은 거대한 점액 괴물 앞에 서 보지도 못했다. 그 뒤 몇 밤은 그 괴물에게 쓰러졌다.', '지금은 그 괴물의 몸이 솟기 전에 이미 비켜 서 있다. 맞는 일이 드물다.', '그자는 성채에서 쓰러졌다. 자신의 시체를 넘어 가까이 오고 있다.'],
     ['걷기를 그만두는 자가 많다. 어느 밤부터 눈을 뜬 자리에서 나오지 않는다.', '그자는 그만두지 않는다. 밤마다 다시 걷는다.', '세 번째 조각을 얻었다. 제단에 왕관을 올렸고, 재가 되었다.', '왕도의 성문이 열렸다. 역시 이곳으로의 문은 움직이지 않았다.', '그자는 왕에게 패했다.'],
-    ['하염없이 쓰러지는 밤이 이어졌다. 아니, 확실히 조금씩 버텨낸다. 왕홀이 내려오는 자리를 먼저 떠난다.', '마침내 왕을 넘었다. 왕은 선 채로 재가 되어 굳었다. 떨어진 왕관이 그자의 손에서 셋으로 갈라졌다.', '밤이 되감겼다. 그자는 다시 눈을 떴고, 다시 걸었고, 다시 넘었다. 전보다 빨랐다.', '더 벼릴 것이 남았는지 모르겠다. 문이 열리지 않는 것은 그자 탓이 아니다.'],
+    ['하염없이 쓰러지는 밤이 이어졌다. 아니, 확실히 조금씩 버텨낸다. 왕홀이 내려오는 자리를 먼저 떠난다.', '마침내 왕을 넘었다. 왕은 선 채로 재가 되어 굳었다.', '밤이 되감겼다. 그자는 다시 눈을 떴고, 다시 걸었고, 다시 넘었다. 전보다 빨랐다.', '더 벼릴 것이 남았는지 모르겠다. 문이 열리지 않는 것은 그자 탓이 아니다.'],
     ['또다시 밤이 되풀이된다. 이제는 거의 부상도 입지 않는다.', '이토록 강인한 영혼은 처음이다.', '밤마다 문 앞에 앉아 있다. 문은 움직이지 않는다.', '해가 없다. 그것만 없다.'],
     () => [`${SAVE.runs}번째 밤이다.`, '그자가 한 밤 내내 보이지 않았다. 다시 나타났을 때 무언가를 쥐고 있었다.', '왕관이 재가 되지 않았다.', '안에 든 빛은 내가 가둔 해와 다르다. 출처를 모른다.', '문이 열렸다. 경첩 소리를 잊고 있었다.', '그자다. 제 발로 넘어왔다. 육체와 영혼이 온전하다. 그림자가 진다.', '성문 앞에 서서 위를 보고 있다. 눈이 부신지 한참 눈을 뜨지 못한다.', '드디어 그 아이를 다시 만날 수 있다.']];
   const LIB_SAY = { knight: ['…이 길이 전부 누군가 놓은 것이었나.', '내 맹세마저 그자가 쥐여 준 것이었단 말인가.'], ranger: ['…참 꼼꼼한 의뢰인이네.', '죽은 횟수까지 세어 두고.'], mage: ['…저는 같은 밤을 몇 번이나 걸은 걸까요.', '별자리의 빈자리는 이 위에 있겠네요.'], priest: ['…침묵하신 게 아니었군요.', '지켜보기만 한 이유를 직접 묻겠어요.'], gunner: ['…남 죽는 꼴을 구경하고 기록하는 놈이라.', '네 구덩이는 내가 직접 파 주마.'] };
@@ -71,14 +71,14 @@ const DAYC = (() => {
     h.slice(0, 2).forEach(s => L.push(['H', s])); L.push(['A', '…아무래도 좋네.'], ['A', '자네가 들고 온 그 왕관.'], ['A', '그리고 자네.'], ['A', '둘 다 내게 필요하네.'], ['A', '그 아이를 데려오려면.']);
     h.slice(2).forEach(s => L.push(['H', s])); L.push(['A', '그럴 줄 알았네.'], ['A', '몇 번이고 다시 걸어오던 자이니.'], ['A', '그럼, 억지로라도 받아 가겠네.']); return L; }
   const ARR = 2.9, TURN = 0.7, FLOAT = 26;
-  let MB = null, MC = null, HC = null; // 화면 버퍼 · 보조 캔버스 · 주인공을 그려 읽는 캔버스
+  let MB = null, MC = null, HC = null; const HW = 256, HH = 192, HOX = 112, HOY = 164; // v4.15 주인공을 그려 읽는 캔버스: 160×112(발 64, 84) → 256×192(발 112, 164) — 긴 무기(철퇴 등) 끝이 잘리던 문제 // 화면 버퍼 · 보조 캔버스 · 주인공을 그려 읽는 캔버스
   function meetStart() { S.sc = 4; S.st = 'meet'; S.t = 0; S.wash = 0; S.m = { li: -1, lt: 0, turn: -1, crown: -1, end: -1, L: meetLines(), cd: 0 }; dayMusic(); }
   function meetNext() { const m = S.m; if (S.t < ARR + 0.4 || m.end >= 0 || S.t - m.lt < 0.15) return; m.li++; m.lt = S.t; sfx('blip', 0.9);
     if (m.li === 1) m.turn = S.t; if (m.L[m.li] && m.L[m.li][2] === 'crown') m.crown = S.t; if (m.li >= m.L.length) m.end = S.t; }
   function meetUpdate(next) { const m = S.m; if (m.li < 0 && S.t > ARR + 0.6) meetNext(); else if (next) meetNext(); if (m.end >= 0 && S.t - m.end > 2.2) { bossStart(); return true; } return false; } // v3.98 흰빛이 차면 전투맵으로 (전투는 아직 없음)
   function ashPose(t) { const ph = Math.sin(t * 2.4), bob = Math.round(ph * 2.4) * 2, sb = Math.round(Math.sin(t * 1.25 + 1.1) * 2) * 2, wf = ph > 0.55 ? 0 : ph > -0.1 ? 1 : ph > -0.65 ? 2 : 3; return { bob, sb, wf }; }
   function meetScreen() { const t = S.t, m = S.m, F = MT.fx, I = MT.im, W = VW, H = VH, P = G.player, HX = F.hero[0], HY = F.hero[1], AX = F.ash[0], AY = F.ash[1];
-    if (!MB) { MB = ctx.createImageData(W, H); MC = document.createElement('canvas'); MC.width = W; MC.height = H; const c = document.createElement('canvas'); c.width = 160; c.height = 112; HC = { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
+    if (!MB) { MB = ctx.createImageData(W, H); MC = document.createElement('canvas'); MC.width = W; MC.height = H; const c = document.createElement('canvas'); c.width = HW; c.height = HH; HC = { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
     const D = MB.data; D.set(MT.bgd);
     const setPx = (x, y, r, g, b) => { if (x < 0 || y < 0 || x >= W - 1 || y >= H - 1) return; for (let j = 0; j < 2; j++) { const o = ((y + j) * W + x) * 4; D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 4] = r; D[o + 5] = g; D[o + 6] = b; } };
     const mul = (x, y, k, a) => { if (x < 0 || y < 0 || x >= W - 1 || y >= H - 1) return; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const o = ((y + j) * W + x + i) * 4; D[o] = D[o] * k + a; D[o + 1] = D[o + 1] * k + a + 2; D[o + 2] = D[o + 2] * k + a; } };
@@ -90,10 +90,10 @@ const DAYC = (() => {
     // 주인공을 보조 캔버스에 그려 둠 (그림자 · 도착 효과에 씀)
     const heroOn = t > ARR - 0.2; Object.assign(P, { face: 1, moving: false, state: 'idle' });
     const main = ctx, wt0 = WTEXT.length, np0 = G.parts.length, ox = P.x, oy = P.y; let hd = null;
-    try { HC.g.setTransform(1, 0, 0, 1, 0, 0); HC.g.clearRect(0, 0, 160, 112); HC.g.imageSmoothingEnabled = false; HC.g.setTransform(1, 0, 0, 1, 64 - snap2(P.x), 84 - snap2(P.y)) /* v3.93 반 픽셀에 그려 도트가 뭉개지던 문제 */; ctx = HC.g; drawPlayer(); } catch (e) { console.error(e); } finally { ctx = main; WTEXT.length = Math.min(WTEXT.length, wt0); G.parts.length = Math.min(G.parts.length, np0); }
-    hd = HC.g.getImageData(0, 0, 160, 112).data;
+    try { HC.g.setTransform(1, 0, 0, 1, 0, 0); HC.g.clearRect(0, 0, HW, HH); HC.g.imageSmoothingEnabled = false; HC.g.setTransform(1, 0, 0, 1, HOX - snap2(P.x), HOY - snap2(P.y)) /* v3.93 반 픽셀에 그려 도트가 뭉개지던 문제 */; ctx = HC.g; drawPlayer(); } catch (e) { console.error(e); } finally { ctx = main; WTEXT.length = Math.min(WTEXT.length, wt0); G.parts.length = Math.min(G.parts.length, np0); }
+    hd = HC.g.getImageData(0, 0, HW, HH).data;
     // 그림자: 주인공 · 애쉬른 모두 해 반대쪽으로 사선으로 길게 (바닥 타일 위에만 · 디더)
-    if (heroOn) { const seen = new Set(); for (let y = 0; y < 90; y += 2) for (let x = 0; x < 160; x += 2) { if (hd[(y * 160 + x) * 4 + 3] < 128) continue; const h = 90 - y, X = (HX - 64 + x + Math.round(h * 0.9)) & ~1, Y = (HY + 4 + Math.round(h * 0.45)) & ~1, k = X * 1000 + Y; if (seen.has(k) || (((X >> 1) + (Y >> 1)) & 1) || !isF(X, Y)) continue; seen.add(k); mul(X, Y, 0.42, 6); } }
+    if (heroOn) { const seen = new Set(); for (let y = 0; y < HOY + 6; y += 2) for (let x = 0; x < HW; x += 2) { if (hd[(y * HW + x) * 4 + 3] < 128) continue; const h = HOY + 6 - y, X = (HX - HOX + x + Math.round(h * 0.9)) & ~1, Y = (HY + 4 + Math.round(h * 0.45)) & ~1, k = X * 1000 + Y; if (seen.has(k) || (((X >> 1) + (Y >> 1)) & 1) || !isF(X, Y)) continue; seen.add(k); mul(X, Y, 0.42, 6); } }
     const AP = ashPose(time);
     { if (!MT.ash) { const c = document.createElement('canvas'); c.width = 75; c.height = 52; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(I.wfB1, 0, 0); q.drawImage(I.back, 0, 0); MT.ash = q.getImageData(0, 0, 75, 52).data; }
       const seen = new Set(); for (let y = 0; y < 52; y++) for (let x = 0; x < 75; x++) { if (!MT.ash[(y * 75 + x) * 4 + 3]) continue; const h = (46 - y) * 2 + FLOAT - AP.bob, X = (AX - 66 + x * 2 + Math.round(h * 0.9)) & ~1, Y = (AY + Math.round(h * 0.45)) & ~1, k = X * 1000 + Y; if (seen.has(k) || (((X >> 1) + (Y >> 1)) & 1) || !isF(X, Y)) continue; seen.add(k); mul(X, Y, 0.5, 6); } }
@@ -106,10 +106,10 @@ const DAYC = (() => {
       for (let y = -ry; y <= ry; y += 2) for (let x = -rx; x <= rx; x += 2) { const d = (x * x) / (rx * rx) + (y * y) / (ry * ry); if (d > 1) continue; const X = (cx + x) & ~1, Y = (cy + y) & ~1; if (!isF(X, Y) || dq(X >> 1, Y >> 1) >= (d < 0.5 ? 1.01 : 0.55) * k) continue; mul(X, Y, 0.5, 4); } }
     // 도착: 서재에서 흩어진 입자가 거꾸로 모여 주인공이 된다
     if (t < ARR && t > 0.5) { const hs = 5.0 - Math.min(3.0, (t - 0.5) * 3.0 / (ARR - 0.6)), wk = hs < 2.7 ? clampV((hs - 2.0) / 0.7, 0, 1) : 1, st = hs < 2.7 ? 0 : Math.min(1, (hs - 2.7) / 0.9), pt = hs < 3.6 ? 0 : (hs - 3.6) / 1.4;
-      const hw = 160, hh = 112, oxh = HX - 64, oyh = HY - 84, stg = Math.round(st * 9 + Math.min(1, pt) * 5) * 2, sy = 1 + st * st * 1.2, sx = 1 - st * 0.3, H2 = Math.round(hh * sy), W2 = Math.max(2, Math.round(hw * sx)), fy = oyh + hh, cxh = oxh + hw / 2;
+      const hw = HW, hh = HH, oxh = HX - HOX, oyh = HY - HOY, stg = Math.round(st * 9 + Math.min(1, pt) * 5) * 2, sy = 1 + st * st * 1.2, sx = 1 - st * 0.3, H2 = Math.round(hh * sy), W2 = Math.max(2, Math.round(hw * sx)), fy = oyh + hh, cxh = oxh + hw / 2;
       for (let Y = 0; Y < H2; Y += 2) for (let X = 0; X < W2; X += 2) { const sp = (Math.min(hh - 1, (Y / H2 * hh) | 0) * hw + Math.min(hw - 1, (X / W2 * hw) | 0)) * 4; if (hd[sp + 3] < 128) continue;
         let px = (cxh - W2 / 2 + X) & ~1, py = ((fy - H2 + Y) & ~1) + (((X >> 1) & 1) ? -stg : stg) - stg; const wh = dq(X >> 1, Y >> 1) < wk * 1.1; let r = wh ? 255 : hd[sp], g = wh ? 255 : hd[sp + 1], b = wh ? 255 : hd[sp + 2];
-        if (pt > 0) { const hv = ((X * 37 + Y * 91) % 97) / 97, q = (pt - (Y / H2) * 0.42 - hv * 0.22) / 0.42; if (q > 0) { if (q > 1 || dq((X >> 1) + 1, (Y >> 1) + 2) > 1.05 - q * 0.8) continue; py = (py - q * q * 190) & ~1; px = (px + Math.sin(hv * 40) * q * 16) & ~1; r = 255 - q * 70; g = 255 - q * 28; b = 255; } }
+        if (pt > 0) { const hv = ((X * 37 + Y * 91) % 97) / 97, q = (pt - Math.max(0, (Y - H2 + 112 * sy) / (112 * sy)) * 0.42 - hv * 0.22) / 0.42; if (q > 0) { if (q > 1 || dq((X >> 1) + 1, (Y >> 1) + 2) > 1.05 - q * 0.8) continue; py = (py - q * q * 190) & ~1; px = (px + Math.sin(hv * 40) * q * 16) & ~1; r = 255 - q * 70; g = 255 - q * 28; b = 255; } }
         setPx(px, py, r | 0, g | 0, b | 0); } }
     const en = m.end >= 0 ? t - m.end : -1; // 끝: 고리가 타오르며 금빛 고리가 퍼짐
     if (en > 0 && en <= 1.1) { const cy0 = AY - FLOAT + AP.bob - 26, rr = en * 160; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const d = Math.hypot(x - AX, (y - cy0) * 1.15); if (Math.abs(d - rr) < 10 && dq(x >> 1, y >> 1) < 0.55 - Math.abs(d - rr) / 22) { const o = (y * W + x) * 4; setPx(x, y, (D[o] + (255 - D[o]) * 0.7) | 0, (D[o + 1] + (226 - D[o + 1]) * 0.7) | 0, (D[o + 2] + (120 - D[o + 2]) * 0.7) | 0); } } }
@@ -124,7 +124,7 @@ const DAYC = (() => {
     if (front) { dr(lift > 0 ? I.ringsHot : I.rings, 0, rdy); dr(I['wf' + AP.wf]); dr(blink ? I.blink : I.front); }
     else { dr(I['wfB' + AP.wf]); dr(I.back); dr(I.rings, 0, rdy); }
     if (!behind) scep();
-    if (heroOn) { if (t < ARR + 0.4) ctx.globalAlpha = 1; ctx.drawImage(HC.c, HX - 64, HY - 84); crownAt(HX, HY, 1, m.crown >= 0 ? Math.min(1, (t - m.crown) / 0.9) : 0); }
+    if (heroOn) { if (t < ARR + 0.4) ctx.globalAlpha = 1; ctx.drawImage(HC.c, HX - HOX, HY - HOY); crownAt(HX, HY, 1, m.crown >= 0 ? Math.min(1, (t - m.crown) / 0.9) : 0); }
     ctx.drawImage(I.fg, 0, 0);
     if (t < 0.9) { ctx.fillStyle = '#fff8de'; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (dq(x >> 1, y >> 1) < 1 - t / 0.9) ctx.fillRect(x, y, 2, 2); } // 서재에서 이어지는 흰빛이 걷힘
     if (en > 1.1) { const n = Math.min(16, Math.floor((en - 1.1) / 0.9 * 17)); ctx.fillStyle = '#fffcec'; if (n >= 16) ctx.fillRect(0, 0, W, H); else for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (dq(x >> 1, y >> 1) < n / 16) ctx.fillRect(x, y, 2, 2); } // 흰빛 → 전투 맵 (다음 설계)
@@ -244,6 +244,7 @@ function planet(t){ const rot=t*0.012, crot=t*0.02;
   const nearBook = () => S.sc === 3 && LIB && !S.read && Math.hypot(S.x - 376, (S.y - 610) * 1.7) < 60;
   function update(dt) { if (!S) return false; const P = G.player, M = MAPS[S.sc] || MAPS[0]; S.t += dt; flashT = Math.max(0, flashT - dt); G.prompt = null;
     if (S.st === 'walk') { const [cx, cy] = dcCam();
+      if (take('escape')) { for (const k in pressed) pressed[k] = false; actReset(); openPause(); return true; } // v4.04 걷는 동안 ESC로 일시 정지 (키를 전부 먹어 ESC가 안 먹히던 문제)
       if (nearBook() && take('f')) { for (const k in pressed) pressed[k] = false; actReset(); readBook(); return true; } // 서재: 떠 있는 책 읽기
       act(dt, M, cx, cy); for (const k in pressed) pressed[k] = false;
       if (S.sc === 0 && Math.abs(S.x - 384) < 30 && S.y < 96) { S.st = 'out'; S.t = 0; S.to = 1; S.ox = 384; S.oy = 40; actReset(); } // 열린 성문 안으로
@@ -287,14 +288,14 @@ function planet(t){ const rot=t*0.012, crot=t*0.02;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, -cx, -cy); ctx.imageSmoothingEnabled = false;
     try { drawWproj(); for (const f of G.fx) if (f.dc) drawFx(f); for (const pr of G.proj) drawProj(pr); for (const pr of G.mproj) drawMProj(pr); drawPlayer(); for (const q of G.parts) { if (!q.dc) continue; ctx.globalAlpha = Math.min(1, q.t * 3); ctx.fillStyle = q.c; ctx.fillRect(snap2(q.x), snap2(q.y), 2, 2); } ctx.globalAlpha = 1; } catch (e) { console.error(e); }
     ctx.restore(); P.x = ox; P.y = oy; }
-  function heroSnap() { const P = G.player; if (!HC) { const c = document.createElement('canvas'); c.width = 160; c.height = 112; HC = { c, g: c.getContext('2d', { willReadFrequently: true }) }; } // 주인공을 보조 캔버스에 그려 픽셀을 읽음 (그림자 · 소환 효과)
-    const main = ctx, wt0 = WTEXT.length, np0 = G.parts.length; try { HC.g.setTransform(1, 0, 0, 1, 0, 0); HC.g.clearRect(0, 0, 160, 112); HC.g.imageSmoothingEnabled = false; HC.g.setTransform(1, 0, 0, 1, 64 - snap2(P.x), 84 - snap2(P.y)) /* v3.93 반 픽셀에 그려 도트가 뭉개지던 문제 */; ctx = HC.g; drawPlayer(); } catch (e) { console.error(e); } finally { ctx = main; WTEXT.length = Math.min(WTEXT.length, wt0); G.parts.length = Math.min(G.parts.length, np0); }
-    return HC.g.getImageData(0, 0, 160, 112).data; }
+  function heroSnap() { const P = G.player; if (!HC) { const c = document.createElement('canvas'); c.width = HW; c.height = HH; HC = { c, g: c.getContext('2d', { willReadFrequently: true }) }; } // 주인공을 보조 캔버스에 그려 픽셀을 읽음 (그림자 · 소환 효과)
+    const main = ctx, wt0 = WTEXT.length, np0 = G.parts.length; try { HC.g.setTransform(1, 0, 0, 1, 0, 0); HC.g.clearRect(0, 0, HW, HH); HC.g.imageSmoothingEnabled = false; HC.g.setTransform(1, 0, 0, 1, HOX - snap2(P.x), HOY - snap2(P.y)) /* v3.93 반 픽셀에 그려 도트가 뭉개지던 문제 */; ctx = HC.g; drawPlayer(); } catch (e) { console.error(e); } finally { ctx = main; WTEXT.length = Math.min(WTEXT.length, wt0); G.parts.length = Math.min(G.parts.length, np0); }
+    return HC.g.getImageData(0, 0, HW, HH).data; }
   // 소환 효과 (서재에서 사라질 때 · 대면에서 나타날 때 거꾸로): wk 흰색으로 물듦 · st 세로로 늘어남 · pt 입자가 되어 위로 흩어짐
-  function summonPx(hd, ox, oy, wk, st, pt, setPx) { const hw = 160, hh = 112, stg = Math.round(st * 9 + Math.min(1, pt) * 5) * 2, sy = 1 + st * st * 1.2, sx = 1 - st * 0.3, H2 = Math.round(hh * sy), W2 = Math.max(2, Math.round(hw * sx)), fy = oy + hh, cxh = ox + hw / 2;
+  function summonPx(hd, ox, oy, wk, st, pt, setPx) { const hw = HW, hh = HH, stg = Math.round(st * 9 + Math.min(1, pt) * 5) * 2, sy = 1 + st * st * 1.2, sx = 1 - st * 0.3, H2 = Math.round(hh * sy), W2 = Math.max(2, Math.round(hw * sx)), fy = oy + hh, cxh = ox + hw / 2;
     for (let Y = 0; Y < H2; Y += 2) for (let X = 0; X < W2; X += 2) { const sp = (Math.min(hh - 1, (Y / H2 * hh) | 0) * hw + Math.min(hw - 1, (X / W2 * hw) | 0)) * 4; if (hd[sp + 3] < 128) continue;
       let px = (cxh - W2 / 2 + X) & ~1, py = ((fy - H2 + Y) & ~1) + (((X >> 1) & 1) ? -stg : stg) - stg; const wh = dq(X >> 1, Y >> 1) < wk * 1.1; let r = wh ? 255 : hd[sp], g = wh ? 255 : hd[sp + 1], b = wh ? 255 : hd[sp + 2];
-      if (pt > 0) { const hv = ((X * 37 + Y * 91) % 97) / 97, q = (pt - (Y / H2) * 0.42 - hv * 0.22) / 0.42; if (q > 0) { if (q > 1 || dq((X >> 1) + 1, (Y >> 1) + 2) > 1.05 - q * 0.8) continue; py = (py - q * q * 190) & ~1; px = (px + Math.sin(hv * 40) * q * 16) & ~1; r = 255 - q * 70; g = 255 - q * 28; b = 255; } }
+      if (pt > 0) { const hv = ((X * 37 + Y * 91) % 97) / 97, q = (pt - Math.max(0, (Y - H2 + 112 * sy) / (112 * sy)) * 0.42 - hv * 0.22) / 0.42; if (q > 0) { if (q > 1 || dq((X >> 1) + 1, (Y >> 1) + 2) > 1.05 - q * 0.8) continue; py = (py - q * q * 190) & ~1; px = (px + Math.sin(hv * 40) * q * 16) & ~1; r = 255 - q * 70; g = 255 - q * 28; b = 255; } }
       setPx(px, py, r | 0, g | 0, b | 0); } }
   // 서재 그리기: 꺼진 · 켜진 마법진 (켜질 때 가운데부터 디더로 번짐) · 떠 있는 책 · 마나 줄 · 빛기둥 · 룬
   let BOOKFG = null;
@@ -321,8 +322,8 @@ function planet(t){ const rot=t*0.012, crot=t*0.02;
     if (lit > 0.6) for (const R of F.runes) { const Gl = F.glyphs[R.g], dy = Math.round(Math.sin(t * R.w + R.f) * 1.5) * 2, fl = Math.sin(t * 2.1 + R.f * 3); if (fl < -0.84) continue; const br = fl > 0.55; for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (Gl[j][i] === '#') sp(R.x + i * 2, R.y + j * 2 + dy, br ? 232 : 140, br ? 246 : 206, 255); }
     // 주인공: 긴 그림자 · 몸 (소환 중에는 흰색 · 늘어남 · 입자)
     const P = G.player, hsx = Math.round(S.x) - cx, hsy = Math.round(S.y) - cy;
-    if (hs < 3.0) { const hd = heroSnap(); const seen = new Set(); for (let y = 0; y < 90; y += 2) for (let x = 0; x < 160; x += 2) { if (hd[(y * 160 + x) * 4 + 3] < 128) continue; const h = 90 - y, X = (hsx - 64 + x + Math.round(h * 0.9)) & ~1, Y = (hsy + 4 + Math.round(h * 0.45)) & ~1, k = X * 1000 + Y; if (seen.has(k) || (((X >> 1) + (Y >> 1)) & 1) || X < 0 || Y < 0 || X >= VW || Y >= VH) continue; seen.add(k); const o = (Y * VW + X) * 4; ovPx(X, Y, D[o] * 0.45 + 11 | 0, D[o + 1] * 0.45 + 15 | 0, D[o + 2] * 0.45 + 12 | 0, 255); } }
-    if (hs >= 2.0 && hs < 5.0) { const hd = heroSnap(), wk = Math.min(1, (hs - 2.0) / 0.7), st = hs < 2.7 ? 0 : Math.min(1, (hs - 2.7) / 0.9), pt = hs < 3.6 ? 0 : (hs - 3.6) / 1.4; summonPx(hd, hsx - 64, hsy - 84, wk, st, pt, (x, y, r, g, b) => ovPx(x, y, r, g, b, 255)); }
+    if (hs < 3.0) { const hd = heroSnap(); const seen = new Set(); for (let y = 0; y < HOY + 6; y += 2) for (let x = 0; x < HW; x += 2) { if (hd[(y * HW + x) * 4 + 3] < 128) continue; const h = HOY + 6 - y, X = (hsx - HOX + x + Math.round(h * 0.9)) & ~1, Y = (hsy + 4 + Math.round(h * 0.45)) & ~1, k = X * 1000 + Y; if (seen.has(k) || (((X >> 1) + (Y >> 1)) & 1) || X < 0 || Y < 0 || X >= VW || Y >= VH) continue; seen.add(k); const o = (Y * VW + X) * 4; ovPx(X, Y, D[o] * 0.45 + 11 | 0, D[o + 1] * 0.45 + 15 | 0, D[o + 2] * 0.45 + 12 | 0, 255); } }
+    if (hs >= 2.0 && hs < 5.0) { const hd = heroSnap(), wk = Math.min(1, (hs - 2.0) / 0.7), st = hs < 2.7 ? 0 : Math.min(1, (hs - 2.7) / 0.9), pt = hs < 3.6 ? 0 : (hs - 3.6) / 1.4; summonPx(hd, hsx - HOX, hsy - HOY, wk, st, pt, (x, y, r, g, b) => ovPx(x, y, r, g, b, 255)); }
     ovEnd(); if (hs < 2.0) { heroDraw(cx, cy); crownAt(hsx, hsy, P.face, c && c.on >= 0 ? Math.min(1, hs / 0.9) : 0); }
     if (BOOKFG) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); BOOKFG((x, y, r, g, b) => { ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect((x - cx) & ~1, (y - cy) & ~1, 2, 2); }); ctx.restore(); BOOKFG = null; }
     // 말주머니 · 안내
@@ -376,5 +377,6 @@ function planet(t){ const rot=t*0.012, crot=t*0.02;
   // 테스트: 정화 연출 없이 바로 (n: 0 성문 앞 · 1 광장 · 2 탑 · 3 서재 · 4 대면)
   function debug(n) { preload(); gateImg(); const go = () => { if (!ready() || (n === 3 && !LIB) || ((n === 4 || n === 5) && !meetReady())) { setTimeout(go, 120); return; } start({ sc: n }); }; go(); } // n: 3 = 탑 내부 서재 · 4 = 애쉬른과의 대면 · 5 = 애쉬른 전투맵 (v3.92)
   const pending = () => loading && !failed && !ready(); // v3.88 그림을 받는 중 (받을 때까지 감상 대사 끝에서 기다림)
-  return { preload, ready, pending, start, end, on, cine, update, screen, debug, crownAt, state: () => S };
+  const drop = () => { S = null; }; // v4.04 걷는 중 ESC → 원정 포기: 낮의 도시 상태를 버림 (다음 원정이 낮의 도시에서 시작되지 않게)
+  return { preload, ready, pending, start, end, drop, on, cine, update, screen, debug, crownAt, state: () => S };
 })();

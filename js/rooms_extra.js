@@ -112,7 +112,7 @@ const MOONSKY = (() => {
 
 // ==================================================================== 50_swap.js
 'use strict';
-// 잿빛 왕관 토벌대 — 50_swap.js : v3.25 무기 바꾸기 모션 「뽑아 들기」 (숫자키 · 휠 · 터치 버튼)
+// 잿빛 왕관 원정대 — 50_swap.js : v3.25 무기 바꾸기 모션 「뽑아 들기」 (숫자키 · 휠 · 터치 버튼)
 // 든 무기를 아래로 내리며 몸을 낮춰 거두고(0.09초), 새 무기를 들어 올리며 몸을 펴 쥔다(0.17초). 쥐는 순간 작게 반짝임.
 // 판정 · 쿨타임은 그대로이고 그림만 바뀜. 공격 · 기술을 시작하면 모션은 바로 끝남.
   const SWAPFX = (() => {
@@ -150,7 +150,7 @@ const MOONSKY = (() => {
 
 // ==================================================================== 51_shrine.js
 'use strict';
-// 잿빛 왕관 토벌대 — 51_shrine.js : v3.25 빛의 샘 (1~4장 · 챕터마다 특수방 1개)
+// 잿빛 왕관 원정대 — 51_shrine.js : v3.25 빛의 샘 (1~4장 · 챕터마다 특수방 1개)
 // 바닥: 원형 돌바닥(외딴 관측탑과 같은 동심원 부채꼴 판석) 위에 빛의 3원색 마법진 셋이 삼각형으로 겹쳐 있고, 마법진마다 빛기둥이 솟는다.
 // 세 빛기둥이 겹친 가운데에 흰 구체가 떠 있고, 거기서 빛을 바쳐 각인 한 장을 얻는다 (모은 빛 = 재화).
 // 같은 색을 살수록 비싸짐 15 → 30 → 45. 그 색 세 번째부터는 가진 각인을 완성하거나 새 각인 (예전 3단계와 같은 규칙).
@@ -276,7 +276,7 @@ const MOONSKY = (() => {
     function interact(R) {
       if (!R || R.type !== 'shrine' || R.shrineUsed) return null; const P = G.player, F = fc(), O = orbAt();
       if (Math.hypot(P.x - F.x, (P.y - F.y) * 1.4) > 66) return null;
-      return { k: 'shrine', o: O, x: O.x, y: O.y - 22, t: 'F 건드리기' };
+      return { k: 'shrine', o: O, x: O.x, y: O.y - 22, t: 'F 빛 바치기' };
     }
     function open() {
       const R = G.dun && G.dun.cur; if (!R || R.type !== 'shrine' || R.shrineUsed) return;
@@ -284,7 +284,7 @@ const MOONSKY = (() => {
       $('engTitle').innerHTML = '빛의 샘';
       $('engSub').textContent = '빛을 바쳐 각인 하나를 얻습니다. 흰 빛은 한 번만 응답합니다.';
       $('engChoices').innerHTML = CS.map((c, i) => { const o = O[c], H = HUES[c], p = price(c), have = G.pal[c] || 0;
-        if (!o) return `<button class="choice engC none" data-c="${c}" style="--ec:${H.c}"><span class="engHue">${H.n}</span><b>받을 수 있는 각인이 없습니다</b><span class="engD">이 빛의 각인을 모두 얻었습니다.</span><span class="key">${i + 1}</span></button>`;
+        if (!o) return `<button class="choice engC none" data-c="${c}" style="--ec:${H.c}"><span class="engHue">${H.n}</span><b>받을 수 있는 각인이 없습니다.</b><span class="engD">이 빛의 각인을 모두 얻었습니다.</span><span class="key">${i + 1}</span></button>`;
         const E = ENG[o.k], poor = have < p;
         return `<button class="choice engC${o.done ? ' done' : ''}${poor ? ' poor' : ''}" data-c="${c}" style="--ec:${H.c};--ecd:${ENG_ICOL[c].M[2]}"><span class="engHue">${H.n}</span><span class="engSeal"><img src="${engSeal(o.k, o.done)}" data-seal="${o.k}${o.done ? '+' : ''}" alt=""></span>${o.done ? '<span class="engDone">완성</span>' : ''}<b>${E.n}</b><span class="engD">${o.done ? E.x : E.d}</span><span class="engCost"><img src="${hueURL(c)}" alt="">${p} <span style="color:#8a8494">(보유 ${have})</span></span><span class="key">${i + 1}</span></button>`; }).join('');
       $('engChoices').querySelectorAll('[data-c]').forEach(bt => bt.addEventListener('click', () => buy(bt.dataset.c)));
@@ -294,7 +294,7 @@ const MOONSKY = (() => {
     function close() { $('ovEng').classList.remove('on'); { const lv = $('shrineLeave'); if (lv) lv.style.display = 'none'; } if (mode === 'shrine') mode = 'play'; for (const k in pressed) pressed[k] = false; }
     function buy(c) {
       const R = G.dun && G.dun.cur, Op = R && R.shrineOpts, o = Op && Op[c]; if (!o) { sfx('block'); return; }
-      const p = price(c); if ((G.pal[c] || 0) < p) { sfx('block'); lootFeed(`${HUES[c].n}이 ${p - (G.pal[c] || 0)}개 모자랍니다`, '#ff9a8a', 2000); return; }
+      const p = price(c); if ((G.pal[c] || 0) < p) { sfx('block'); lootFeed(`${HUES[c].n}이 ${p - (G.pal[c] || 0)}개 부족합니다.`, '#ff9a8a', 2000); return; }
       G.pal[c] -= p; G.engBuy[c] = (G.engBuy[c] || 0) + 1; R.shrineUsed = true; R.shrineT = time;
       close(); chooseEng(o.k, o.done); // 각인 얻기 · 알림 · 고리 · 팔레트 갱신 (09_skills.js)
       const O = orbAt(); for (let i = 0; i < 28; i++) { const t = rand(0, TAU), sp = rand(40, 120); G.parts.push({ x: O.x, y: O.y, vx: Math.cos(t) * sp, vy: Math.sin(t) * sp * 0.6 - 20, t: rand(0.4, 0.9), c: pick([HUES[c].c, '#ffffff', '#ffffff']), g: 60 }); }
@@ -315,7 +315,7 @@ const MOONSKY = (() => {
 // 다른 파일은 고치지 않고 함수를 감싸서 끼워 넣음 (테스트 단축키 한 줄만 13에)
 const BLOODALT = (() => {
   const NAME = { gear: '생명의 제단', heart: '피의 제단' };
-  const josa = (s, a, b) => { const c = String(s).charCodeAt(String(s).length - 1); return s + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
+  const josa = (s, a, b) => { const t = String(s).replace(/[」』"')\]\s]+$/, ''), c = t.charCodeAt(t.length - 1); return s + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }; // v4.15 「이름」처럼 끝이 괄호면 괄호 앞 글자로 판단
   const surf = a => ({ x: a.x, y: a.y - 30 }); // 핏물 그릇 수면 (제단 그림 4번째 줄)
   const room = () => { const R = G && G.dun && G.dun.cur; return R && R.type === 'secret' && R.altars ? R : null; };
   let S = null, lastT = 0; const DR = [], BUB = [];
@@ -323,10 +323,10 @@ const BLOODALT = (() => {
   // ================================================================ 문구 (게임 텍스트 규칙: 「~합니다」 체)
   altarText = function (a) {
     if (a.k === 'gear') { const f = altarFodder();
-      if (G.stats.hp >= HEART_CAP) return { t: `F ${NAME.gear} — 생명력이 이미 가득 찼습니다`, ok: false };
-      if (!f) return { t: `F ${NAME.gear} — 바칠 무기가 없습니다`, ok: false };
-      return { t: `F ${NAME.gear} — 무기를 바쳐 생명력(♥)을 얻습니다 · 바칠 무기 「${f.name}」`, ok: true }; }
-    return G.stats.hp > 4 ? { t: `F ${NAME.heart} — 생명력(♥♥)을 바쳐 무기를 얻습니다`, ok: true } : { t: `F ${NAME.heart} — 생명력이 부족합니다 (♥♥♥ 이상 필요)`, ok: false };
+      if (G.stats.hp >= HEART_CAP) return { t: `F ${NAME.gear} — 생명력이 이미 최대치입니다.`, ok: false };
+      if (!f) return { t: `F ${NAME.gear} — 바칠 무기가 없습니다.`, ok: false };
+      return { t: `F ${NAME.gear} — 무기를 바쳐 생명력(♥)을 얻습니다. 바칠 무기는 「${f.name}」입니다.`, ok: true }; }
+    return G.stats.hp > 4 ? { t: `F ${NAME.heart} — 생명력(♥♥)을 바쳐 무기를 얻습니다.`, ok: true } : { t: `F ${NAME.heart} — 생명력이 부족합니다 (♥♥♥ 이상 필요)`, ok: false };
   };
 
   // ================================================================ 바치기 (연출이 끝날 때 결과가 들어옴)
@@ -343,15 +343,15 @@ const BLOODALT = (() => {
     G.heartBonus = (G.heartBonus || 0) + Math.max(0, Math.min(2, HEART_CAP - before)); G.stats = calcStats(G.buffs);
     const d = G.stats.hp - before; P.hp = clamp(P.hp + Math.max(0, d), 1, G.stats.hp); hudPrev.heart = null;
     sfx('legend'); G.fx.push({ kind: 'ring', x: P.x, y: P.y - 10, r: 8, grow: 200, t: 0.6, max: 0.6, c: '#ff5a64' });
-    lootFeed(d > 0 ? `${josa(`「${name}」`, '을', '를')} 바쳐 최대 생명력이 ♥ 1칸 늘었습니다` : `${josa(`「${name}」`, '을', '를')} 바쳤습니다 — 생명력이 이미 가득 찼습니다`, '#ff5a64', 3000);
+    lootFeed(d > 0 ? `${josa(`「${name}」`, '을', '를')} 바쳐 최대 생명력이 ♥ 1칸 증가했습니다.` : `${josa(`「${name}」`, '을', '를')} 바쳤습니다. 생명력이 이미 최대치입니다.`, '#ff5a64', 3000);
   }
   function weaponGain(a, here) {
     const x = here ? a.x : G.player.x, y = here ? a.y - 4 : G.player.y + 6, r = Math.random() * 100;
-    if (r >= 99.5) { const it = makeRBY(G.cls); spawnLoot('gear', x, y, it); lootFeed('생명력(♥♥)을 바쳤습니다 — <b style="color:#ff2a2a">RGB?</b>', '#ff2a2a', 4000); return; } // v2.40 RGB? 0.5%
+    if (r >= 99.5) { const it = makeRBY(G.cls); spawnLoot('gear', x, y, it); lootFeed('생명력(♥♥)을 바쳤습니다. <b style="color:#ff2a2a">RGB?</b>', '#ff2a2a', 4000); return; } // v2.40 RGB? 0.5%
     const gk = r < 20 ? 'rare' : r < 96.5 ? 'unique' : 'legend', owned = new Set(SAVE.inv.filter(i => i.cls === G.cls && i.wk != null).map(i => i.wk)),
       cands = wcat(G.cls).filter(o => o.grade === gk && !(o.i === 10 && !leg2Open(G.cls)) && !weaponLocked(G.cls, o.i)), fresh = cands.filter(o => !owned.has(o.i)), pickW = pick(fresh.length ? fresh : cands),
       it = makeItem(G.cls, pickW ? { grade: gk, wk: pickW.i } : { grade: gk });
-    spawnLoot('gear', x, y, it); lootFeed(`생명력(♥♥)을 바쳤습니다 — ${gradeOf(it).n} 무기`, gradeOf(it).c, 3000);
+    spawnLoot('gear', x, y, it); lootFeed(`생명력(♥♥)을 바쳤습니다. ${gradeOf(it).n} 무기`, gradeOf(it).c, 3000);
   }
   function climax(a) { // 그릇의 핏물이 다 쓰임 (제단이 꺼진 그림으로)
     a.used = true; flashT = Math.max(flashT, 0.15); flashColor = '#a01218'; sfx('boss'); addShake(5);
@@ -464,10 +464,10 @@ const BLOODALT = (() => {
   // 테스트: 잊힌 틈새로 (두 제단을 다시 쓸 수 있게)
   function debugTo() {
     const D = G.dun, R = D.rooms && D.rooms.find(r => r.type === 'secret');
-    if (!R) { lootFeed('테스트 — 이 층에는 잊힌 틈새가 없습니다', '#9a8f8a', 2500); return; }
+    if (!R) { lootFeed('테스트 — 이 층에는 잊힌 틈새가 없습니다.', '#9a8f8a', 2500); return; }
     for (const a of R.altars || []) a.used = false; S = null; R.visited = R.seen = true;
     for (const q of D.rooms) if (q.crack && (D.rooms[q.doors[q.crack.dir]] === R || q.doors[q.crack.dir] === R.id) &&!q.crack.broken) { q.crack.broken = true; const i = FL_CACHE.findIndex(c => c.key === G.stage + ':' + q.id); if (i >= 0) FL_CACHE.splice(i, 1); }
-    if (D.cur === R) { lootFeed('테스트 — 제단을 다시 쓸 수 있습니다', '#9fd2ff', 2000); return; }
+    if (D.cur === R) { lootFeed('테스트 — 제단을 다시 사용할 수 있습니다.', '#9fd2ff', 2000); return; }
     goRoom(R, Object.keys(R.doors).find(d => R.doors[d] != null));
   }
   return { NAME, debugTo, busy: () => !!S };
@@ -551,10 +551,11 @@ const OUT2 = (() => {
   const MIST = '#2e3040', MIST2 = '#1f202b'; // 찬 안개
   const RW = 28, FC = 18, BR = 22; // 판석 턱 두께 · 아래 턱 앞면 · 다리 반폭
   let ON = true;
-  const on2 = R => ON && G && G.stage === 2 && R && !['forge', 'home', 'archive', 'lab', 'den', 'ruin', 'boss', 'altar'].includes(R.type) && !(G.dun && G.dun.forge);
+  const on2 = R => ON && G && G.stage === 2 && R && !['forge', 'home', 'archive', 'lab', 'den', 'ruin', 'altar'].includes(R.type) /* v4.15 보스 방도 벽 바깥 개편 적용 */ && !(G.dun && G.dun.forge);
   const geo = () => ({ L: A.x0, RR: A.x1, T: A.y0, B: A.y1, BY: CY + 2, SX: DOOR.s.x, top0: A.y0 - 100 });
 
-  function paint(g, R) {
+  function paint(g, R) { const P = pxBatch(g); try { return paint0(P, R); } finally { if (P.__flush) P.__flush(); } } // v4.11 칸 찍기 묶어 그리기
+  function paint0(g, R) {
     const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x & ~1, y & ~1, 2, 2); };
     const sd = ((R.seed || 1) * 13 + 7) | 0, { L, RR, T, B, BY, SX, top0 } = geo();
     const D = R.doors || {}, dW = D.w != null && !hiddenDoor(R, 'w'), dE = D.e != null && !hiddenDoor(R, 'e'), dS = D.s != null && !hiddenDoor(R, 's');
@@ -778,7 +779,8 @@ const OUT3 = (() => {
         for (const sg of [-1, 1]) { const mx = ax + sg * off, x0 = (mx - c.width / 2) & ~1; if (sg < 0) g.drawImage(c, x0, yy & ~1); else { g.save(); g.translate(x0 + c.width, yy & ~1); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); } } }
     }; }
 
-  function paint(g, R) {
+  function paint(g, R) { const P = pxBatch(g); try { return paint0(P, R); } finally { if (P.__flush) P.__flush(); } } // v4.11 칸 찍기 묶어 그리기
+  function paint0(g, R) {
     const LY = cellLayer(0, 0, W, H), px = (x, y, c) => LY.set(x & ~1, y & ~1, c);
     const sd = ((R.seed || 1) * 17 + 3) | 0, { L, RR, T, B, PY, SX } = geo();
     const D = R.doors || {}, dW = D.w != null && !hiddenDoor(R, 'w'), dE = D.e != null && !hiddenDoor(R, 'e'), dS = D.s != null && !hiddenDoor(R, 's');
@@ -1185,10 +1187,11 @@ const OUT4 = (() => {
   const WALLC = ['#3a3530', '#2c2824', '#1f1c19'];
   const PT = 20, LG = 10, CF = 48, CS = 14, PW = 20, BH = 66; // 난간 굵기 · 턱 · 남쪽 옹벽 · 좌우 옹벽 · 길 반폭 · 아래 난간 높이
   let ON = true;
-  const on4 = R => ON && G && G.stage === 4 && R && !['forge', 'home', 'archive', 'lab', 'den', 'ruin', 'boss', 'altar'].includes(R.type) && !(G.dun && G.dun.forge);
+  const on4 = R => ON && G && G.stage === 4 && R && !['forge', 'home', 'archive', 'lab', 'den', 'ruin', 'altar'].includes(R.type) /* v4.15 보스 방도 벽 바깥 개편 적용 */ && !(G.dun && G.dun.forge);
   const geo = () => ({ L: A.x0, RR: A.x1, T: A.y0, B: A.y1, PY: CY + 2, SX: DOOR.s.x });
 
-  function paint(g, R) {
+  function paint(g, R) { const P = pxBatch(g); try { return paint0(P, R); } finally { if (P.__flush) P.__flush(); } } // v4.11 칸 찍기 묶어 그리기
+  function paint0(g, R) {
     const LY = cellLayer(0, 0, W, H), px = (x, y, c) => LY.set(x & ~1, y & ~1, c);
     const sd = ((R.seed || 1) * 23 + 5) | 0, { L, RR, T, B, PY, SX } = geo();
     const D = R.doors || {}, dW = D.w != null && !hiddenDoor(R, 'w'), dE = D.e != null && !hiddenDoor(R, 'e'), dS = D.s != null && !hiddenDoor(R, 's');

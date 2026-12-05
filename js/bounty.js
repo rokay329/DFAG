@@ -208,7 +208,7 @@ const BOUNTY = (() => {
   }
   function render() {
     const T = textures(), tabs = el.querySelector('.bntTabs'), stg = el.querySelector('.bntStage');
-    tabs.innerHTML = LIST.map((it, i) => `<div class="bntTab${i === cur ? ' on' : ''}${open1(it) ? '' : ' lock'}" data-i="${i}">${it.st}장 · ${open1(it) ? it.n : '???'}</div>`).join('');
+    tabs.innerHTML = LIST.map((it, i) => `<div class="bntTab${i === cur ? ' on' : ''}${open1(it) ? '' : ' lock'}" data-i="${i}">${open1(it) ? it.n : '???'}</div>`).join('');
     const it = LIST[cur];
     if (!open1(it)) {
       stg.innerHTML = `<div class="bntSheet lock" style="background-image:url(${T.sealedS[cur][0]})"><img class="bntFx" src="${T.sealedS[cur][1]}"><img class="nail" src="${T.nail}"><div class="ttl">의뢰서</div><img class="rule" src="${T.rule}">
@@ -258,7 +258,7 @@ const BDC = (() => {
   const DIE_P = { k: '#0b0a0e', H: '#fbf4e0', W: '#efe2c0', w: '#dccaa0', v: '#cdb98e', s: '#b39c70', S: '#8e7852', p: '#24180e', q: '#7a6040', c: '#a68e66', R: '#b0302a', r: '#5e140e' };
   RELIC_ART.bonedice = { rows: DIE9, pal: DIE_P };
   MAPS.relic_bonedice = RELIC_ART.bonedice.rows; PAL.relic_bonedice = RELIC_ART.bonedice.pal;
-  const CARD_D = '장착할 수 없는 무기입니다. 가지고 있는 동안 공격하면 5% 확률로 칼날카드를 발사합니다. 칼날카드는 경로에 있는 모든 적을 관통하여 공격력의 200% 피해를 주고, 장애물이나 벽에 박힙니다.';
+  const CARD_D = '장착할 수 없는 무기입니다. 보유한 동안 공격하면 5% 확률로 칼날카드를 발사합니다. 칼날카드는 경로에 있는 모든 적을 관통하여 공격력의 200% 피해를 주고, 장애물이나 벽에 박힙니다.';
   const DICE_P = 0.03, DICE_T = 8, CARD_P = 0.05, CARD_CD = 1.5, CARD_COEF = 2.0, CARD_SPD = 900, STUCK_T = 5;
 
   // ---------------------------------------------------------------- 칼날카드 도트 (작게, 무늬 없이 은빛 날 테두리 + 붉은 모서리 표시)

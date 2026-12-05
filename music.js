@@ -11,9 +11,9 @@
 window.AudioSys = (() => {
   let ctx = null, comp, master, bgmGain, sfxBus, musicBus, sfcLP, gbaIn, gbaQ, gbaOut, gbaLP, echoIn, echoDelay, echoFb, echoOut, timer = null;
   let SMP = null;
-  const st = { bgm: 0.45, sfx: 1.0, muted: false };
-  const VER = 2; // 저장된 옛 음량 설정은 한 번 새 기본값으로
-  try { const sv = JSON.parse(localStorage.getItem('acr_audio') || '{}'); if (sv.v === VER) Object.assign(st, sv); } catch (e) { /* 무시 */ }
+  const st = { bgm: 0.3, sfx: 1.0, muted: false }; // v4.22 배경음 기본 0.45 → 0.3 (효과음이 묻힌다는 피드백)
+  const VER = 3; // 저장된 옛 음량 설정은 한 번 새 기본값으로 · v4.22 VER 2 설정은 배경음만 2/3로 줄여 이어 씀
+  try { const sv = JSON.parse(localStorage.getItem('acr_audio') || '{}'); if (sv.v === VER) Object.assign(st, sv); else if (sv.v === 2) { Object.assign(st, sv); delete st.v; st.bgm = Math.round(st.bgm * 2 / 3 * 100) / 100; localStorage.setItem('acr_audio', JSON.stringify(Object.assign({ v: VER }, st))); } } catch (e) { /* 무시 */ }
   const save = () => { try { localStorage.setItem('acr_audio', JSON.stringify(Object.assign({ v: VER }, st))); } catch (e) { /* 무시 */ } };
 
   // ------------------------------------------------------------ 악보
@@ -47,15 +47,7 @@ window.AudioSys = (() => {
     return def;
   }
 
-  // 테마 「잿빛 왕관」 (타이틀) — 8분음표 단위
-  const THEME = [
-    ['Dm', 'D5:2 A4:2 D5 E5 F5:2'], ['Dm', 'E5 D5 C#5:2 D5:4'], ['Bb', 'F5:2 D5:2 F5 G5 A5:2'], ['C', 'G5 F5 E5:2 C5:4'],
-    ['Gm', 'G5:2 F5 E5 D5:2 Bb4:2'], ['A', 'C#5:2 E5:2 A5:3 G5'], ['Dm', 'F5 E5 D5:2 A4:2 F4:2'], ['A', 'E4:2 G4 A4 C#5:4'],
-    ['Bb', 'Bb5:4 A5:2 G5:2'], ['C', 'A5:3 G5 E5:4'], ['Am', 'E5:2 A5:2 C6:2 B5 A5'], ['Dm', 'A5:4 F5:4'],
-    ['Gm', 'G5:2 Bb5:2 A5 G5 F5:2'], ['Bb', 'F5:2 D5:2 E5:2 F5:2'], ['A', 'E5:2 C#5:2 E5 G5 A5:2'], ['A', 'A5:4 -:4'],
-  ];
   const DR = { // 드럼 패턴 (k 킥 · s 스네어 · h 닫힌 하이햇 · o 열린 하이햇 · t/T 낮은/높은 탐 · c 크래시 · m 쇳소리)
-    title:  ['k.......s.......', 'k.......s...k...'],
     field:  ['k.h.s.h.k.hks.h.'],
     fieldF: 'k.h.s.h.k.s.sTtt',
     drive:  ['k.h.s.hkk.h.s.hh'],
@@ -67,6 +59,16 @@ window.AudioSys = (() => {
     surv2F: 'k.hhs.hhs.s.sstt',
     boss2:  ['k.s.k.s.kks.k.ss'],
     boss2F: 'kksskksskkssTTtt',
+    bossG:  ['k...t.k.s...t.k.', 'k...t.k.s..kT.t.'], // v4.22 구루그 새 보스곡: 질척하게 끌리는 박
+    bossGF: 'k.k.s.s.TTttTTtt',
+    bossB:  ['m...s.s.k...s...', 'k...s.s.k.k.s.ss'], // 발도르: 장례 행진 · 두 마디마다 종(모루)
+    bossBF: 'k...s.s.s.s.ssss',
+    war6B:  ['k..t.Tk.tTt.', 'k..t.Tk.k.TT'], // 크루가쉬: 12/8 부족 북
+    war6BF: 'kTtkTtkTtTTT',
+    bossK:  ['k.t.s.t.k.kts.t.', 'k.t.s.t.kk.Ts.TT'], // 잿빛 왕
+    bossKF: 'k.k.s.s.ssTTttTT',
+    fieldS2: ['m...............', 'k.......s.......'], // 무너진 성채 필드: 마디 첫 박 종 · 느린 장송 북
+    fieldS2F: 'k.......s...s.s.',
     war6:   ['k..t.tk..t.t'],
     war6F:  'k.tk.tTTTttt',
     gallop: ['k.tkk.tks.tkk.tk'],
@@ -83,97 +85,109 @@ window.AudioSys = (() => {
     forge:  ['k.m.s.m.k.mms.m.'],
     forgeF: 'k.m.s.m.k.mmsTtt',
     vict:   ['k.h.s.h.k.h.s.h.'],
-    den:    ['t.......t..t....', 't.......t.....t.'], // v3.18 안전 놀이터: 손북만 낮게
+    victD:  ['t...............', 't.......t.......'], // v4.22 승리: 팀파니만 낮게
+    den:    ['t.......t..t....', 't.......t.....t.'],
+    waltzT: ['t.....t.....', 't...........'], // v4.23 타이틀 애가: 6/8 낮은 팀파니만 // v3.18 안전 놀이터: 손북만 낮게
   };
   const SONGS = {
-    title: mk({ bpm: 92, rows: THEME,
-      lead: { i: 'brass', vol: 0.11 }, p2: { style: 'arp16', i: 'harp', vol: 0.09 }, pad: { i: 'strpad', vol: 0.05 }, bass: { style: 'walk', i: 'contra' }, drum: { pat: DR.title, kit: 'orch', vol: 0.8 }, echo: { t: 0.2, fb: 0.45, mix: 0.4 } }),
-    victory: mk({ bpm: 116, rows: [
-      ['D', 'D5 F#5 A5 D6:2 A5 F#5 A5'], ['G', 'B5:2 A5 G5 F#5:2 E5:2'], ['A', 'E5 F#5 G5 A5:2 G5 F#5 E5'], ['D', 'F#5:3 E5 D5:4'],
-      ['Bm', 'D5 F#5 B5:2 A5 G5 F#5:2'], ['G', 'G5:2 B5:2 D6:2 B5:2'], ['Em', 'E5:2 G5 A5 B5:2 G5:2'], ['A7', 'A5:2 G5 F#5 E5:2 C#5:2'],
-    ], lead: { i: 'brass', vol: 0.11 }, p2: { style: 'harm', iv: -12, i: 'horn', vol: 0.6 }, pad: { i: 'strpad', vol: 0.045 }, bass: { style: 'oct8', i: 'bassP' }, drum: { pat: DR.vict, kit: 'orch', vol: 0.8 }, echo: { t: 0.16, fb: 0.4, mix: 0.35 } }),
+    title: mk({ bpm: 60, M: 12, rows: [ // v4.23 타이틀 「타다 남은 깃발」 — 6/8 애가 · 바이올린 독주 + 하프 · 나폴리 화음(Eb)으로 무너지는 느낌 · 다른 곡보다 작게
+      ['Dm', 'A4:3 D5:2 E5'], ['Dm', 'F5:4 E5:2'], ['Bb', 'D5:2 C5 Bb4:3'], ['A', 'A4:6'],
+      ['Gm', 'G4:2 A4 Bb4:2 D5'], ['Dm', 'F5:3 E5:2 D5'], ['Eb', 'G5:2 F5 Eb5:2 D5'], ['A7', 'C#5:6'],
+      ['Dm', 'D5:3 F5:2 A5'], ['Bb', 'Bb5:4 A5:2'], ['Gm', 'G5:2 F5 E5:2 D5'], ['A7', 'E5:6'],
+      ['Bb', 'F5:2 E5 D5:2 Bb4'], ['Gm', 'G4:3 A4:2 Bb4'], ['A7', 'C#5:2 E5 G5:2 E5'], ['Dm', 'D5:6'],
+    ], lead: { i: 'violin', vol: 0.07, gate: 0.95 }, p2: { style: 'pluck8', i: 'harp', vol: 0.045 }, pad: { i: 'organ', vol: 0.013 }, bass: { style: 'long', i: 'contra', vol: 0.65 }, drum: { pat: DR.waltzT, kit: 'orch', vol: 0.32 }, echo: { t: 0.24, fb: 0.55, mix: 0.55 } }),
+    victory: mk({ bpm: 84, rows: [ // v4.22 전투 승리: 환호 대신 「살아남았다」는 조용한 안도 · D 단조 · 보스 동기를 뒤집어(D-C-D-A, 반음 위 대신 아래로) 긴장이 풀리는 모양 · 호른 + 하프
+      ['Dm', 'A4:2 D5:2 C5 D5 A4:2'], ['Gm', 'Bb4:3 A4 G4:4'], ['Dm', 'A4:2 D5:2 C5 D5 F5:2'], ['A7', 'E5:3 D5 C#5:4'],
+      ['Gm', 'D5:2 G5:2 F5 E5 D5:2'], ['Dm', 'F5:2 A5:2 G5 F5 E5:2'], ['A7', 'E5:2 C#5:2 A4:2 E5:2'], ['Dm', 'D5:6 -:2'],
+    ], lead: { i: 'horn', vol: 0.15, oct: -12, gate: 0.9 }, p2: { style: 'pluck8', i: 'harp', vol: 0.08 }, pad: { i: 'strpad', vol: 0.045 }, bass: { style: 'long', i: 'contra' }, drum: { pat: DR.victD, kit: 'orch', vol: 0.6 }, echo: { t: 0.2, fb: 0.45, mix: 0.4 } }),
     forge: mk({ bpm: 132, rows: [
       ['C', 'E5 G5 C6 G5 E5:2 G5:2'], ['F', 'F5 A5 C6 A5 F5:2 A5:2'], ['G', 'G5 B5 D6 B5 G5 F5 E5 D5'], ['C', 'C5:2 E5:2 G5:2 -:2'],
       ['Am', 'A5:2 G5 E5 C5:2 E5:2'], ['F', 'F5:2 E5 D5 C5:2 A4:2'], ['G', 'B4 C5 D5 E5 F5 E5 D5 B4'], ['C', 'C5:4 G4:4'],
     ], lead: { i: 'clar', vol: 0.1, gate: 0.7 }, p2: { style: 'pluck8', i: 'pizz', vol: 0.1 }, bass: { style: 'oct8', i: 'bassP' }, drum: { pat: DR.forge, fill: DR.forgeF, kit: 'light', vol: 0.9 }, echo: { t: 0.14, fb: 0.35, mix: 0.3 } }),
 
     // ---------------- 1장 잿빛 초원 — G장조, 메아리 펄스
-    s1: mk({ bpm: 124, rows: [
-      ['G', 'D5 G5 A5 B5:2 A5 G5 A5'], ['C', 'C6:2 B5 A5 G5:2 E5:2'], ['Em', 'B4 E5 F#5 G5:2 F#5 E5 D5'], ['D', 'F#5:3 E5 D5:4'],
-      ['G', 'D5 G5 A5 B5:2 D6 C6 B5'], ['C', 'E6:2 D6 C6 B5:2 A5:2'], ['Am', 'C6 B5 A5 G5 E5:2 F#5:2'], ['D', 'A5:4 -:2 D5 F#5'],
-      ['Em', 'G5:3 F#5 E5:2 B4:2'], ['C', 'C5:2 E5:2 G5:3 F#5'], ['D', 'F#5:2 A5:2 D6:3 C6'], ['Bm', 'B5:4 F#5:4'],
-      ['C', 'E5 G5 C6:2 B5 A5 G5:2'], ['G', 'D5 G5 B5:2 A5 G5 F#5:2'], ['Am', 'E5 A5 C6:2 B5 A5 F#5:2'], ['D7', 'A5:3 G5 F#5:2 E5:2'],
-    ], lead: { i: 'flute', vol: 0.11, gate: 0.85 }, p2: { style: 'pluck8', i: 'harp', vol: 0.085 }, pad: { i: 'strpad', vol: 0.035 }, bass: { style: 'oct8', i: 'bassP' }, drum: { pat: DR.field, fill: DR.fieldF, kit: 'light', vol: 0.85 }, echo: { t: 0.18, fb: 0.45, mix: 0.45 } }),
+    s1Boss: mk({ bpm: 132, sc: 1, rows: [ // v4.22 점액왕 구루그 — 낮은 금관이 엇박으로 툭툭 튀는 리프 · 동기 E-F-E-B는 리프 머리
+      ['Em', 'E5:3 E5:1 -:2 F5:2 E5:3 -:1 B4:4'], ['Em', 'G5:2 -:1 G5:1 F5:2 E5:2 -:2 D5:2 E5:4'], ['F', 'F5:3 F5:1 -:2 G5:2 F5:3 -:1 C5:4'], ['B7', 'D#5:2 -:1 E5:1 F5:2 D#5:2 -:2 B4:6'],
+      ['Em', 'E5:3 E5:1 -:2 F5:2 E5:3 -:1 B4:4'], ['Am', 'C5:2 -:1 C5:1 B4:2 A4:2 -:2 G4:2 A4:4'], ['F', 'A4:2 B4:2 C5:2 B4:2 A4:4 F4:4'], ['B7', 'B4:8 -:8'],
+      ['Em', 'B5:1 -:3 G5:1 -:3 E5:1 -:3 B4:4'], ['F', 'C6:1 -:3 A5:1 -:3 F5:1 -:3 C5:4'], ['Em', 'B5:1 -:3 G5:1 -:3 E5:2 F5:2 G5:4'], ['B7', 'F#5:4 F5:4 E5:4 D#5:4'],
+      ['Am', 'E5:2 E5:2 F5:4 E5:2 C5:2 A4:4'], ['Em', 'B4:2 B4:2 C5:4 B4:2 G4:2 E4:4'], ['F', 'F4:2 G4:2 A4:2 B4:2 C5:4 B4:4'], ['B7', 'D#5:4 -:4 B4:4 -:4'],
+    ], lead: { i: 'brass', vol: 0.12, oct: -12, gate: 0.7 }, p2: { style: 'trem', i: 'strings', vol: 0.05 }, pad: { i: 'choir', vol: 0.04 }, bass: { style: 'gallop', i: 'bassP' }, drum: { pat: DR.bossG, fill: DR.bossGF, kit: 'orch', vol: 1 }, echo: { t: 0.18, fb: 0.4, mix: 0.33 } }),
+    s2Boss: mk({ bpm: 92, rows: [ // v4.22 발도르 — 길게 끄는 찬송가풍 장송곡 · 동기 D-Eb-D-A를 두 마디에 걸쳐 느리게
+      ['Dm', 'D5:6 Eb5:2'], ['Dm', 'D5:4 A4:4'], ['Gm', 'Bb4:4 A4:2 G4:2'], ['A7', 'A4:8'],
+      ['Eb', 'G4:4 Bb4:2 Eb5:2'], ['Dm', 'D5:6 C5:2'], ['Gm', 'Bb4:3 A4 G4:2 F4:2'], ['A7', 'E4:4 C#4:4'],
+      ['Dm', 'F5:6 E5:2'], ['Eb', 'Eb5:6 D5:2'], ['C#dim', 'C#5:4 E5:2 G5:2'], ['Dm', 'F5:4 D5:4'],
+      ['Gm', 'G5:6 F5:2'], ['Eb', 'Eb5:4 D5:2 C5:2'], ['A7', 'C#5:4 E5:2 A4:2'], ['Dm', 'D5:8'],
+    ], lead: { i: 'organ', vol: 0.08, gate: 0.95 }, p2: { style: 'harm', iv: -12, i: 'horn', vol: 0.5 }, pad: { i: 'choir', vol: 0.07 }, bass: { style: 'march', i: 'bassP' }, drum: { pat: DR.bossB, fill: DR.bossBF, kit: 'orch', vol: 0.95 }, echo: { t: 0.22, fb: 0.5, mix: 0.4 } }),
+    s3Boss: mk({ bpm: 126, M: 12, rows: [ // v4.22 크루가쉬 — 외치고 받아치는 부족 구호 · 동기 A-Bb-A-E는 외침 머리
+      ['Am', 'A4:1 A4:1 Bb4:1 A4:1 E4:2'], ['Am', 'E4:1 -:1 E4:1 G4:1 A4:2'], ['Am', 'A4:1 A4:1 Bb4:1 A4:1 E4:2'], ['E7', 'G#4:1 -:1 G#4:1 B4:1 A4:2'],
+      ['Dm', 'D5:1 D5:1 E5:1 D5:1 A4:2'], ['Dm', 'A4:1 -:1 C5:1 Bb4:1 A4:2'], ['Bb', 'Bb4:1 Bb4:1 C5:1 Bb4:1 F4:2'], ['E7', 'E4:3 -:3'],
+      ['Am', 'C5:2 C5:1 B4:1 C5:2'], ['Bb', 'D5:2 D5:1 C5:1 Bb4:2'], ['Am', 'E5:2 E5:1 D5:1 C5:2'], ['E7', 'B4:2 G#4:2 E4:2'],
+      ['Am', 'A5:1 -:1 A5:1 -:1 Bb5:1 A5:1'], ['Dm', 'F5:1 -:1 F5:1 -:1 E5:1 D5:1'], ['Bb', 'D5:1 C5:1 Bb4:1 A4:1 Bb4:1 C5:1'], ['E7', 'B4:3 G#4:3'],
+    ], lead: { i: 'brass', vol: 0.11 }, p2: { style: 'harm', iv: -5, i: 'reed', vol: 0.5 }, pad: { i: 'choir', vol: 0.05 }, bass: { style: 'drone6', i: 'bassP' }, drum: { pat: DR.war6B, fill: DR.war6BF, kit: 'tribal', vol: 1 }, stab: true, echo: { t: 0.16, fb: 0.35, mix: 0.3 } }),
+    s4Boss: mk({ bpm: 132, rows: [ // v4.22 잿빛 왕 — 타이틀 「잿빛 왕관」 선율을 F 단조로 펼치고 G 대신 Gb으로 비틂 · 후반에 동기 F-Gb-F-C가 낮게 → 높게
+      ['Fm', 'F5:2 C5:2 F5 G5 Ab5:2'], ['Gb', 'Gb5 F5 E5:2 F5:4'], ['Fm', 'Ab5:2 F5:2 Ab5 Bb5 C6:2'], ['C7', 'Bb5 Ab5 G5:2 E5:4'],
+      ['Bbm', 'Bb5:2 Ab5 G5 F5:2 Db5:2'], ['C7', 'E5:2 G5:2 C6:3 Bb5'], ['Fm', 'Ab5 G5 F5:2 C5:2 Ab4:2'], ['C7', 'G4:2 Bb4 C5 E5:4'],
+      ['Fm', 'F4:4 Gb4:2 F4:2'], ['Fm', 'C4:8'], ['Bbm', 'Db5:4 C5:2 Bb4:2'], ['Gb', 'Gb4:8'],
+      ['Fm', 'C6:2 Db6:2 C6:2 G5:2'], ['Gb', 'Db6:2 C6 Bb5 Ab5:2 Gb5:2'], ['Fm', 'F5:2 Ab5:2 C6:4'], ['C7', 'E5:4 -:4'],
+    ], lead: { i: 'strings', vol: 0.1, gate: 0.9 }, p2: { style: 'harm', iv: -12, i: 'brass', vol: 0.55 }, pad: { i: 'choir', vol: 0.07 }, bass: { style: 'drive16', i: 'bassP' }, drum: { pat: DR.bossK, fill: DR.bossKF, kit: 'orch', vol: 1 }, stab: true, echo: { t: 0.2, fb: 0.45, mix: 0.38 } }),
+    s1: mk({ bpm: 100, rows: [ // v4.22 빛바랜 초원 — E 도리안(단조인데 C#만 밝음) · 빛바랜 목가 · 군데군데 F(반음 어긋난 음)
+      ['Em', 'B4:3 E5 F#5:2 G5:2'], ['Em', 'F#5 E5 C#5:2 B4:4'], ['Am', 'A4:2 C5:2 E5:3 D5'], ['Bm', 'C#5:2 B4:2 F#4:4'],
+      ['Em', 'G4:3 A4 B4:2 E5:2'], ['Am', 'D5 C#5 A4:2 C5:2 B4:2'], ['Em', 'G4:2 F4:2 E4:4'], ['Bm', 'F#4:4 -:4'],
+      ['Em', 'E5:3 F#5 G5:2 B5:2'], ['Am', 'A5:2 G5 F#5 E5:4'], ['Em', 'G5:2 F#5:2 C#5:2 D5:2'], ['Bm', 'B4:6 -:2'],
+      ['Am', 'C5:3 B4 A4:2 F#4:2'], ['Em', 'G4:2 B4:2 E5:4'], ['Am', 'C5:2 B4 A4 F4:2 E4:2'], ['Em', 'E4:6 -:2'],
+    ], lead: { i: 'flute', vol: 0.14, gate: 0.85 }, p2: { style: 'pluck8', i: 'harp', vol: 0.1 }, pad: { i: 'strpad', vol: 0.04 }, bass: { style: 'walk', i: 'contra' }, drum: { pat: DR.field, fill: DR.fieldF, kit: 'light', vol: 0.6 }, echo: { t: 0.2, fb: 0.45, mix: 0.4 } }),
+    s2: mk({ bpm: 76, rows: [ // v4.22 무너진 성채 — D 프리지안 · 빈 회랑을 울리는 낮은 현악 · 마디 첫 박마다 종 · 쉼표 많음
+      ['Dm', 'D4:4 -:2 A4:2'], ['Eb', 'G4:3 F4 Eb4:4'], ['Dm', 'D4:2 F4:2 A4:2 D5:2'], ['C#dim', 'C#5:6 -:2'],
+      ['Gm', 'Bb4:4 A4:2 G4:2'], ['Eb', 'G4:2 Eb4:2 D4:4'], ['Gm', 'D4:2 G4:2 Bb4:2 A4:2'], ['A7', 'A4:6 -:2'],
+      ['Dm', 'F5:4 E5:2 D5:2'], ['Eb', 'Eb5:4 D5:2 C5:2'], ['Dm', 'D5:2 A4:2 F4:2 D4:2'], ['A7', 'E4:2 F4:2 C#4:4'],
+      ['Gm', 'G4:4 Bb4:2 D5:2'], ['Eb', 'Eb5:3 D5 C5:2 Bb4:2'], ['A7', 'A4:2 C#5:2 E5:2 G5:2'], ['Dm', 'F5:2 E5 Eb5 D5:4'],
+    ], lead: { i: 'strings', vol: 0.13, gate: 0.92 }, p2: { style: 'trem', i: 'violin', vol: 0.045 }, pad: { i: 'choir', vol: 0.07 }, bass: { style: 'long', i: 'contra' }, drum: { pat: DR.fieldS2, fill: DR.fieldS2F, kit: 'orch', vol: 0.6 }, echo: { t: 0.24, fb: 0.55, mix: 0.45 } }),
+    s3: mk({ bpm: 116, M: 12, rows: [ // v4.22 핏빛 엄니 부락 — A 프리지안 도미넌트(Bb · C#) · 12/8 전쟁 북 · 반음씩 떨며 기어오르는 공포
+      ['Am', 'A4:2 Bb4:1 C#5:1 D5:2'], ['Bb', 'D5:1 C#5:1 Bb4:2 A4:2'], ['Am', 'A4:2 Bb4:1 C#5:1 E5:2'], ['Gm', 'F5:1 E5:1 D5:2 C#5:2'],
+      ['Dm', 'D5:2 F5:1 E5:1 D5:2'], ['Bb', 'C#5:1 D5:1 Bb4:2 A4:2'], ['Am', 'A4:1 Bb4:1 A4:1 G#4:1 A4:2'], ['E7', 'E4:3 -:3'],
+      ['Am', 'E5:1 F5:1 E5:1 F5:1 G#5:2'], ['Bb', 'F5:1 G5:1 F5:1 G5:1 A5:2'], ['Dm', 'A5:2 G#5:1 G5:1 F#5:2'], ['E7', 'F5:1 E5:1 D5:1 C#5:1 B4:2'],
+      ['Am', 'A4:1 C#5:1 E5:1 A5:1 G#5:2'], ['Bb', 'F5:1 D5:1 Bb4:1 A4:1 G#4:2'], ['Am', 'A4:2 Bb4:2 A4:2'], ['E7', 'G#4:3 -:3'],
+    ], lead: { i: 'horn', vol: 0.13, oct: -12, gate: 0.8 }, p2: { style: 'harm', iv: -7, i: 'sitar', vol: 0.7 }, bass: { style: 'drone6', i: 'contra' }, drum: { pat: DR.war6, fill: DR.war6F, kit: 'tribal', vol: 0.85 }, echo: { t: 0.16, fb: 0.35, mix: 0.3 } }),
+    s4: mk({ bpm: 62, rows: [ // v4.22 잿빛 왕도 — F 단조 · 오르골(첼레스타)이 타이틀 「잿빛 왕관」을 느리게, 군데군데 음이 빠진 채 · 북 없음 · 긴 메아리
+      ['Fm', 'F5:2 C5:2 F5 G5 Ab5:2'], ['Fm', 'G5 F5 E5:2 F5:4'], ['Bbm', 'Ab5:2 F5:2 -:2 Bb5 C6'], ['C7', 'Bb5 Ab5 G5:2 -:4'],
+      ['Bbm', 'Bb5:2 Ab5 G5 F5:2 -:2'], ['C7', 'E5:2 G5:2 C6:4'], ['Fm', 'Ab5 G5 F5:2 -:4'], ['C7', 'G4:2 -:2 E5:4'],
+      ['Fm', 'C5:4 -:4'], ['Gb', 'Db5:4 C5:4'], ['Fm', 'Ab4:2 G4:2 F4:4'], ['C7', 'E4:6 -:2'],
+      ['Bbm', 'F5:2 Db5:2 Bb4:4'], ['Gb', 'Gb4:2 Ab4:2 Bb4:2 Db5:2'], ['Fm', 'C5:3 Ab4 G4:2 F4:2'], ['Fm', 'F4:6 -:2'],
+    ], lead: { i: 'celesta', vol: 0.16, gate: 0.9 }, p2: { style: 'none', i: 'celesta', vol: 0 }, pad: { i: 'strpad', vol: 0.045 }, bass: { style: 'long', i: 'contra' }, echo: { t: 0.24, fb: 0.6, mix: 0.5 } }),
     s1Survive: mk({ bpm: 148, rows: [
       ['Em', 'E5 E5 G5 E5 B5:2 A5 G5'], ['C', 'E5 E5 G5 E5 C6:2 B5 A5'], ['D', 'F#5 F#5 A5 F#5 D6:2 C6 A5'], ['B', 'B5:2 A5 G5 F#5:2 D#5:2'],
       ['Em', 'G5:2 B5:2 E6:2 D6 B5'], ['C', 'C6:2 B5 A5 G5:2 E5:2'], ['Am', 'A5 C6 B5 A5 G5:2 F#5:2'], ['B', 'D#5:2 F#5:2 B5:4'],
     ], lead: { i: 'strings', vol: 0.1, gate: 0.8 }, p2: { style: 'arp16', i: 'pizz', vol: 0.09 }, bass: { style: 'oct8', i: 'bassP' }, drum: { pat: DR.drive, fill: DR.driveF, kit: 'orch', vol: 0.9 }, echo: { t: 0.15, fb: 0.35, mix: 0.3 } }),
-    s1Boss: mk({ bpm: 164, rows: [
-      ['Em', 'E5 B4 E5 F#5 G5 F#5 E5 B4'], ['Em', 'E5 B4 E5 F#5 G5 A5 B5:2'], ['C', 'C6 B5 A5 G5 A5:2 E5:2'], ['D', 'D6 C6 B5 A5 B5:2 F#5:2'],
-      ['Am', 'A5:2 C6:2 E6:2 D6 C6'], ['Em', 'B5:2 G5:2 E5:2 G5 B5'], ['C', 'C6 C6 B5 B5 A5 A5 G5 G5'], ['B7', 'F#5:2 A5:2 B5:2 D#6:2'],
-    ], lead: { i: 'brass', vol: 0.11 }, p2: { style: 'arp16', i: 'harpsi', vol: 0.07, oct: 12 }, pad: { i: 'strings', vol: 0.035 }, bass: { style: 'drive16', i: 'bassP' }, drum: { pat: DR.boss1, fill: DR.boss1F, kit: 'orch', vol: 1 }, echo: { t: 0.15, fb: 0.35, mix: 0.3 }, stab: true }),
     s1Rest: mk({ bpm: 80, M: 12, rows: [
       ['G', 'B4:2 D5:2 G5:2'], ['C', 'E5:3 D5 C5:2'], ['G', 'D5:2 B4:2 G4:2'], ['D', 'A4:4 -:2'],
       ['Em', 'G4:2 B4:2 E5:2'], ['C', 'G5:3 F#5 E5:2'], ['Am', 'C5:2 E5 D5 C5:2'], ['D', 'F#4:4 A4:2'],
     ], lead: { i: 'celesta', vol: 0.12 }, p2: { style: 'pluck8', i: 'harp', vol: 0.08 }, pad: { i: 'strpad', vol: 0.03 }, bass: { style: 'waltz', i: 'bassP' }, drum: null, echo: { t: 0.24, fb: 0.5, mix: 0.55 } }),
 
     // ---------------- 2장 무너진 성채 — D 프리지안, 성가와 오르간
-    s2: mk({ bpm: 92, rows: [
-      ['Dm', 'D5:2 F5:2 A5:3 G5'], ['Eb', 'G5:2 F5 Eb5 D5:4'], ['Dm', 'A4:2 D5:2 F5 G5 A5:2'], ['Eb', 'Bb5:3 A5 G5:2 Eb5:2'],
-      ['Gm', 'D5:2 G5:2 Bb5:2 A5 G5'], ['Cm', 'Eb5:2 G5:2 C6:3 Bb5'], ['Bb', 'D6 C6 Bb5 A5 G5:2 F5:2'], ['Eb', 'Eb5:4 -:4'],
-      ['Dm', 'F5:4 Eb5:2 D5:2'], ['Cm', 'C5:2 Eb5:2 G5:2 F5:2'], ['Bb', 'D5:2 F5:2 Bb5:4'], ['A', 'A5:2 G5 F5 E5:2 C#5:2'],
-      ['Dm', 'D5:2 A5:2 G5 F5 Eb5:2'], ['Eb', 'G5:2 Bb5:2 A5 G5 F5:2'], ['Gm', 'Bb4:2 D5:2 G5 F5 Eb5:2'], ['A', 'C#5:2 E5:2 D5:4'],
-    ], lead: { i: 'reed', vol: 0.1, gate: 0.95 }, p2: { style: 'trem', i: 'organ', vol: 0.03 }, pad: { i: 'choir', vol: 0.045 }, bass: { style: 'long', i: 'contra' }, drum: { pat: DR.proc, kit: 'orch', vol: 0.75 }, echo: { t: 0.24, fb: 0.55, mix: 0.55 } }),
     s2Survive: mk({ bpm: 128, rows: [
       ['Dm', 'D5 Eb5 D5 A4 D5 Eb5 F5 Eb5'], ['Dm', 'D5 Eb5 D5 A4 G5:2 F5 Eb5'], ['Eb', 'Eb5 F5 Eb5 Bb4 Eb5 F5 G5 F5'], ['Eb', 'Eb5 F5 Eb5 Bb4 Bb5:2 A5 G5'],
       ['Cm', 'C6:2 Bb5 G5 Eb5:2 G5:2'], ['Bb', 'D6:2 C6 Bb5 F5:2 D5:2'], ['Gm', 'G5 Bb5 A5 G5 F5 Eb5 D5 C5'], ['A', 'C#5:2 E5:2 A5:2 C#6:2'],
     ], lead: { i: 'strings', vol: 0.1, gate: 0.8 }, p2: { style: 'arp16', i: 'harpsi', vol: 0.07 }, pad: { i: 'organ', vol: 0.02 }, bass: { style: 'oct8', i: 'contra' }, drum: { pat: DR.surv2, fill: DR.surv2F, kit: 'orch', vol: 0.9 }, echo: { t: 0.18, fb: 0.4, mix: 0.4 } }),
-    s2Boss: mk({ bpm: 144, rows: [
-      ['Dm', 'D5 D5 Eb5 D5 A5:2 G5 F5'], ['Eb', 'Eb5 Eb5 F5 Eb5 Bb5:2 A5 G5'], ['Dm', 'F5 A5 D6:2 C6 Bb5 A5:2'], ['Eb', 'G5 Bb5 Eb6:2 D6 C6 Bb5:2'],
-      ['Gm', 'D6:2 Bb5:2 G5:2 Bb5 D6'], ['Cm', 'Eb6:2 C6:2 G5:2 C6 Eb6'], ['Bb', 'D6 C6 Bb5 A5 G5 F5 Eb5 D5'], ['A', 'C#5:2 E5:2 A5:2 G5 E5'],
-    ], lead: { i: 'brass', vol: 0.11 }, p2: { style: 'arp16', i: 'harpsi', vol: 0.07, oct: 12 }, pad: { i: 'choir', vol: 0.045 }, bass: { style: 'drive16', i: 'bassP' }, drum: { pat: DR.boss2, fill: DR.boss2F, kit: 'orch', vol: 1 }, echo: { t: 0.18, fb: 0.4, mix: 0.4 }, stab: true }),
     s2Rest: mk({ bpm: 66, M: 12, rows: [
       ['Dm', 'A4:2 D5:2 F5:2'], ['Bb', 'F5:4 D5:2'], ['Gm', 'G5:2 F5:2 Eb5:2'], ['Dm', 'D5:6'],
       ['Eb', 'Eb5:2 G5:2 Bb5:2'], ['Dm', 'A5:4 F5:2'], ['Gm', 'G5:2 Bb4:2 C5:2'], ['A', 'C#5:4 E5:2'],
     ], lead: { i: 'choir', vol: 0.09, gate: 0.97, oct: -12 }, p2: { style: 'trem', i: 'organ', vol: 0.025 }, bass: { style: 'long', i: 'contra' }, drum: null, echo: { t: 0.24, fb: 0.55, mix: 0.6 } }),
 
     // ---------------- 3장 핏빛 엄니 부락 — A 프리지안 도미넌트, 6/8 전쟁 북
-    s3: mk({ bpm: 108, M: 12, rows: [
-      ['A', 'A4 A4 Bb4 A4:2 E4'], ['A', 'A4 C#5 D5 E5:2 D5'], ['Bb', 'F5:2 E5 D5:2 C#5'], ['A', 'E5:3 A4:3'],
-      ['Dm', 'D5:2 F5 E5:2 D5'], ['Bb', 'Bb4:2 D5 F5:2 E5'], ['A', 'C#5 D5 E5 F5 E5 D5'], ['A', 'C#5:2 Bb4 A4:3'],
-      ['Dm', 'A5:2 F5 D5:2 F5'], ['Gm', 'G5:2 D5 Bb4:2 D5'], ['Bb', 'F5 E5 D5 E5:2 F5'], ['A', 'E5:6'],
-      ['Dm', 'D5 F5 A5 G5:2 F5'], ['Bb', 'F5 D5 Bb4 C#5:2 D5'], ['A', 'E5 F5 E5 D5 C#5 Bb4'], ['A', 'A4:6'],
-    ], lead: { i: 'horn', vol: 0.12, oct: -12 }, p2: { style: 'harm', iv: -5, i: 'sitar', vol: 0.8 }, bass: { style: 'drone6', i: 'contra' }, drum: { pat: DR.war6, fill: DR.war6F, kit: 'tribal', vol: 1 }, echo: { t: 0.12, fb: 0.3, mix: 0.3 } }),
     s3Survive: mk({ bpm: 132, rows: [
       ['A', 'A4 A4 Bb4 A4 E5:2 D5 C#5'], ['Dm', 'D5 D5 E5 D5 A5:2 G5 F5'], ['Bb', 'F5 F5 E5 D5 C#5:2 D5 E5'], ['A', 'E5:4 A4:4'],
       ['A', 'A5 A5 G5 F5 E5:2 F5 E5'], ['Gm', 'D5 D5 Bb4 D5 G5:2 F5 E5'], ['Bb', 'F5 E5 D5 C#5 Bb4 C#5 D5 E5'], ['A', 'A4:2 C#5:2 E5:2 -:2'],
     ], lead: { i: 'horn', vol: 0.12, oct: -12, gate: 0.75 }, p2: { style: 'harm', iv: -5, i: 'sitar', vol: 0.8 }, bass: { style: 'gallop', i: 'bassP' }, drum: { pat: DR.gallop, fill: DR.gallF, kit: 'tribal', vol: 1 }, echo: { t: 0.12, fb: 0.3, mix: 0.3 } }),
-    s3Boss: mk({ bpm: 152, rows: [
-      ['A', 'A4 Bb4 A4 Bb4 C#5 D5 E5:2'], ['A', 'F5 E5 D5 C#5 Bb4:2 A4:2'], ['Dm', 'D5 E5 F5 E5 D5 C#5 D5 A4'], ['Bb', 'Bb4:2 D5:2 F5:2 E5:2'],
-      ['A', 'A5:2 G5 F5 E5:2 F5 G5'], ['Dm', 'A5:2 F5 D5 A4:2 D5:2'], ['Bb', 'Bb5 A5 G5 F5 E5 D5 C#5 Bb4'], ['A', 'A4:2 E5:2 A5:4'],
-    ], lead: { i: 'brass', vol: 0.11 }, p2: { style: 'harm', iv: -7, i: 'horn', vol: 0.6 }, pad: { i: 'choir', vol: 0.035 }, bass: { style: 'drive16', i: 'bassP' }, drum: { pat: DR.war4, fill: DR.war4F, kit: 'tribal', vol: 1 }, echo: { t: 0.14, fb: 0.35, mix: 0.3 }, stab: true }),
     s3Rest: mk({ bpm: 84, M: 12, rows: [
       ['Am', 'E4:2 A4 C5:2 B4'], ['G', 'D5:3 B4:3'], ['F', 'C5:2 A4 F4:2 G4'], ['E', 'G#4:6'],
       ['Am', 'A4:2 C5 E5:2 D5'], ['G', 'B4:2 D5 G5:2 F5'], ['F', 'E5 D5 C5 A4:2 B4'], ['E', 'G#4:3 B4:3'],
     ], lead: { i: 'flute', vol: 0.1 }, p2: { style: 'pluck8', i: 'sitar', vol: 0.09 }, bass: { style: 'drone6', i: 'contra' }, drum: { pat: DR.hand, kit: 'tribal', vol: 0.55 }, echo: { t: 0.2, fb: 0.45, mix: 0.45 } }),
 
     // ---------------- 4장 잿빛 왕도 — D 화성단음계, 장송 행진 / 죽음의 왈츠
-    s4: mk({ bpm: 84, rows: [
-      ['Dm', 'A4:3 D5 F5:2 E5 D5'], ['Gm', 'D5:3 G5 Bb5:2 A5 G5'], ['A', 'A5:3 G5 F5 E5 C#5:2'], ['Dm', 'D5:6 -:2'],
-      ['Bb', 'F5:3 G5 A5:2 Bb5 A5'], ['Gm', 'G5:3 F5 E5:2 D5 E5'], ['A', 'F5:2 E5:2 C#5:2 A4:2'], ['A', 'E5:6 -:2'],
-      ['Dm', 'D6:3 C#6 D6:2 A5:2'], ['Bb', 'Bb5:3 A5 G5:2 F5:2'], ['Gm', 'G5:2 Bb5:2 D6:3 C6'], ['A', 'C#6:4 A5:4'],
-      ['Dm', 'F5:3 E5 D5:2 F5:2'], ['Gm', 'Bb4:3 C5 D5:2 G5:2'], ['A', 'A5:2 G5 F5 E5:2 C#5:2'], ['Dm', 'D5:8'],
-    ], lead: { i: 'violin', vol: 0.11, gate: 0.95 }, p2: { style: 'trem', i: 'strings', vol: 0.03 }, pad: { i: 'choir', vol: 0.03 }, bass: { style: 'march', i: 'contra' }, drum: { pat: DR.march, fill: DR.marchF, kit: 'orch', vol: 0.85 }, echo: { t: 0.22, fb: 0.5, mix: 0.5 } }),
     s4Survive: mk({ bpm: 140, rows: [
       ['Dm', 'D5 F5 A5 F5 D6:2 C#6 A5'], ['Bb', 'Bb5:2 A5 G5 F5:2 D5:2'], ['Gm', 'G5 Bb5 D6 Bb5 G5:2 A5 Bb5'], ['A', 'C#6:2 Bb5 A5 E5:2 C#5:2'],
       ['Dm', 'F5 E5 D5 E5 F5 G5 A5:2'], ['Bb', 'D6 C6 Bb5 A5 G5:2 F5:2'], ['Gm', 'E5 F5 G5 A5 Bb5:2 G5:2'], ['A', 'A5:2 C#6:2 E6:4'],
     ], lead: { i: 'strings', vol: 0.1, gate: 0.8 }, p2: { style: 'arp16', i: 'harpsi', vol: 0.07, oct: 12 }, bass: { style: 'oct8', i: 'bassP' }, drum: { pat: DR.drive4, fill: DR.drive4F, kit: 'orch', vol: 0.95 }, echo: { t: 0.16, fb: 0.4, mix: 0.35 } }),
-    s4Boss: mk({ bpm: 176, M: 12, rows: [
-      ['Dm', 'D5:2 F5:2 A5:2'], ['Dm', 'D6:4 C#6:2'], ['Gm', 'D6:2 Bb5:2 G5:2'], ['Gm', 'D5:4 G5:2'],
-      ['A', 'E5:2 G5:2 Bb5:2'], ['A', 'C#6:2 E6:2 C#6:2'], ['Dm', 'D6:2 A5:2 F5:2'], ['Dm', 'D5:4 -:2'],
-      ['Bb', 'F5 G5 A5 Bb5 C6 D6'], ['Bb', 'F6:4 D6:2'], ['Gm', 'Bb5 A5 G5 F5 E5 D5'], ['A', 'C#5:4 E5:2'],
-      ['Dm', 'F5 E5 F5 A5 D6:2'], ['Gm', 'G5 F#5 G5 Bb5 D6:2'], ['A', 'C#6 D6 E6 D6 C#6 Bb5'], ['A', 'A5:2 E5:2 C#5:2'],
-    ], lead: { i: 'strings', vol: 0.11 }, p2: { style: 'waltz', i: 'harpsi', vol: 0.07 }, bass: { style: 'waltz', i: 'bassP' }, drum: { pat: DR.waltz, fill: DR.waltzF, kit: 'orch', vol: 1 }, echo: { t: 0.16, fb: 0.4, mix: 0.35 }, stab: true }),
     s4Rest: mk({ bpm: 66, rows: [
       ['Dm', 'F5:4 E5:2 D5:2'], ['Bb', 'D5:4 F5:4'], ['Gm', 'G5:3 F5 E5:2 D5:2'], ['A', 'C#5:6 -:2'],
       ['Dm', 'A5:4 G5:2 F5:2'], ['Bb', 'F5:4 D5:2 Bb4:2'], ['Gm', 'G4:2 Bb4:2 D5:2 E5:2'], ['A', 'C#5:2 E5:2 A4:4'],
@@ -437,7 +451,7 @@ window.AudioSys = (() => {
     }
     // 베이스 (채널 5)
     const bn = (!SO || SO === 'bass') && BASS[S.bass.style](r, step, barIdx, M);
-    if (bn) voice(5, S.bass.i, bn[0], t, bn[1] * dt, BASSVOL[S.bass.i], { gate: bn[2], ring: bn[1] * dt });
+    if (bn) voice(5, S.bass.i, bn[0], t, bn[1] * dt, BASSVOL[S.bass.i] * (S.bass.vol || 1), { gate: bn[2], ring: bn[1] * dt }); // v4.23 곡마다 베이스 음량 배율(bass.vol)
     // 타악기 (채널 6 북 · 7 심벌·잡음)
     if ((!SO || SO === 'drum') && S.drum) {
       const D = S.drum, K = KITS[D.kit], last = barIdx % 4 === 3 && D.fill;

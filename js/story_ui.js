@@ -3,7 +3,7 @@
 
 // ==================================================================== 68_ashgrip.js
 'use strict';
-// 잿빛 왕관 토벌대 — 68_ashgrip.js : v3.46 4장 「재의 잠식」 (시안 _시안/4장_재잠식_움짤시안12)
+// 잿빛 왕관 원정대 — 68_ashgrip.js : v3.46 4장 「재의 잠식」 (시안 _시안/4장_재잠식_움짤시안12)
 // 4장 모든 전투방(일반 · 버티기 · 엘리트, v3.51부터 크기 제한 없음)에서 전투 중 6~8초마다 주인공 발밑에 재가 맴도는 전조(1.0초, 소리 없음)
 // v3.52 → 전조가 끝나면 원 둘레에서 재가 솟아오름(0.45초) · 솟는 동안 원 안에 들어와 있으면 붙잡힘 → 재가 가라앉음(0.35초, 판정 없음).
 //        전조는 다른 몬스터와 같은 붉은 원 예고(G.tele, 빗금 · 차오름 · 테두리 빛 · 위험 화면 테두리)로 그림 · 원 반지름 26 (예전 22×9 타원)
@@ -130,7 +130,7 @@ const ASHG = (() => {
 
 // ==================================================================== 69_grabpose.js
 'use strict';
-// 잿빛 왕관 토벌대 — 69_grabpose.js : v3.48 오크에게 잡혔을 때 공용 모션 (v3.64부터 오크 잡기는 들이받기로 바뀌어 쓰이지 않음 · 재의 잠식은 그대로)
+// 잿빛 왕관 원정대 — 69_grabpose.js : v3.48 오크에게 잡혔을 때 공용 모션 (v3.64부터 오크 잡기는 들이받기로 바뀌어 쓰이지 않음 · 재의 잠식은 그대로)
 // · 버둥거림: 몸이 0.11초마다 좌우로 2px 흔들리고(오크 잡기는 매달려 좌우로 한 칸씩 기울어짐) · 머리 양옆에 버둥 선이 번갈아 튐
 // · SPACE를 누를 때마다 몸이 위로 홱 튀고 버둥 선이 크게 · 오크는 팔을 들어 들어 올리고 무기는 등에 멤(12_chapter3.js)
 const GRABPOSE = (() => {
@@ -255,14 +255,14 @@ const LOADQ = (() => {
 //  · 흐름: 근처 장애물 뒤가 바스락거림 → 둘이 튀어나와 플레이어 양옆에 내려앉음 → 속담 「밤말은 새가 듣고, / 쥐가 듣는다.」 → PRS-22 봉인 소문 → DW-5000 왕관 조각 소문
 //          → PRS-22는 날아가고 DW-5000은 땅을 파고 사라짐 · 장마다 대사가 다름 · 한 판에 장마다 한 번
 const INFORM = (() => {
-  const PR = {"m": [".....kkkkk.....", "....kBWWWBk....", "...kBWEWWWEk...", "...kWWWWWywk...", "...kWWWWWWwk...", "..kBWWWWWWwBk..", "..kBPWWWWWPBk..", "..kBpPWWWPpBk..", ".kBkkpPPPpkk...", "kBk..kkkkk.....", "kk...kf.kf.....", ".....kk.kk....."], "p": {"k": "#0b0a0e", "W": "#f6f2ee", "w": "#d6cfd2", "B": "#57505f", "b": "#4a4452", "P": "#e9bcc0", "p": "#c4929c", "E": "#0b0a0e", "e": "#ffffff", "y": "#4a3a36", "f": "#6a5650"}, "bob": 5, "face": "W"};
+  const PR = {"m": [".....kkkkk.....", "....kBWWWBk....", "...kBWWWWWWk...", "...kWWEWWWEk...", "...kWWWWWywk...", "..kBWWWWWWwBk..", "..kBPWWWWWPBk..", "..kBpPWWWPpBk..", ".kBkkpPPPpkk...", "kBk..kkkkk.....", "kk...kf.kf.....", ".....kk.kk....."], "p": {"k": "#0b0a0e", "W": "#f6f2ee", "w": "#d6cfd2", "B": "#57505f", "b": "#4a4452", "P": "#e9bcc0", "p": "#c4929c", "E": "#0b0a0e", "e": "#ffffff", "y": "#4a3a36", "f": "#6a5650"}, "bob": 5, "face": "W"};
   const DW = {"m": [".kk.......kk.", "knOk.....kOnk", "kNOkkkkkkkONk", ".kOOOEOOOEOk.", "kOOOOXOOOXOOk", "kWOOOOOnOOOWk", "kWWWOOONOWWWk", "kWWWWWWWWWWWk", "kOWWfWWWfWWok", "kOOWWWWWWWOok", ".kOOWWWWWOok.", "..kfkkkkkfk..", "..kk.....kk.."], "p": {"k": "#0b0a0e", "O": "#e8a35a", "o": "#c47e3c", "d": "#9a5c2a", "W": "#fbf3e6", "w": "#e2d6c4", "n": "#f0a0a8", "N": "#d07884", "E": "#0b0a0e", "e": "#ffffff", "f": "#f0b8b0", "X": "#5a3420"}, "bob": 7, "face": "O"};
   // 장마다 소문 (말주머니는 문장마다 하나)
   const LINES = {
     1: { intro: [['prs', '잠깐. 무기는 내려 둬.'], ['prs', '우린 소문에 죽고 소문에 살지.'], ['prs', '나는 PRS-22.'], ['dw', '나는 DW-5000.'], ['prs', '밤말은 새가 듣고,'], ['dw', '쥐가 듣는다.']] /* 1장은 소개 사이에 속담 */, // v3.69c 1장: 처음 만나는 자리라 자기소개
-      prs: ['어디서 들은 얘긴데.', '정령의 불씨 두 개를 문 앞에 바치면 봉인이 풀린대.', '방금 하나를 주웠으니, 남은 건 하나야.', '나머지는 다른 우두머리의 굴에 있대.'], dw: ['이건 볼주머니에 넣어 둔 소문인데.', '문 너머 구루그가 왕관 조각 하나를 삼키고 있대.', '조각을 다 모으면 잿빛 왕에게 닿는다나 봐.'] },
-    2: { prs: ['어디서 들은 얘긴데.', '쪼개진 기사단 인장을 맞추면 성채의 문이 열린대.', '네가 주운 건 반쪽뿐이야.', '나머지 반쪽은 다른 처형장에 있대.'], dw: ['볼주머니에서 꺼낸 소문이야.', '발도르는 왕관 조각을 지키느라 성채를 떠나지 않는대.', '조각을 다 모으면 잿빛 왕에게 닿는다나 봐.'] },
-    3: { prs: ['어디서 들은 얘긴데.', '전사의 엄니 두 개를 꽂으면 부락의 문이 열린대.', '결투에서 진 전사들의 엄니라던데.', '남은 하나는 다른 결투장에 있대.'], dw: ['볼주머니 깊숙이 넣어 둔 소문인데.', '크루가쉬는 왕관 조각을 전리품처럼 지니고 있대.', '피 냄새를 따라가면 찾을 수 있다나 봐.'] },
+      prs: ['어디서 들은 얘긴데.', '정령의 불씨 두 개를 봉인 제단에 바치면 봉인이 풀린대.', '방금 하나를 주웠으니, 남은 건 하나야.', '나머지는 다른 우두머리의 굴에 있대.'], dw: ['이건 볼주머니에 넣어 둔 소문인데.', '문 너머 구루그가 왕관 조각 하나를 삼키고 있대.', '조각을 다 모으면 잿빛 왕에게 닿는다나 봐.'] },
+    2: { prs: ['어디서 들은 얘긴데.', '쪼개진 기사단 인장을 기사 석상의 방패에 맞추면 성채의 문이 열린대.', '네가 주운 건 반쪽뿐이야.', '나머지 반쪽은 다른 처형장에 있대.'], dw: ['볼주머니에서 꺼낸 소문이야.', '발도르는 왕관 조각을 지키느라 성채를 떠나지 않는대.', '조각을 다 모으면 잿빛 왕에게 닿는다나 봐.'] },
+    3: { prs: ['어디서 들은 얘긴데.', '전사의 엄니 두 개를 제단의 화로에 태우면 부락의 문이 열린대.', '결투에서 진 전사들의 엄니라던데.', '남은 하나는 다른 결투장에 있대.'], dw: ['볼주머니 깊숙이 넣어 둔 소문인데.', '크루가쉬는 왕관 조각을 전리품처럼 지니고 있대.', '피 냄새를 따라가면 찾을 수 있다나 봐.'] },
     4: { prs: ['어디서 들은 얘긴데.', '붉은 보석 두 개가 마지막 문을 연대.', '남은 하나는 다른 알현실에 있대.', '그 너머엔 잿빛 왕이 있다지.'], dw: [], bye: [['prs', '우리가 줄 수 있는 소문은 여기까지야.'], ['dw', '건투를 빌게.']] } /* v3.80 4장: 이미 왕관을 맞춰 들어온 뒤라 왕관 소문 대신 마지막 인사 */,
   };
   let S = null;
@@ -320,7 +320,7 @@ const INFORM = (() => {
   }
   function ents(list) {
     if (!S) return; const now = time;
-    for (const [o, k] of [[S.a, 0], [S.b, 1]]) { if (!o.show) continue; const P = G.player, face = (o.x <= P.x ? 1 : -1) * (k === 0 ? 1 : 1);
+    for (const [o, k] of [[S.a, 0], [S.b, 1]]) { if (!o.show) continue; const P = G.player, face = k === 0 && S.ph === 'exit' ? (o.l.x < P.x ? -1 : 1) /* v4.15 날아갈 때는 날아가는 쪽을 봄 */ : (o.x <= P.x ? 1 : -1);
       const bob = Math.floor(now * 2 + k * 0.5) % 2, blink = ((now + k * 0.9) % 3.4) < 0.13, flap = k === 0 && o.z > 2;
       list.push({ y: o.y, d: () => { shadow(o.x, o.y, o.it === DW ? 8 : 9, 0.8 * (1 - Math.min(1, o.z / 80)) * (o.al == null ? 1 : o.al) * (1 - (o.sink || 0)));
         if (o.sink) { ctx.save(); ctx.beginPath(); ctx.rect(o.x - 40, o.y - 80, 80, 80 + 1); ctx.clip(); drawGuy(o.it, o.x, o.y + o.sink * 28, 0, face, bob, blink, 1); ctx.restore(); return; }
@@ -416,8 +416,8 @@ const CINE = (() => {
     ['엠브라즈 (용의 유적)', [here(), () => RUIN.debugEnter(), () => RUIN.dbgHead(), () => RUIN.dbgTalk()]],
     ['도박사 명수 (안전 놀이터)', [here(), () => DEN.debugEnter(), () => DEN.dbgTalk(0)]],
     ['도박사 영수 (안전 놀이터)', [here(), () => DEN.debugEnter(), () => DEN.dbgTalk(1)]],
-    ['쿠키 (비스트로)', [here(), () => { if (G.dun.cur.type !== 'rest') debugToRest(); }, () => { if (G.dun.cur.type === 'rest' && G.dun.cur.bis) BISTRO.act({ who: 'cookie' }); else feed('테스트 — 이 층에는 비스트로가 없습니다', '#9a8f8a'); }]],
-    ['쿠오 (비스트로)', [here(), () => { if (G.dun.cur.type !== 'rest') debugToRest(); }, () => { if (G.dun.cur.type === 'rest' && G.dun.cur.bis) BISTRO.act({ who: 'kuo' }); else feed('테스트 — 이 층에는 비스트로가 없습니다', '#9a8f8a'); }]],
+    ['쿠키 (비스트로)', [here(), () => { if (G.dun.cur.type !== 'rest') debugToRest(); }, () => { if (G.dun.cur.type === 'rest' && G.dun.cur.bis) BISTRO.act({ who: 'cookie' }); else feed('테스트 — 이 층에는 비스트로가 없습니다.', '#9a8f8a'); }]],
+    ['쿠오 (비스트로)', [here(), () => { if (G.dun.cur.type !== 'rest') debugToRest(); }, () => { if (G.dun.cur.type === 'rest' && G.dun.cur.bis) BISTRO.act({ who: 'kuo' }); else feed('테스트 — 이 층에는 비스트로가 없습니다.', '#9a8f8a'); }]],
     ['세 선조의 마지막 대화 (3장 선조의 결투장)', [() => { if (!TRUTH3.inArena()) TRUTH3.debugAnc(); }, { until: () => TRUTH3.inArena() }, () => TRUTH3.dbgFinale()]],
     ['크루가쉬 · 약속의 결투 (3장 보스)', [toStage(3), () => { TRUTH3.T3.freed = true; debugToBoss(); }, { until: () => G.enemies.some(e => e.kind === 'krugash' && e.kg && e.kg.ph === 'wait' && e.kg.t > 0.7) }, () => { const b = G.enemies.find(e => e.kind === 'krugash'); Object.assign(G.player, { x: b.x, y: b.y + 60 }); TRUTH.act({ a: 'c3kg' }); }]], // v3.76 말을 걸어야 시작
   ];
@@ -500,7 +500,7 @@ const NOTEBOOK = (() => {
     ['owl', '시큼한 점액', '시큼한 점액 냄새'], ['owl', '이상한 그림', '성채 벽의 그림'], ['owl', '피로 그린 원', '결투의 장소'], ['owl', '휘파람', '제단의 바람 소리'],
     ['kirk', '무기 든 사람', '구덩이의 고블린'], ['kirk', '배 속', '초록 왕의 배 속'], ['kirk', '안 떠', '{해}, 안 떠'], ['kirk', '죽었어?', '녹아 버린 책'],
     ['inf', '정령의 불씨', '정령의 불씨'], ['inf', '기사단 인장', '쪼개진 기사단 인장'], ['inf', '전사의 엄니', '전사의 엄니'], ['inf', '붉은 보석', '붉은 보석'],
-    ['krug', '머리가 맑다', '약속의 결투'], ['krug', '약속대로', '크루가쉬의 마지막 말'], ['bal', '해방', '해방'],
+    ['krug', '머리가 맑다.', '약속의 결투'], ['krug', '약속대로', '크루가쉬의 마지막 말'], ['bal', '해방', '해방'],
     ['anc', '들어주도록', '선조의 바람'], ['anc', '저주에서 풀려난', '답하지 못한 선조'],
     ['emb', '엠브라즈.', '엠브라즈의 부탁'], ['emb', '가려움이 사라졌군', '근원을 끊어 달라'],
     /* v3.84 */ ['cult', '맥박처럼', '용혈 덩어리'], ['cult', '이런 게', '용혈 덩어리'], ['cult', '굳은 피', '용혈 덩어리'], ['cult', '따뜻해요', '용혈 덩어리'], ['cult', '뜨끈하군', '용혈 덩어리'],
@@ -520,7 +520,7 @@ const NOTEBOOK = (() => {
     const c = document.createElement('canvas'); c.width = n; c.height = 3; const g = c.getContext('2d'); let sd = seed; const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
     for (let x = 0; x < n; x++) { const edge = x === 0 || x === n - 1; g.fillStyle = PEN[edge ? 0 : rnd() < 0.12 ? 1 : 2]; g.fillRect(x, 0, 1, 1); g.fillStyle = PEN[edge ? 0 : rnd() < 0.45 ? 1 : 2]; g.fillRect(x, 1, 1, 1); if (!edge && rnd() < 0.35) { g.fillStyle = PEN[0]; g.fillRect(x, 2, 1, 1); } }
     return c.toDataURL(); }
-  const CHN = { 1: '1장 · 빛바랜 초원', 2: '2장 · 무너진 성채', 3: '3장 · 핏빛 엄니 부락', 4: '4장 · 잿빛 왕도' };
+  const CHN = { 1: '빛바랜 초원', 2: '무너진 성채', 3: '핏빛 엄니 부락', 4: '잿빛 왕도' };
   const STATIC = [ // 예전 판에 본 진실 (이 수첩이 생기기 전 기록)
     ['t1', { no: '구덩이 실험실', title: '키륵의 연구 일지', ac: '#7ac050', paras: ["셋째 배양체 관찰. 동화 속도가 공급량을 상회하여 기아에 이르는 시간이 현저히 단축됨. 유기물과 무기물을 가리지 않는 무차별 포식성 확인.", "조각 주변의 채도가 점진적으로 감쇠함. 흡수라기보다 전송의 양상. 소실된 색의 수신처는 미상.", "본인은 조각의 보존을 최우선 과제로 상정하고 있음. 그 근거를 기술하고자 하였으나 전제가 성립하지 않음.", "제단으로의 이송이 필연이라는 확신이 존재함. 확신의 출처 불명. 재검토 필요.", "재검토 결과. 보존해야 함. 이송해야 함. 확신 출처 불명. 재검토 필요."] }],
     ['t2', { no: '기사단 밀실', title: '바닥에 새겨진 주문', ac: '#b070ff', paras: ["기사단장 발도르여,", "{해}가 뜨지 않는 한, 너는 눕지 못하리라.", "빈 자리를 지키는 자여, 네 이름은 그 자리에 묶이리라.", "왕관이 돌아올 때마다 너는 다시 눈을 뜨리라.", "재가 되어도, 서약은 재가 되지 않으리라."] }],
@@ -541,7 +541,7 @@ const NOTEBOOK = (() => {
     const T = TITLE.find(t => t[0] === who && txt.includes(t[1])); if (!T) return; // 표에 없는 대화(인사 · 되풀이)는 적지 않음
     const nb = N(); if (nb.e.some(e => e.who === who && e.ttl === T[2])) return;
     nb.e.push({ who, ttl: T[2], ch: G.stage, at: who === 'owl' && !(G.dun && G.dun.forge) ? '원정 길목' : null, q: said.filter(l => NPC[l[0]] === who).map(l => [l[0], l[1]]), nw: true });
-    lootFeed(`수첩에 적었다 — ${plain(T[2])}`, '#e8dcc0', 2600);
+    lootFeed(`수첩에 적었습니다. ${plain(T[2])}`, '#e8dcc0', 2600);
   }
   { const o = showTruthParchment; showTruthParchment = function (p) { try { if (p && p.title && p.paras && !p.clue /* v3.81 단서 양피지는 진실 기록에 넣지 않음 */ && typeof SAVE !== 'undefined') { const D = SAVE.noteTruth || (SAVE.noteTruth = {}); if (!D[p.title]) { D[p.title] = { no: p.no, title: p.title, ac: p.ac, paras: p.paras, pages: p.pages, night: SAVE.runs }; persist(); } } } catch (e) { console.error(e); } return o.apply(this, arguments); }; }
   function truths() { const D = (typeof SAVE !== 'undefined' && SAVE.noteTruth) || {}, out = Object.values(D).map(t => Object.assign({ who: 'doc', ttl: t.title, truth: t }, {}));
@@ -689,3 +689,49 @@ const NOTEBOOK = (() => {
   return { heard, open, close, get on() { return mode === 'note'; } };
 })();
 ;
+
+// ==================================================================== v4.22 장마다 이변을 목격하는 혼잣말
+// 1 · 2 · 3장: 그 장에서 처음 전투 방을 비운 뒤 · 4장: 들어선 첫 방에서 — 컷신 대화 (조작을 멈추고 F · 스페이스 · 엔터로 넘김, 말주머니에 「F 넘기기 / 닫기」)
+const OMEN = (() => {
+  const LINES = { // 알드릭(기사) · 네로(레인저) · 세리안(마법사) · 미레아(사제) · 그레이브(거너) — 뜻만 같고 말은 저마다
+    1: {
+      knight: '이 초원에서 칼을 뽑을 일은 없을 줄 알았는데.|고블린에 점액까지… 무언가가 놈들을 불러 모으고 있다.',
+      ranger: '의뢰서엔 조용한 초원이라고 적혀 있었는데.|고블린에 점액이라… 보수를 다시 따져 봐야겠군.',
+      mage: '이 초원의 고블린은 기록보다 몇 배는 많아요.|점액까지 들끓다니… 초원의 마력이 어딘가 뒤틀렸어요.',
+      priest: '순례자들이 기도하며 지나던 초원이었는데…|이 초원도 신의 손길에서 멀어진 걸까요.',
+      gunner: '조용한 초원이라더니.|…총알이 모자라겠군.',
+    },
+    2: {
+      knight: '한 번도 무너진 적 없는 성채였다.|그 성벽 안을 망자들이 지키고 있다니…|이 냄새, 오래 묵은 시체다.',
+      ranger: '썩은 내가 진동하는군.|죽은 지 한참 된 놈들이 아직 걸어 다닌다.|이런 건 의뢰서에 없었어.',
+      mage: '난공불락으로 기록된 성채예요.|그런데 성벽 안이 망자로 가득해요.|이 악취… 마력까지 썩어 들어가고 있어요.',
+      priest: '이 냄새… 아무도 이들을 묻어 주지 않았군요.|잠들지 못한 이들이 성채를 헤매고 있어요.',
+      gunner: '튼튼한 성채라더니, 지키는 건 송장들뿐이군.|묻을 땅은 넉넉해 보이는데.',
+    },
+    3: {
+      knight: '오크와 칼을 맞대 본 적은 많다.|저건 투지가 아니다.|겁에 질린 채 미쳐 날뛰는 눈이군.',
+      ranger: '사냥감 눈은 많이 봐 왔지.|저놈들, 겁에 질려 미쳐 버린 짐승 눈을 하고 있어.',
+      mage: '오크가 호전적이라는 건 잘 알려져 있지만…|저건 투지가 아니에요.|공포가 저들을 광기로 몰아넣고 있어요.',
+      priest: '저들의 눈에 두려움밖에 없어요.|싸우고 싶어서 싸우는 게 아니에요.|두려움이 저들을 미치게 만들고 있어요.',
+      gunner: '덤벼드는 놈 치고 눈이 비었군.|겁먹은 놈이 제일 막 나가지.',
+    },
+    4: {
+      knight: '…여기가 왕도라고?|성벽도, 거리도 전부 재에 묻혔군.',
+      ranger: '의뢰인이 있다던 왕도가 이 꼴이라니.|…보수 받을 곳은 남아 있으려나.',
+      mage: '서고에서 본 왕도의 그림과 전혀 달라요.|거리 전체가 재로 덮여 있어요… 대체 무엇이 탄 거죠?',
+      priest: '왕도마저 재에 묻혀 버렸네요.|이곳에서 드리던 기도는 모두 어디로 갔을까요.',
+      gunner: '왕도라더니, 잿더미로군.|불씨 하나 안 남았어.',
+    },
+  };
+  let pend = null;                                   // { at, stage }
+  const busy = () => (typeof TRUTH !== 'undefined' && TRUTH.busy && TRUTH.busy()) || (typeof RUIN !== 'undefined' && RUIN.busy && RUIN.busy()) || !!G.trans || !!G.tut;
+  function queue(st, delay) { const D = G.dun; if (!D || D.omenSaid || !LINES[st]) return; D.omenSaid = true; pend = { at: time + delay, stage: st, dun: D, room: D.cur }; }
+  function tick() { if (!pend || !G || G.dun !== pend.dun) { if (pend && G && G.dun !== pend.dun) pend = null; return; }
+    if (time < pend.at || mode !== 'play' || busy()) return;
+    { const R = G.dun.cur; if (R !== pend.room && !(R && R.cleared && !G.enemies.some(e => !e.dead && !isDummy(e)))) return; } // v4.22 그 사이 다른 방으로 옮겼으면 싸움이 없는 방에서만 (전투 중 · 보스전 중에 끼어들지 않게)
+    const L = LINES[pend.stage], t = (L[G.cls] || L.knight); pend = null; TRUTH.talk(t.split('|').map(x => ['me', x])); }
+  return { queue, tick, LINES };
+})();
+{ const o = roomClear; roomClear = function () { const R = G && G.dun && G.dun.cur, r = o.apply(this, arguments); try { if (R && R.cleared && G.stage >= 1 && G.stage <= 3 && ['combat', 'survive', 'elite'].includes(R.type)) OMEN.queue(G.stage, 0.9); } catch (e) { console.error(e); } return r; }; }
+{ const o = enterRoom; enterRoom = function (R) { const r = o.apply(this, arguments); try { if (G && G.stage === 4 && R && R.type === 'start') OMEN.queue(4, 2.4); } catch (e) { console.error(e); } return r; }; }
+{ const o = update; update = function () { const r = o.apply(this, arguments); try { OMEN.tick(); } catch (e) { console.error(e); } return r; }; }

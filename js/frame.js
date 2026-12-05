@@ -10,19 +10,19 @@
   function bossDefeated(b) {
     if (G.sqz && !G.sqz.out) { G.sqz.out = true; G.sqz.outT = 0; } // v2.40 방책이 다시 하늘로 걷힌다
     rec(`boss_${G.cls}_${G.stage}`); { const P = G.player; if (P.hp <= 1) recOnce('u_glass'); if (G.hitStage !== G.stage) recOnce('u_staff'); if (G.stage === 1 && time - (G.stT0 || 0) < 480) recOnce('u_candle'); if (G.stage === 4) { const n = ['knight', 'ranger', 'mage', 'priest', 'gunner'].filter(c => (SAVE.rec[`boss_${c}_4`] || 0) > 0).length; SAVE.rec.cls4 = n; unlockCheck(); } } // v2.36 해금 기록 { const onFl = new Set(G.loot.filter(l => l.type === 'relic' && l.life > 0).map(l => l.relic)), left = Object.keys(RELICS).filter(k => !hasRelic(k) && !relicLocked(k) && !onFl.has(k)); if (left.length) { const l0 = G.loot.length; spawnLoot('relic', b.x, b.y - 4); const L1 = G.loot[l0]; if (L1) L1.relic = pick(left); } else { G.crystal += 2; lootFeed('유물이 더 없다 — 정령의 결정 +2', '#9fd2ff'); } } // v2.07 보스 유물
-    if (G.bossClean) { G.bossClean = false; rec('nohit'); rec(`nohit_${G.cls}_${G.stage}`); spawnLoot('medal', b.x, b.y); lootFeed('한 번도 맞지 않고 쓰러뜨렸다 — 잿빛 훈장', '#ffd34d', 3500); } // v2.02
+    if (G.bossClean) { G.bossClean = false; rec('nohit'); rec(`nohit_${G.cls}_${G.stage}`); spawnLoot('medal', b.x, b.y); lootFeed('한 번도 피격당하지 않고 처치했습니다. 잿빛 훈장을 얻었습니다.', '#ffd34d', 3500); } // v2.02
     window.AudioSys.setMood('victory', true);
     slowmo = 1.6; flashT = 0.2; flashColor = '#ffffff';
     G.vortex = null; G.tele = []; G.akRings = [];
     { const R = G.dun && G.dun.cur; if (R) { for (let i = 0; i < 3; i++) { const l0 = G.loot.length; spawnLoot('hue', b.x, b.y); if (G.loot[l0]) G.loot[l0].hue = G.stage === 4 ? pick(['r', 'b', 'g']) : R.hue; } startPaint(R, b.x, b.y); } } // v2.34 원색의 심장 · 색 물결
     G.enemies.forEach(e => { if (!e.dead && e !== b) killEnemy(e, true); });
     const endS = END.onBossDefeat(b); // v2.54 잿빛 왕: 붉은 출구 대신 굳은 몸 앞에 떨어진 왕관
-    banner(G.stage < lastStage() ? `STAGE ${G.stage} 보스 처치` : `${STG().boss} 처치`, endS ? '전리품 상자를 열어라 · 떨어진 왕관을 주워라' : '전리품 상자를 열어라 · 탐색을 마치면 붉은 출구로');
+    banner(`${STG().boss} 처치` /* v4.15 모든 장 보스 이름 + 처치 */, endS ? '' : '전리품 상자를 여십시오. 탐색을 마치면 붉은 출구로 이동하십시오.');
     { const R = G.dun.cur; R.cleared = true; G.rs.state = 'done'; sealRoom(false); if (R.exitP && !endS) R.exit = R.exitP; } // v1.01: 보스를 잡아도 바로 넘어가지 않는다
     const n = (G.stage === 3 ? (Math.random() < 0.25 ? 3 : 2) : Math.random() < 0.25 ? 2 : 1);
     G.newItems = []; const items = [];
     for (let i = 0; i < n; i++) items.push(makeItem(G.cls, G.stage === 3 ? { grade: rollGradeW([50, 42, 7.7, 0.3]), legendFx: 'tusk' } : {}));
-    G.dun.cur.chest = { x: CX, y: G.dun.cur.remains ? CY + 74 : CY - 10, opened: false, kind: 'boss', items, fall: 1 }; // v2.54 흔적이 있으면 그 앞에 // v0.98: 보스 장비는 하늘에서 떨어지는 상자로
+    if (!endS) G.dun.cur.chest = { x: CX, y: G.dun.cur.remains ? CY + 74 : CY - 10, opened: false, kind: 'boss', items, fall: 1 }; else G.newItems.push(...items); // v4.17 마지막 방은 상자 없이 곧바로 엔딩 컷신 — 장비는 결과 화면에서 바로 받음 // v2.54 흔적이 있으면 그 앞에 // v0.98: 보스 장비는 하늘에서 떨어지는 상자로
     if (Math.random() < 0.4) G.crystal++;
     if (G.stage === 3) G.crystal++;
     G.clear = true;
@@ -40,14 +40,14 @@
   }
   let resultShowAll = false, resultWin = false;
   function failPlace() { // v3.19 실패 장소: 프롤로그 · 기록 보관소 · 도박장처럼 ROOM_N에 없는 곳은 장소 이름으로, 던전은 STAGE + 방 이름
-    const D = G.dun, R = D && D.cur; if (!R) return `STAGE ${G.stage}`;
+    const D = G.dun, R = D && D.cur; if (!R) return STG().n;
     if (R.type === 'home') return typeof HOME !== 'undefined' ? HOME.name(R.cls || G.cls) || '시작 장소' : '시작 장소';
     if (R.type === 'archive') return '코코아의 기록 보관소';
     if (R.type === 'den') return '영수 · 명수의 안전 놀이터';
     if (R.type === 'ruin') return RUIN.name(); // v3.20 유폐된 지하 유적 · 용의 유적
-    return ROOM_N[R.type] ? `STAGE ${G.stage} ${ROOM_N[R.type]}` : `STAGE ${G.stage}`;
+    return ROOM_N[R.type] ? `${STG().n} ${ROOM_N[R.type]}` : STG().n;
   }
-  function showResult(win, quit) {
+  function showResult(win, quit) { if (typeof DAYC !== 'undefined' && DAYC.on()) DAYC.drop(); // v4.04 낮의 도시에서 포기해도 상태가 남지 않게
     mode = 'result'; resultWin = win;
     window.AudioSys.setMood(win ? 'victory' : 'title', true);
     G.lostItems = SAVE.inv.length;
@@ -67,7 +67,7 @@
     { let n = $('resNight'); if (!n) { n = document.createElement('div'); n.id = 'resNight'; n.style.cssText = 'font-size:11px;color:#a89a84;letter-spacing:1px;margin-bottom:2px'; $('resTitle').before(n); } n.textContent = `영원한 어둠의 땅 · ${SAVE.runs}번째 밤`; } // v3.23 회차 = 밤
     $('resTitle').style.color = win ? 'var(--gold-l)' : '#ff7070';
     const chMsg = newChronicle ? ` · [전서 기록: ${newChronicle.label}]` : '';
-    $('resSub').textContent = win ? `STAGE ${Array.from({ length: G.stage }, (_, i) => i + 1).join(' · ')} 돌파 · 처치 수 ${G.kills} · ${opened ? '오크 부락이 열렸습니다 — 다음 원정은 STAGE 3까지 이어집니다' : '다음 원정은 다시 빈손으로 시작합니다'}${chMsg}` : `${failPlace()}에서 ${quit ? '원정을 포기했습니다' : '쓰러졌습니다'} · 장비 ${G.lostItems}개와 모든 재료·골드를 잃었습니다`;
+    $('resSub').textContent = win ? `${Array.from({ length: G.stage }, (_, i) => stName(i + 1)).join(' · ')} 돌파 · 처치 수 ${G.kills} · ${opened ? `${stName(3)}이 열렸습니다. 다음 원정은 ${stName(3)}까지 이어집니다.` : '다음 원정은 다시 빈손으로 시작합니다'}${chMsg}` : `${failPlace()}에서 ${quit ? '원정을 포기했습니다' : '쓰러졌습니다'} · 장비 ${G.lostItems}개와 모든 재료·골드를 잃었습니다.`;
     if (G.newUnl && G.newUnl.length) $('resSub').textContent += ' · 새로 열림: ' + G.newUnl.map(id => { const u = UNLOCKS.find(x => x.id === id); if (id.startsWith('w:')) { const [, c, i] = id.split(':'), W0 = wcat(c)[+i]; return `${GRADES.find(x => x.k === W0.grade).n} 무기 「${W0.name}」`; } return u && u.kind === 'r' ? RELICS[u.key].n : id; }).join(', ') + ' (코코아의 기록 보관소)'; // v2.29
     renderResultItems(win);
     $('ovResult').classList.add('on');
@@ -203,8 +203,9 @@
     if (dbgK('o', '무적 켜기 / 끄기')) { GOD_MODE = !GOD_MODE; lootFeed(GOD_MODE ? '테스트 — 무적 켜짐' : '테스트 — 무적 꺼짐', GOD_MODE ? '#9fd2ff' : '#9a8f8a', 2500); sfx('blip'); } // v2.40 테스트: 무적 켜기·끄기
     if (dbgK('y', 'RGB? 장비 + 빨강 조각 +10')) { const P = G.player; spawnLoot('gear', P.x + 30, P.y, makeRBY(G.cls)); hueGain('r', 10); lootFeed('테스트 — RGB? · 색 조각 +10', '#ff2a2a', 2500); } // v2.40 테스트: RGB? 떨어뜨림 + 색 조각
     if (dbgK('b', '보스 방으로') && !G.clear && G.dun.cur.type !== 'boss') debugToBoss();
+    if (dbgK('e', '봉인 제단 방으로 (열쇠 2개 · 다시 누르면 처음부터)') && !G.clear && !G.trans && !G.cine && !ALTAR.cs() && G.dun && !G.dun.forge && !G.dun.home) debugToSeal(); // v4.15 테스트: 봉인 제단 · 컷신 확인
     if (dbgK('r', '휴게방(비스트로)으로') && !G.clear && !G.trans && !G.cine) debugToRest(); // v3.10 테스트: 휴게방으로
-    if (dbgK('sd5', '잊힌 틈새로 (생명의 제단 · 피의 제단 다시 쓰기)') && !G.clear && !G.trans && !G.cine && typeof BLOODALT !== 'undefined') BLOODALT.debugTo(); // v3.26 테스트: 잊힌 틈새로
+    if (dbgK('sd5', '잊힌 틈새로 (생명의 제단 · 피의 제단 다시 사용하기)') && !G.clear && !G.trans && !G.cine && typeof BLOODALT !== 'undefined') BLOODALT.debugTo(); // v3.26 테스트: 잊힌 틈새로
     if (dbgK('sd6', '선조의 결투장 드나들기 (3장 아니면 3장으로 건너뛴 뒤)') && !G.clear) TRUTH3.debugAnc(); // v3.54 테스트
     if (dbgK('c', '용의 유적 드나들기') && !G.clear && !G.trans && !G.cine) RUIN.debugEnter(); // v3.20 테스트: 용의 유적으로 (Shift+C · 안에서 다시 누르면 나옴)
     if (dbgK('j', '교단의 갱도로 바로 가기') && !G.clear && !G.trans && !G.cine) RUIN.debugMine(); // v3.20 테스트: 갱도 (유적 밖이면 유적에 들어간 뒤 갱도로)
@@ -689,7 +690,7 @@
 
 // ==================================================================== 14_rig.js
 'use strict';
-// 잿빛 왕관 토벌대 — 14_rig.js : 일반 몹 부위 리그(머리·몸·팔다리 분리 애니메이션)
+// 잿빛 왕관 원정대 — 14_rig.js : 일반 몹 부위 리그(머리·몸·팔다리 분리 애니메이션)
 // index.html이 js/ 파일을 번호 순서대로 불러온다. 모든 파일이 같은 전역 스코프를 함께 쓴다(예전 game.js 한 덩어리를 그대로 나눔).
 
   // ================================================================ v1.54 일반 몹 부위 리그 — 엘리트·보스처럼 머리·몸통·팔·다리를 2px 칸 단위로 따로 움직인다
@@ -800,7 +801,7 @@
   const nmAuraOf = e => e.orc === 'krugash' ? (e.freed ? null : ['#ff5a2a', 2]) /* v2.84 저주가 풀린 크루가쉬는 붉은 기운 없음 */ : NM_AURA[e.type];
   function withAura(e, col, fn) { // 여러 부위로 그리는 보스(점액왕·잿빛 왕)
     if (e.flash > 0 || e.dead || (e.fadeA != null && e.fadeA < 0.5)) return fn();
-    pxAura(e, col, 2, 360, 80, e.x, e.y, fn); // v2.50 보스도 두 칸까지만 (과하게 퍼지지 않게)
+    pxAura(e, col, 2, 280, 80, e.x, e.y, fn); // v2.50 보스도 두 칸까지만 (과하게 퍼지지 않게)
   }
   function drawNM(e, key, pal, x, y, o, white, al, ex) {
     const mk = walkMap(key, o.wf); pal = pal || key; e.tall = MAPS[key].length * 2 + 4; // 이름표·경고 표시 높이를 새 도트 키에 맞춤
@@ -900,7 +901,7 @@
     else if (e.type === 'mordred') drawMordred(e, ya, al);
     else if (e.type === 'queen') drawQueen(e, ya, al);
     else if (e.type === 'exec') drawExec(e, ya, al);
-    else if (e.type === 'boss' && e.kind === 'ashking') withAura(e, '#ff8a3a', () => drawAshKing(e, ya, al));
+    else if (e.type === 'boss' && e.kind === 'ashking') withAura(e, '#f03a26' /* v4.19 잿빛 왕 불은 붉은색 */, () => drawAshKing(e, ya, al));
     else if (e.type === 'boss' && e.kind === 'slimeking') withAura(e, '#7ae0ff', () => { drawSlimeKing(e, ya, al); TRUTH.belly(e); }); // v2.46 보스 오오라
     else if (INV_DRAW[e.type]) invDraw(e, ya, al, white); // v2.43 난입자 (공격 모션 포함)
     else if (e.type === 'grider') GSEMI.withLine(e, al, () => GSEMI.drawRider(e, ya, al)); // v3.30 준엘리트 외곽선
@@ -1120,7 +1121,7 @@
     P.x = snap2(P.x); P.y = snap2(P.y); P.blade = P.bladeShow; if (P.blade2 != null) P.blade2 = P.blade2Show;
     ASH_DRAW = SAVE.skin === 'ash' && skinOpen(); STEALTH_DRAW = G.player.stealthT > 0; // v1.99 잿불 외형 · v2.05 숨기
     SWAP_DRAW = SWAPFX.on(); // v3.25 무기 바꾸기 모션
-    try { drawPlayerInner(); if (SWAP_DRAW) { SWAP_DRAW = false; SWAPFX.post(); } } finally { SWAP_DRAW = false; PPOSE = null; ASH_DRAW = false; STEALTH_DRAW = false; ROLL_HIDEW = false; P.rollGY = null; P.x = ox; P.y = oy; P.blade = ob; P.blade2 = ob2; }
+    try { drawPlayerInner(); if (!STEALTH_DRAW && typeof engPrism === 'function') engPrism(P); /* v4.07 빛의 각인 결정 */ if (SWAP_DRAW) { SWAP_DRAW = false; SWAPFX.post(); } } finally { SWAP_DRAW = false; PPOSE = null; ASH_DRAW = false; STEALTH_DRAW = false; ROLL_HIDEW = false; P.rollGY = null; P.x = ox; P.y = oy; P.blade = ob; P.blade2 = ob2; }
   }
   function drawPlayerInner() {
     if (G.cls === 'ranger') return drawRanger();
@@ -1418,7 +1419,7 @@
     const v = G && G.vortex; if (!v) return;
     const P = G.player, out = Math.hypot(P.x - v.cx, P.y - v.cy) > v.r;
     const shr = v.t < v.shrink, hold = !shr && v.t < v.shrink + v.hold;
-    if (shr || hold) { const left = shr ? v.shrink - v.t + v.hold : v.shrink + v.hold - v.t, txt = (shr ? '칠흑의 장막이 조여 온다 ' : '칠흑의 장막 ') + left.toFixed(1) + 's'; ctx.font = '9px Galmuri9'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(txt, VW / 2 + 1, 151); ctx.fillStyle = '#ff9aa8'; ctx.fillText(txt, VW / 2, 150); }
+    if (shr || hold) { const left = shr ? v.shrink - v.t + v.hold : v.shrink + v.hold - v.t, txt = (shr ? '칠흑의 장막이 조여 온다. ' : '칠흑의 장막 ') + left.toFixed(1) + 's'; ctx.font = '9px Galmuri9'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(txt, VW / 2 + 1, 151); ctx.fillStyle = '#ff9aa8'; ctx.fillText(txt, VW / 2, 150); }
     if (out) { ctx.font = 'bold 12px Galmuri11'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('장막 안으로!', VW / 2 + 1, 167); ctx.fillStyle = Math.floor(time * 6) % 2 ? '#ffffff' : '#ff6070'; ctx.fillText('장막 안으로!', VW / 2, 166); }
   }
   function drawTorches() {
@@ -1596,7 +1597,7 @@ void main() {
     for (const l of G.loot) { const c = l.type === 'gear' ? hexRgb(gradeOf(l.it).c) : LOOT[l.type].light; lights.push({ x: l.x, y: l.y - 6, r: l.type === 'gear' ? 60 : 26, a: 0.55, c, ca: l.type === 'gear' ? 0.22 : 0.12 }); }
     for (const pr of G.mproj) lights.push({ x: pr.x, y: pr.y, r: pr.kind === 'fireball' ? 60 : pr.big ? 40 : 28, a: 0.7, c: pr.kind === 'fireball' ? '255,140,60' : '190,120,255', ca: 0.22 });
     if (G.meteor) { const m = G.meteor, k = Math.min(1, m.t / m.dur); lights.push({ x: m.x, y: m.y, r: m.fell ? 200 : 60 + 80 * k, a: m.fell ? 1 - m.post / 0.7 : 0.6, c: '255,140,60', ca: m.fell ? 0.4 * (1 - m.post / 0.7) : 0.12 + 0.12 * k }); }
-    for (const f of G.fx) if (f.kind === 'muzzle') lights.push({ x: f.x, y: f.y, r: 50 * f.s, a: f.t / f.max, c: '255,200,120', ca: 0.35 * f.t / f.max });
+    for (const f of G.fx) if (f.kind === 'muzzle') lights.push({ x: f.x, y: f.y, r: 50 * f.s, a: f.t / f.max, c: f._ak ? '255,80,60' /* v4.19 잿빛 왕 불빛은 붉게 */ : '255,200,120', ca: 0.35 * f.t / f.max });
     if (G.player.miracleT > 0 || G.player.shieldT > 0) lights.push({ x: G.player.x, y: G.player.y - 10, r: 60, a: 0.6, c: '255,225,140', ca: 0.18 });
     if (G.cls === 'mage' && !G.player.dead) { const tp = staffTip(); lights.push({ x: tp.x, y: tp.y, r: G.player.state === 'cast' ? 70 : 30, a: 0.5, c: G.player.state === 'cast' ? '255,150,70' : '190,120,255', ca: 0.12 }); }
     { const t = 0; /* v3.19 전설 무기 광채(빛) 삭제 */ if (t === 3 && !G.player.dead) lights.push({ x: G.player.x, y: G.player.y - 14, r: 70, a: 0.5, c: LEGEND_FX_COL[G.cls].c, ca: 0.12 + 0.04 * Math.sin(time * 6) }); }
@@ -1768,20 +1769,22 @@ void main() {
   // v3.21 좌우 벽은 캐릭터를 가림: 바닥 그림(floor)의 좌우 벽 띠를 캐릭터 위에 한 번 더 그림 (초원 · 시작 장소 · 대장간 · 유적 · 도박장 · 실험실 · 기록 보관소처럼 따로 그리는 방은 제외 · 옆문 자리는 비움)
   // v3.25 주인공 집중 조명 (어두운 실내 전부: 용의 유적 · 갱도 · 교단 본거지 · 은신처/도박장 · 실험실 · 기록 보관소 · 대장간 · 예배당): 발밑 바닥에 넓고 옅게 깔리는 빛 웅덩이 — 바닥 층에서 그려 캐릭터 위를 덮지 않음 · 2px 칸 · 월드에 고정된 4×4 망점으로 3단계
   const SPOT = { r: 76, ry: 0.62, al: [0, 0.68, 0.8, 0.92], c: [1.0, 0.93, 0.8] }; let spotCv = null; // v3.25 소프트 라이트로 깔기: 0.5 = 그대로 · 높을수록 밝게 · 새까만 곳(바깥 어둠 · 외곽선)은 밝아지지 않음
+  const SPOT_CV = {}; // v4.11 디더 위치(4×4)마다 한 번만 그려 두고 재사용 (매 프레임 칸마다 다시 계산하던 것)
   function spotPool() { const P = G.player; if (!P || P.dead) return;
-    const R = SPOT.r, RY = Math.round(R * SPOT.ry), w = R * 2 + 1, h = RY * 2 + 1;
-    if (!spotCv || spotCv.width !== w) { [spotCv] = mkCanvas(w, h); spotCv.g = spotCv.getContext('2d'); spotCv.im = spotCv.g.createImageData(w, h); }
-    const B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], cx = Math.round(P.x / 2), cy = Math.round(P.y / 2), d = spotCv.im.data, [cr, cg, cb] = SPOT.c;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const dx = (i - R) / R, dy = (j - RY) / RY, q = Math.sqrt(dx * dx + dy * dy), k = (j * w + i) * 4;
-      if (q >= 1) { d[k + 3] = 0; continue; } const f = Math.pow(1 - q, 1.25) * 3, t = (B4[(cy + j) & 3][(cx + i) & 3] + 0.5) / 16, lv = Math.min(3, Math.floor(f + t)), a = SPOT.al[lv];
-      if (!lv) { d[k + 3] = 0; continue; } d[k] = 255 * (0.5 + (a - 0.5) * cr); d[k + 1] = 255 * (0.5 + (a - 0.5) * cg); d[k + 2] = 255 * (0.5 + (a - 0.5) * cb); d[k + 3] = 255; }
-    spotCv.g.putImageData(spotCv.im, 0, 0);
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'soft-light'; ctx.drawImage(spotCv, (cx - R) * 2, (cy - RY) * 2, w * 2, h * 2); ctx.restore(); }
+    const R = SPOT.r, RY = Math.round(R * SPOT.ry), w = R * 2 + 1, h = RY * 2 + 1, cx = Math.round(P.x / 2), cy = Math.round(P.y / 2), key = ((cy & 3) << 2) | (cx & 3);
+    let cv = SPOT_CV[key];
+    if (!cv) { [cv] = mkCanvas(w, h); const gg = cv.getContext('2d'), im = gg.createImageData(w, h), d = im.data, [cr, cg, cb] = SPOT.c, B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const dx = (i - R) / R, dy = (j - RY) / RY, q = Math.sqrt(dx * dx + dy * dy), k = (j * w + i) * 4;
+        if (q >= 1) { d[k + 3] = 0; continue; } const f = Math.pow(1 - q, 1.25) * 3, t = (B4[(cy + j) & 3][(cx + i) & 3] + 0.5) / 16, lv = Math.min(3, Math.floor(f + t)), a = SPOT.al[lv];
+        if (!lv) { d[k + 3] = 0; continue; } d[k] = 255 * (0.5 + (a - 0.5) * cr); d[k + 1] = 255 * (0.5 + (a - 0.5) * cg); d[k + 2] = 255 * (0.5 + (a - 0.5) * cb); d[k + 3] = 255; }
+      gg.putImageData(im, 0, 0); SPOT_CV[key] = cv; }
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'soft-light'; ctx.drawImage(cv, (cx - R) * 2, (cy - RY) * 2, w * 2, h * 2); ctx.restore(); }
   const indoorDark = () => { const D = G && G.dun, R = D && D.cur; if (!R) return false; return !!(D.forge || D.den || D.lab || D.ruin || ['den', 'lab', 'archive', 'forge', 'ruin', 'chapel'].includes(R.type) || (typeof RUIN !== 'undefined' && RUIN.on()) || (typeof DEN !== 'undefined' && DEN.on && DEN.on())); };
   const SKSHAKE = { t: 0, max: 0.3, n: 0, dx: 0, dy: 0, last: 0 };
   function skShake(n, ang) { const A = Math.min(10, n * 0.7); if (A < SKSHAKE.n * (SKSHAKE.t / SKSHAKE.max)) return; SKSHAKE.n = A; SKSHAKE.max = 0.18 + A * 0.02; SKSHAKE.t = SKSHAKE.max; SKSHAKE.dx = ang == null ? 0 : Math.cos(ang); SKSHAKE.dy = ang == null ? 1 : Math.sin(ang); } // v3.25 화면 흔들림은 v1.07부터 꺼 두었음 — 기사 레전더리 기술(별의 서약 · 처형)에서만 켬
   function sideClip(fn) { // v3.25 2~4장 방: 캐릭터 · 적 · 시체를 좌우 벽 안쪽(옆문 자리는 열어 둠)으로만 그림
-    const D = G && G.dun, R = D && D.cur; if (R && R.type === 'home' && typeof HOME !== 'undefined' && HOME.side) { const [x0, x1] = HOME.side(R); ctx.save(); ctx.beginPath(); ctx.rect(x0, A.y0 - 600, x1 - x0, A.y1 - A.y0 + 1200); ctx.clip(); try { return fn(); } finally { ctx.restore(); } } // v3.97 시작 장소: 좌우 벽 밖으로 나온 무기 · 몸은 벽에 가려짐 if (!R || G.stage === 1 || D.forge || D.home || D.ruin || D.den || D.lab || ['home', 'archive', 'lab', 'den', 'forge', 'ruin'].includes(R.type)) return fn();
+    const D = G && G.dun, R = D && D.cur; if (R && R.type === 'home' && typeof HOME !== 'undefined' && HOME.side) { const [x0, x1] = HOME.side(R); ctx.save(); ctx.beginPath(); ctx.rect(x0, A.y0 - 600, x1 - x0, A.y1 - A.y0 + 1200); ctx.clip(); try { return fn(); } finally { ctx.restore(); } } /* v3.97 시작 장소: 좌우 벽 밖으로 나온 무기 · 몸은 벽에 가려짐 */
+    if (!R || G.stage === 1 || D.forge || D.home || D.ruin || D.den || D.lab || ['home', 'archive', 'lab', 'den', 'forge', 'ruin'].includes(R.type)) return fn();
     ctx.save(); ctx.beginPath(); ctx.rect(A.x0, A.y0 - 600, A.x1 - A.x0, A.y1 - A.y0 + 1200);
     for (const d of ['w', 'e']) if (R.doors && R.doors[d] != null && !(typeof hiddenDoor === 'function' && hiddenDoor(R, d))) { const p = DOOR[d].y; ctx.rect(d === 'w' ? A.x0 - 120 : A.x1, p - 30, 120, 60); }
     ctx.clip(); try { return fn(); } finally { ctx.restore(); } }
@@ -2544,11 +2547,11 @@ void main() {
     if (typeof TOUCH !== 'undefined' && TOUCH.on) return `<div class="kt">터치 조작</div>
       <div class="kr">${k('왼쪽 끌기', '이동')}${k('공격', '가까운 적 자동 조준')}${k('스킬', C.skill)}${G && G.cls === 'priest' ? '' : k('각성', C.awaken)}${k('점멸', '회피')}</div>
       <div class="kr">${k('F', '상호작용')}${k('지도', '방 지도·순간이동')}${k('가방', '장비')}${k('❚❚', '일시정지')}</div>
-      <div class="kh">적의 공격 직전에 점멸하면 퍼펙트 회피가 됩니다. 화면을 탭하면 그쪽으로 공격합니다.</div>`;
+      <div class="kh">적의 공격 직전에 점멸하면 퍼펙트 회피에 성공합니다. 화면을 탭하면 탭한 방향으로 공격합니다.</div>`;
     return `<div class="kt">조작 안내</div>
       <div class="kr">${k('WASD', '이동')}${k('좌클릭', '공격')}${k('우클릭', C.skill)}${G && G.cls === 'priest' ? '' : k('E', C.awaken)}${k('SPACE', '점멸')}</div>
       <div class="kr">${k('F', '상호작용')}${k('TAB', '지도')}${k('I', '장비')}${k('1~3', '무기')}${k('ESC', '일시정지')}${k('M', '음악')}</div>
-      <div class="kh">적의 공격 직전에 점멸하면 퍼펙트 회피가 됩니다. H 키로 이 안내를 열고 닫습니다.</div>`;
+      <div class="kh">적의 공격 직전에 점멸하면 퍼펙트 회피에 성공합니다. H 키로 이 안내를 열고 닫습니다.</div>`;
   }
   // v2.00 하트·방패 아이콘 (도트 7칸, 2배)
   const HEART_MAPS = {
@@ -2600,7 +2603,7 @@ void main() {
       if (sub !== hudPrev.phSub) { hudPrev.phSub = sub; $('phaseSub').textContent = sub; }
       updateBossKeys(); }
     { const R0 = G.dun && G.dun.cur; if (R0 && R0.type === 'archive') { const k = 'arch' + R0.fl; if (hudPrev.hearts !== k) { hudPrev.hearts = k; $('hearts').innerHTML = `<span class="f7" style="color:var(--quiet)">${ARCH.floorSub()}</span>`; } } } // v3.00
-    if (!(G.dun && G.dun.cur && G.dun.cur.type === 'archive') && hudPrev.hearts !== G.stage) { hudPrev.hearts = G.stage; $('hearts').innerHTML = `<span class="f7" style="color:var(--quiet)">STAGE ${G.stage} · ${STG().n}</span>`; }
+    if (!(G.dun && G.dun.cur && G.dun.cur.type === 'archive') && hudPrev.hearts !== G.stage) { hudPrev.hearts = G.stage; $('hearts').innerHTML = `<span class="f7" style="color:var(--quiet)">${STG().n}</span>`; }
     // 스킬: 공격 콤보 단계
     const step = G.cls === 'mage' ? (P.boltN || 0) % 3 : G.cls === 'gunner' ? (P.reload > 0 ? 0 : 3) : P.state === 'attack' ? P.combo + 1 : P.comboWin > 0 ? P.combo : 0;
     if (G.cls === 'gunner') setCnt('skA', gunMag() !== GUN_MAG ? P.ammo : null); else setCnt('skA', null);
@@ -2669,8 +2672,8 @@ void main() {
   function arcWeaponCell(c, i) { // v2.30 기록 보관소 무기 칸 · v2.31 해금 조건·진행도
     const W0 = wcat(c)[i], u = UNLOCKS.find(x => x.kind === 'w' && x.key === c + ':' + i), l10 = i === 10 && !leg2Open(c), lock = l10 || (u && !unlocked(u.id));
     const g = isUnc({ slot: 'weapon', wk: i }) ? UNCOMMON : GRADES.find(x => x.k === W0.grade), sk = W0.skill && W0.skill !== '—' ? stripEmoji(W0.skill) : '고유 기술 없음';
-    const cur = u ? Math.min(u.n, SAVE.rec[u.rec] || 0) : 0, cond = l10 ? `${({ knight: '기사로', ranger: '암살자로', mage: '마법사로', priest: '사제로', gunner: '거너로' })[c]} 4장 보스를 처치하면 열립니다.` : u ? (u.s || u.how) : '';
-    const sub = l10 ? '4장 보스 클리어' : lock ? `${u.how} ${cur}/${u.n}` : (u || i === 10) ? '해금됨' : '기본';
+    const cur = u ? Math.min(u.n, SAVE.rec[u.rec] || 0) : 0, cond = l10 ? `${({ knight: '기사로', ranger: '암살자로', mage: '마법사로', priest: '사제로', gunner: '거너로' })[c]} 잿빛 왕을 처치하면 열립니다.` : u ? (u.s || u.how) : '';
+    const sub = l10 ? '잿빛 왕 처치' : lock ? `${u.how} ${cur}/${u.n}` : (u || i === 10) ? '해금됨' : '기본';
     return `<div class="arcC${lock ? ' lock' : ''}" ${aTip(lock ? '???' : W0.name, lock ? cond : `<span style="color:${g.c}">${g.n}</span> · ${sk}`, lock ? '#9a8ea5' : g.c)}><img src="${weaponIconURL({ slot: 'weapon', cls: c, wk: i, grade: W0.grade })}"><span><span class="an" style="color:${lock ? '#8a8494' : g.c}">${lock ? '???' : W0.name}</span><span class="ac">${sub}</span>${lock && u ? `<span class="bar"><b style="width:${Math.round(cur / u.n * 100)}%"></b></span>` : ''}</span></div>`;
   }
   const TRUTH_ARC = [ // v2.58 기록 보관소 「진실」 — 내용은 11d_truth.js와 같게
@@ -2720,7 +2723,7 @@ void main() {
     else if (act === 'popClose') closePop();
     else if (act === 'back') showTitlePanel('main');
     else if (act === 'reset') {
-      if (!resetArmed) { resetArmed = true; btn.textContent = '정말 지우시겠습니까? 한 번 더 선택하면 지워집니다'; }
+      if (!resetArmed) { resetArmed = true; btn.textContent = '정말 삭제하시겠습니까? 한 번 더 선택하면 삭제됩니다.'; }
       else { SAVE = blankSave(); persist(); try { sessionStorage.setItem('acr_reset_done', '1'); } catch (e) { /* 무시 */ } location.reload(); } // v2.86 불러오기 때 채우는 저장 항목(weaponRolls 등)까지 다시 갖추도록 새로 불러옴 — 초기화 직후 출정하면 멈추던 문제
     }
     else if (act === 'resume') resume();
@@ -2744,8 +2747,8 @@ void main() {
   syncVol();
 
   function titleMats() {
-    const b = SAVE.best || 0, bst = Math.floor((b - 1) / 11) + 1, bp = b - (bst - 1) * 11, bs = b ? `STAGE ${bst} · ${bp === 11 ? 'BOSS' : 'PHASE ' + bp}` : '없음';
-    if ($('titleInfo')) $('titleInfo').innerHTML = `원정 완료 <b>${SAVE.clears}</b>${SAVE.clears3 ? ` (오크 부락 <b>${SAVE.clears3}</b>)` : ''} / 시도 <b>${SAVE.runs}</b> · 최고 도달 <b>${bs}</b><br>로그라이크 — 장비·재료는 한 번의 원정 동안만 유지되며, 쓰러지면 모두 잃습니다`;
+    const b = SAVE.best || 0, bst = Math.floor((b - 1) / 11) + 1, bp = b - (bst - 1) * 11, bs = b ? `${stName(bst)} · ${bp === 11 ? 'BOSS' : 'PHASE ' + bp}` : '없음';
+    if ($('titleInfo')) $('titleInfo').innerHTML = `원정 완료 <b>${SAVE.clears}</b>${SAVE.clears3 ? ` (오크 부락 <b>${SAVE.clears3}</b>)` : ''} / 시도 <b>${SAVE.runs}</b> · 최고 도달 <b>${bs}</b><br>로그라이크 — 장비·재료는 한 번의 원정 동안만 유지되며, 쓰러지면 모두 잃습니다.`;
   }
   function start() {
     ['ovTitle', 'ovResult', 'ovPause', 'ovRest', 'ovSelect', 'ovForge', 'ovInv'].forEach(id => $(id).classList.remove('on'));
@@ -2877,7 +2880,7 @@ void main() {
   function swapWeapon(i) {
     const P = G.player, it = myWeapons(G.cls)[i];
     if (!P || P.dead || G.trans) return;
-    if (!it) { lootFeed(`${i + 1}번 칸 비어 있음`, '#8a8090', 1200); sfx('blip', 0.6); return; }
+    if (!it) { lootFeed(`${i + 1}번 칸이 비어 있습니다.`, '#8a8090', 1200); sfx('blip', 0.6); return; }
     if (isEq(G.cls, it)) return;
     if (it.hold) { lootFeed('장착할 수 없는 무기입니다.', '#ff9a9a', 1400); sfx('blip', 0.6); return; } // v3.18 칼날카드
     if (!['idle', 'rattack'].includes(P.state)) { pressed[String(i + 1)] = true; return; } // 공격·기술 중이면 끝나고 바꾼다
@@ -2929,18 +2932,18 @@ void main() {
     if (TOUCH.on) { pxTip.el.classList.add('pin'); const hb = pxTip.el.querySelector('.tHold'); if (hb) { const on = e => { e.preventDefault(); TOUCH.dropHold = true; }, off = () => { TOUCH.dropHold = false; }; hb.addEventListener('touchstart', on, { passive: false }); hb.addEventListener('touchend', off); hb.addEventListener('touchcancel', off); hb.addEventListener('mousedown', on); hb.addEventListener('mouseup', off); hb.addEventListener('mouseleave', off); } } }
   const PN = x => +x.toFixed(2);
   const PAS_D = { // 보관 패시브 설명 (툴팁)
-    atkP: q => `공격력이 ${q.v}% 증가합니다.`, crit: q => `치명타 확률이 ${q.v}% 증가합니다.`, critDmg: q => `치명타 피해가 ${q.v}% 증가합니다.`, spd: q => `이동 속도가 ${q.v}% 증가합니다.`, cdr: q => `재사용 대기 시간이 ${q.v}% 감소합니다.`, gauge: q => `각성 게이지가 ${q.v}% 더 빨리 찹니다.`,
-    stun: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 기절시킵니다.`, stagger: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 경직시킵니다.`, slow: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 느리게 합니다.`, mochi: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 끈적이게 합니다.`,
-    reach3: q => `3타의 사거리가 ${PN(q.v * 100)}% 증가합니다.`, grogi: q => `적에게 쌓는 그로기가 ${PN(q.v * 100)}% 증가합니다.`, spinKb: q => `3타의 밀쳐내는 힘이 ${PN(q.v * 100)}% 강해집니다.`, bleed: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 출혈을 일으킵니다.`, bleed3: q => `3타가 맞으면 ${PN(q.p * 100)}% 확률로 출혈을 일으킵니다.`,
+    atkP: q => `공격력이 ${q.v}% 증가합니다.`, crit: q => `치명타 확률이 ${q.v}% 증가합니다.`, critDmg: q => `치명타 피해가 ${q.v}% 증가합니다.`, spd: q => `이동 속도가 ${q.v}% 증가합니다.`, cdr: q => `재사용 대기 시간이 ${q.v}% 감소합니다.`, gauge: q => `각성 게이지가 ${q.v}% 더 빨리 충전됩니다.`,
+    stun: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 기절시킵니다.`, stagger: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 경직시킵니다.`, slow: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 적의 이동 속도를 ${q.d}초 동안 감소시킵니다.`, mochi: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 점액으로 끈적이게 만들어 이동 속도를 감소시킵니다.`,
+    reach3: q => `3타의 사거리가 ${PN(q.v * 100)}% 증가합니다.`, grogi: q => `적에게 누적되는 그로기가 ${PN(q.v * 100)}% 증가합니다.`, spinKb: q => `3타의 밀쳐내는 힘이 ${PN(q.v * 100)}% 증가합니다.`, bleed: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 출혈을 일으킵니다.`, bleed3: q => `3타가 적중하면 ${PN(q.p * 100)}% 확률로 출혈을 일으킵니다.`,
     wallWave: () => '벽 근처에서 회피가 끝나면 작은 충격파가 일어납니다.', crumb: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 빵조각이 떨어집니다. 빵조각을 주우면 하트 반 칸을 회복하며, 챕터당 1개까지 떨어집니다.`, kcd: q => `K 스킬의 재사용 대기 시간이 ${PN(q.v * 100)}% 감소합니다.`, exec: q => `체력이 30% 미만인 적에게 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`,
-    bone: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 뼈다귀가 다음 적에게 날아갑니다.`, deflectAtk: q => `공격하는 동안 ${PN(q.p * 100)}% 확률로 투사체를 되받아칩니다.`, deflect: q => `${PN(q.p * 100)}% 확률로 투사체를 되받아칩니다.`, bind: q => `치명타가 터지면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 묶습니다.`,
-    focus4: q => `같은 적을 4번 맞히면 다음 한 방의 피해가 ${PN(q.v * 100)}% 증가합니다.`, pdInvis: q => `퍼펙트 회피에 성공하면 ${q.v}초 동안 은신합니다.`, cat: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 고양이 혼이 다음 적에게 날아갑니다.`,
-    burnPool: q => `마법탄이 ${PN(q.p * 100)}% 확률로 작은 불길을 남깁니다.`, fish: q => `방을 비우면 ${PN(q.p * 100)}% 확률로 물고기가 떨어집니다. 물고기를 주우면 하트 반 칸을 회복하며, 챕터당 1마리까지 떨어집니다.`, bounce: q => `마법탄이 ${PN(q.p * 100)}% 확률로 벽에 한 번 튕깁니다.`, blink: q => `점멸 거리가 ${PN(q.v * 100)}% 증가합니다.`,
-    wisp: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 도깨비불이 3초 동안 나타납니다.`, zap: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 옆의 적에게 번개가 튑니다.`, soup: () => '하트가 반 칸 이하일 때 방을 비우면 반 칸을 회복합니다. 챕터마다 1번 발동합니다.', mirror: q => `화염구가 ${PN(q.p * 100)}% 확률로 하나 더 나갑니다.`, meteor: q => `영혼박리 분신의 피해가 ${PN(q.v * 100)}% 증가합니다.`,
-    parry: q => `패링 판정 시간이 ${q.v}초 증가합니다.`, undead: q => `2장과 4장에서 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, carrot: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 당근이 떨어집니다. 당근을 주우면 하트 반 칸을 회복하며, 챕터당 1개까지 떨어집니다.`, wave3: q => `3타 충격파의 범위가 ${PN(q.v * 100)}% 넓어집니다.`, reliq: () => '치유할 때 성스러운 갑옷을 1칸 더 쌓을 수 있습니다. 챕터마다 1번 발동합니다.',
+    bone: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 뼈다귀가 다음 적에게 날아갑니다.`, deflectAtk: q => `공격하는 동안 ${PN(q.p * 100)}% 확률로 투사체를 되받아칩니다.`, deflect: q => `${PN(q.p * 100)}% 확률로 투사체를 되받아칩니다.`, bind: q => `치명타가 발생하면 ${PN(q.p * 100)}% 확률로 적을 ${q.d}초 동안 묶습니다.`,
+    focus4: q => `같은 적에게 공격이 4번 적중하면 다음 공격의 피해가 ${PN(q.v * 100)}% 증가합니다.`, pdInvis: q => `퍼펙트 회피에 성공하면 ${q.v}초 동안 은신합니다.`, cat: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 고양이 혼이 다음 적에게 날아갑니다.`,
+    burnPool: q => `마법탄이 ${PN(q.p * 100)}% 확률로 작은 불길을 남깁니다.`, fish: q => `방의 적을 모두 처치하면 ${PN(q.p * 100)}% 확률로 물고기가 떨어집니다. 물고기를 주우면 하트 반 칸을 회복하며, 챕터당 1마리까지 떨어집니다.`, bounce: q => `마법탄이 ${PN(q.p * 100)}% 확률로 벽에 한 번 튕깁니다.`, blink: q => `점멸 거리가 ${PN(q.v * 100)}% 증가합니다.`,
+    wisp: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 도깨비불이 3초 동안 나타납니다.`, zap: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 주변 적에게 번개가 전이됩니다.`, soup: () => '하트가 반 칸 이하일 때 방의 적을 모두 처치하면 하트 반 칸을 회복합니다. 챕터마다 1번 발동합니다.', mirror: q => `화염구가 ${PN(q.p * 100)}% 확률로 1개 더 발사됩니다.`, meteor: q => `영혼박리 분신의 피해가 ${PN(q.v * 100)}% 증가합니다.`,
+    parry: q => `패링 판정 시간이 ${q.v}초 증가합니다.`, undead: q => `무너진 성채와 잿빛 왕도에서 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, carrot: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 당근이 떨어집니다. 당근을 주우면 하트 반 칸을 회복하며, 챕터당 1개까지 떨어집니다.`, wave3: q => `3타 충격파의 범위가 ${PN(q.v * 100)}% 증가합니다.`, reliq: () => '치유할 때 성스러운 갑옷을 1칸 더 쌓을 수 있습니다. 챕터마다 1번 발동합니다.',
     lowAtk: q => `하트가 1칸 이하일 때 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, healShield: q => `치유할 때 ${q.v}초 동안 보호막이 생깁니다.`, miracle: q => `기적으로 되살아난 뒤 무적 시간이 ${q.v}초 증가합니다.`,
-    reload: q => `재장전 시간이 ${PN(q.v * 100)}% 감소합니다.`, close: q => `가까운 적(60px 안)에게 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, gbounce: q => `빗나간 탄이 ${PN(q.p * 100)}% 확률로 한 번 튕깁니다.`, still: q => `멈춰서 쏘면 피해가 ${PN(q.v * 100)}% 증가합니다.`, ammo: q => `장탄이 ${q.v}발 증가합니다.`,
-    boom: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 작은 폭발이 일어납니다.`, spikes: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 가시가 터집니다.`, burn: q => `공격이 맞으면 ${PN(q.p * 100)}% 확률로 화상을 입힙니다.`, grogiDmg: q => `그로기 상태인 적에게 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, lastShot: q => `마지막 탄의 피해가 ${PN(q.v * 100)}% 증가합니다.`,
+    reload: q => `재장전 시간이 ${PN(q.v * 100)}% 감소합니다.`, close: q => `가까운 적(60px 안)에게 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, gbounce: q => `빗나간 탄이 ${PN(q.p * 100)}% 확률로 한 번 튕깁니다.`, still: q => `제자리에 멈춰 발사하면 피해가 ${PN(q.v * 100)}% 증가합니다.`, ammo: q => `장탄이 ${q.v}발 증가합니다.`,
+    boom: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 작은 폭발이 일어납니다.`, spikes: q => `적을 처치하면 ${PN(q.p * 100)}% 확률로 가시가 사방으로 발사됩니다.`, burn: q => `공격이 적중하면 ${PN(q.p * 100)}% 확률로 화상을 입힙니다.`, grogiDmg: q => `그로기 상태인 적에게 주는 피해가 ${PN(q.v * 100)}% 증가합니다.`, lastShot: q => `마지막 탄의 피해가 ${PN(q.v * 100)}% 증가합니다.`,
   };
   const pasOf = (it, cls) => it && it.slot === 'weapon' && it.wk != null && it.cls === cls ? (PAS_T[cls] || {})[it.wk] || null : null;
   function pasLine(it, cls) { // 툴팁: 보관 시 효과
@@ -2966,7 +2969,7 @@ void main() {
     }
     const idx = myWeapons(cls).indexOf(it) + 1;
     const K = t => `<span class="key">${t}</span>`; // 키보드·마우스 키는 네모 칸으로
-    const keys = TOUCH.on ? [ok && !on ? '한 번 더 탭 — 장착' : on ? '장착 중' : `${CLASSES[it.cls].n} 전용 무기라 지금 직업으로는 쓸 수 없습니다.`] : [ok && !on ? `${K('좌클릭')} 장착` : on ? '장착 중' : `${CLASSES[it.cls].n} 전용 무기라 지금 직업으로는 쓸 수 없습니다.`, idx ? `${K(idx)} 게임 중 바꿔 들기` : '', invCanDrop() ? `${K('F')} 길게 누르거나 창 밖으로 끌어 놓아 버리기` : '', `${K('I')} ${K('ESC')} 닫기`].filter(Boolean);
+    const keys = TOUCH.on ? [ok && !on ? '한 번 더 탭 — 장착' : on ? '장착 중' : `${CLASSES[it.cls].n} 전용 무기라 지금 직업으로는 사용할 수 없습니다.`] : [ok && !on ? `${K('좌클릭')} 장착` : on ? '장착 중' : `${CLASSES[it.cls].n} 전용 무기라 지금 직업으로는 사용할 수 없습니다.`, idx ? `${K(idx)} 게임 중 무기 교체하기` : '', invCanDrop() ? `${K('F')} 길게 누르거나 창 밖으로 끌어 놓아 버리기` : '', `${K('I')} ${K('ESC')} 닫기`].filter(Boolean);
     return `<div class="dl"><div class="gr">${g.n} · ${slotName(it)}${on ? ' · 장착 중' : ''}</div><div class="nm">${it.name}${it.lv ? ` <b>+${it.lv}</b>` : ''}</div>
       <div class="mn">${main}</div>${it.opts.map(o => `<div class="op">${optText(o)}</div>`).join('')}${it.fx ? `<div class="fx">★ ${LEGEND_FX[it.fx].d}</div>` : ''}${itemExtra(it, cls)}${pasLine(it, cls)}
       ${it.lv || it.fail ? `<div class="rp">강화 +${it.lv || 0}${it.fail ? ` · 장인의 숨결 +${2 * it.fail}%` : ''}</div>` : ''}</div>${right}
@@ -3085,7 +3088,7 @@ void main() {
     });
   }
   function renderStages() {
-    $('stageTabs').innerHTML = Object.entries(STAGES).map(([k, S]) => `<button class="stg pf ${+k === STAGE ? 'sel' : ''}" data-st="${k}"><span class="sn">STAGE ${k}</span><b>${S.n}</b><span class="sd">${'★'.repeat(S.diff)}${'☆'.repeat(2 - S.diff)}</span><span class="ss">${S.sub} · 보스 ${S.boss}</span></button>`).join('');
+    $('stageTabs').innerHTML = Object.entries(STAGES).map(([k, S]) => `<button class="stg pf ${+k === STAGE ? 'sel' : ''}" data-st="${k}"><b>${S.n}</b><span class="sd">${'★'.repeat(S.diff)}${'☆'.repeat(2 - S.diff)}</span><span class="ss">${S.sub} · 보스 ${S.boss}</span></button>`).join('');
     $('stageTabs').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { setStage(+b.dataset.st); }));
   }
   function setStage(k) { if (!STAGES[k] || k === STAGE) return; STAGE = k; SAVE.lastStage = k; persist(); sfx('blip'); renderStages(); }
@@ -3117,12 +3120,12 @@ void main() {
   const fgGold = () => G ? G.gold : SAVE.gold;
   function fgPay(n) { SAVE.gold -= n; if (G) { G.gold -= n; if (G.committed) G.committed.gold -= n; } }
   function openForge(from, m) {
-    $('ovForge').dataset.m = m || 'all'; $('fgTitle').textContent = { enh: '모루 — 강화', roll: '숫돌 — 재련 (옵션 다시 굴리기)', salv: '용광로 — 분해' }[m] || '대장간 — 강화';
-    forgeFrom = from; forgeCls = G ? G.cls : CUR; forgeMsg = from === 'between' ? `<span class="ok">STAGE ${G.stage} 클리어 — 보스 전리품 획득</span>` : null; mode = 'forge';
+    $('ovForge').dataset.m = m || 'all'; $('fgTitle').textContent = { enh: '모루 — 강화', roll: '숫돌 — 재련 (옵션 재설정)', salv: '용광로 — 분해' }[m] || '대장간 — 강화';
+    forgeFrom = from; forgeCls = G ? G.cls : CUR; forgeMsg = from === 'between' ? `<span class="ok">${stName(G.stage)} 돌파 — 보스 전리품 획득</span>` : null; mode = 'forge';
     if (from === 'between' && G.newItems[0]) forgeSel = G.newItems[0].id;
     ['ovTitle', 'ovResult'].forEach(id => $(id).classList.remove('on'));
     $('fgTabs').style.display = from === 'between' || from === 'station' ? 'none' : '';
-    $('fgClose').innerHTML = (from === 'between' ? `STAGE ${G.stage + 1}로` : '닫기') + ' <span class="key kc">ESC</span>'; // v2.63 키캡
+    $('fgClose').innerHTML = (from === 'between' ? `${stName(G.stage + 1)}${josaRo(stName(G.stage + 1))}` : '닫기') + ' <span class="key kc">ESC</span>'; // v2.63 키캡
     $('fgClose').classList.toggle('primary', from === 'between');
     $('ovForge').classList.add('on'); renderForge();
   }
@@ -3195,12 +3198,12 @@ void main() {
   const salvageGain = it => ({ iron: [1, 2, 4, 6, 6][GI[it.grade]] + Math.floor((it.lv || 0) / 2), crystal: [0, 0, 1, 2, 3][GI[it.grade]] + ((it.lv || 0) >= 10 ? 1 : 0) });
   function doReroll() {
     const it = SAVE.inv.find(i => i.id === forgeSel); if (!it) return;
-    const c = rerollCost(it); if (fgGold() < c.gold || SAVE.mats.crystal < c.crystal) { sfx('block'); forgeMsg = '<span class="ng">재료가 부족합니다</span>'; renderForgeDetail(); return; }
+    const c = rerollCost(it); if (fgGold() < c.gold || SAVE.mats.crystal < c.crystal) { sfx('block'); forgeMsg = '<span class="ng">재료가 부족합니다.</span>'; renderForgeDetail(); return; }
     fgPay(c.gold); SAVE.mats.crystal -= c.crystal;
     const g = gradeOf(it), keep = it.opts.filter(o => o.cb), n = it.opts.length - keep.length, pool = OPTS.filter(o => !keep.some(k => k.k === o.k)), opts = keep.slice();
     for (let i = 0; i < n && pool.length; i++) { const o = pool.splice(randi(0, pool.length - 1), 1)[0]; opts.push({ k: o.k, v: optRoll(o, g) }); }
     it.opts = opts; if (it.efx) it.efx = pick(Object.keys(EFX).filter(k => k !== it.efx));
-    if (G) G.grindT = 1.6; persist(); sfx('drop'); forgeMsg = `<span class="ok">옵션을 다시 굴렸습니다${it.efx ? ` · 효과 「${EFX[it.efx].n}」` : ''}</span>`; renderForge();
+    if (G) G.grindT = 1.6; persist(); sfx('drop'); forgeMsg = `<span class="ok">옵션을 재설정했습니다${it.efx ? ` · 효과 「${EFX[it.efx].n}」` : ''}</span>`; renderForge();
     const d = $('fgDetail'); d.classList.remove('hitok', 'hitng'); void d.offsetWidth; d.classList.add('hitok');
   }
   function doSalvage() {
@@ -3216,7 +3219,7 @@ void main() {
     const it = SAVE.inv.find(i => i.id === forgeSel);
     if (!it || (it.lv || 0) >= enhCap()) return; // v2.40 대장간별 상한
     const c = enhCost(it.lv || 0);
-    if (SAVE.mats.iron < c.iron || SAVE.mats.crystal < c.crystal || fgGold() < c.gold) { sfx('block'); forgeMsg = '<span class="ng">재료가 부족합니다</span>'; renderForgeDetail(); return; }
+    if (SAVE.mats.iron < c.iron || SAVE.mats.crystal < c.crystal || fgGold() < c.gold) { sfx('block'); forgeMsg = '<span class="ng">재료가 부족합니다.</span>'; renderForgeDetail(); return; }
     SAVE.mats.iron -= c.iron; SAVE.mats.crystal -= c.crystal; fgPay(c.gold);
     const from = it.lv || 0, success = Math.random() * 100 < enhRate(it);
     if (success) {
@@ -3229,8 +3232,8 @@ void main() {
       forgeMsg = `<span class="ok">강화에 성공했습니다! +${from} → +${it.lv}${extra}</span>`; sfx('drop');
     } else {
       it.fail = (it.fail || 0) + 1;
-      let t = `강화에 실패했습니다 · +${from} 단계가 유지됩니다`;
-      if (from + 1 >= 10) { it.lv = from - 1; t = `강화에 실패했습니다 · +${from} → +${it.lv}`; }
+      let t = `강화에 실패했습니다. +${from} 단계가 유지됩니다.`;
+      if (from + 1 >= 10) { it.lv = from - 1; t = `강화에 실패했습니다. +${from} → +${it.lv}`; }
       forgeMsg = `<span class="ng">${t} · 장인의 숨결 +2%</span>`; sfx('hurt');
     }
     persist(); renderForge();
@@ -3402,7 +3405,7 @@ void main() {
 
 // ==================================================================== 17_main.js
 'use strict';
-// 잿빛 왕관 토벌대 — 17_main.js : 메인 루프 시작, 디버그(__proto), 전서·스테이지 진입 양피지
+// 잿빛 왕관 원정대 — 17_main.js : 메인 루프 시작, 디버그(__proto), 전서·스테이지 진입 양피지
 // index.html이 js/ 파일을 번호 순서대로 불러온다. 모든 파일이 같은 전역 스코프를 함께 쓴다(예전 game.js 한 덩어리를 그대로 나눔).
 
   // ---------------------------------------------------------------- 루프
@@ -3438,12 +3441,12 @@ void main() {
       prologue: '불탄 변경 성채의 잿더미 속에서 깨어난 이름 없는 기사. 갑옷 안쪽에 새겨져 있던 문장은 반쯤 녹아 오른팔에 눌어붙었고, 그가 기억하는 것은 오직 왕을 향해 칼을 들어야 한다는 희미한 맹세뿐이었다. 잿빛 왕의 이름을 들을 때마다, 팔에 눌어붙은 문장 아래가 욱신거린다.',
       endings: {
         normal: {
-          title: '선 채로 굳은 왕',
+          title: '무릎 꿇은 왕',
           hint: '잿빛 왕을 쓰러뜨리면 기록됩니다.',
           text: [
-            '철검이 마지막으로 투구를 내리쳤을 때, 잿빛 왕은 쓰러지지 않았다. 왕홀을 쥔 자세 그대로 발끝부터 잿빛으로 굳어 갔고, 머리에서 미끄러진 왕관만이 알드릭의 발치까지 굴러와 멈추었다.',
-            '허리를 숙이자 굳은 왕의 갑옷 안쪽으로 반쯤 녹아내린 문장이 비쳐 보였다. 어디선가 본 듯한 모양이었지만, 알드릭이 그 기억을 더듬기도 전에 손끝에 닿은 왕관이 세 조각으로 쪼개졌다. 하얀 재가 시야를 덮었다.',
-            '눈을 뜬 곳은 불탄 변경 성채의 잿더미 위였다. 무엇이 끝났는지, 왜 이곳에 누워 있는지 알드릭은 기억하지 못했다. 오직 왕을 향해 칼을 들어야 한다는 희미한 맹세만이 가슴속에 남아, 그를 다시 일으켜 세웠다.'
+            '마지막 일격에 잿빛 왕은 무릎을 꿇었다. 손에서 미끄러진 왕홀이 바닥에 툭 떨어졌다. 알드릭은 다가가 팔의 문양이 누구의 것인지, 왜 자신이 여기까지 끌려왔는지 물었다.',
+            '왕은 끝내 입을 열지 않았다. 굳어 가던 몸이 재가 되어 무너질 때, 갑옷 안쪽에 반쯤 녹아내린 문장이 드러났다. 오른팔에 눌어붙은 자국과 같은 모양이었다. 알드릭이 그 기억을 더듬기도 전에 왕홀의 보석이 깜빡이다 꺼졌다.',
+            '알드릭은 불탄 변경 성채의 잿더미 위에서 눈을 떴다. 그가 기억하는 것은 여전히 왕을 향해 칼을 들어야 한다는 희미한 맹세뿐이었다. 오른팔의 자국이 욱신거렸다. 알드릭은 대검을 짚고 일어나 다시 왕도로 향했다.'
           ]
         }
       }
@@ -3456,8 +3459,8 @@ void main() {
           title: '끝나지 않는 계약',
           hint: '잿빛 왕을 쓰러뜨리면 기록됩니다.',
           text: [
-            '단검이 잿빛 왕의 심장을 찾아들었지만, 피는 흐르지 않았다. 왕은 선 채로 잿더미처럼 굳었고, 발치에 떨어진 왕관만이 희미하게 빛났다.',
-            '알현실 바닥에는 수많은 발자국이 겹겹이 찍혀 있었다. 네로는 그것이 앞서 이곳을 지나간 누군가의 것이라 여기고 눈길을 거두었다. 손을 뻗자 왕관은 손끝에 닿기도 전에 세 조각으로 갈라졌고, 하얀 재가 휘몰아쳤다.',
+            '단검이 잿빛 왕을 무릎 꿇렸다. 떨어진 왕홀이 바닥을 굴렀다. 네로는 보수를 치를 자가 당신이었는지, 누가 자신을 여기까지 보냈는지 물었다.',
+            '대답 대신 왕은 재가 되어 무너졌다. 알현실 바닥에는 수많은 발자국이 겹겹이 찍혀 있었다. 왕 앞까지 이어진 발자국들은 네로의 것과 크기가 같았다. 네로는 앞서 지나간 누군가의 것이라 여기고 눈길을 거두었다. 왕홀의 보석이 꺼지며 어둠이 내렸다.',
             '네로는 버려진 역참의 다락에서 눈을 떴다. 품에는 의뢰인의 이름이 찢겨 나간 계약서 한 장뿐이었다. 창틈으로 희미한 피 냄새가 실려 왔다. 네로는 아무 말 없이 그 냄새가 시작되는 곳, 왕도를 향해 발걸음을 옮겼다.'
           ]
         }
@@ -3471,8 +3474,8 @@ void main() {
           title: '이어지지 않는 별자리',
           hint: '잿빛 왕을 쓰러뜨리면 기록됩니다.',
           text: [
-            '마지막 마력탄이 닿자 잿빛 왕은 그 자리에 멈춰 섰다. 무너지지도 흩어지지도 않은 채 발끝부터 재의 빛깔로 굳어 갔다. 왕관이 미끄러져 바닥을 구르는 소리만이 정지한 알현실에 울렸다.',
-            '세리안은 왕관에 박힌 세 파편을 보며 수첩을 펼쳤다. 풀리지 않던 수식의 마지막 항이 거의 맞아떨어지려던 순간, 손끝에 닿은 왕관이 세 조각으로 흩어졌다. 하얀 재가 수첩의 글자를 덮었다.',
+            '마지막 마력탄에 잿빛 왕은 무릎을 꿇었고, 왕홀이 손에서 떨어졌다. 세리안은 이 조각들과 문양이 전부 당신에게서 시작된 것인지, 이 땅에서 무슨 일이 일어나고 있는지 물었다.',
+            '왕은 침묵한 채 재가 되어 무너졌다. 바닥에 누운 왕홀의 보석이 느리게 깜빡였다. 그 간격을 세던 세리안은 수첩 속 풀리지 않던 수식의 마지막 항을 떠올렸다. 답이 맞아떨어지려던 순간, 보석의 빛이 꺼졌다.',
             '외딴 관측탑의 바닥에서 몸을 일으킨 세리안은 보면대 위에 펼쳐진 책과, 언제 적었는지 모를 수식이 빼곡한 칠판을 번갈아 보았다. 가는 창 너머 별들은 어제와 같은 자리에서 빛나고 있었다. 별자리의 빈자리는 여전히 왕도 위에 있었다. 세리안은 그 빈자리를 메우러 다시 왕도로 향했다.'
           ]
         }
@@ -3486,8 +3489,8 @@ void main() {
           title: '응답 대신 내린 재',
           hint: '잿빛 왕을 쓰러뜨리면 기록됩니다.',
           text: [
-            '메이스의 마지막 일격에도 잿빛 왕은 무릎을 꿇지 않았다. 지친 어깨를 그대로 편 채 잿더미로 굳어 갔고, 머리에서 미끄러진 왕관이 미레아의 발치에서 멈추었다.',
-            '미레아는 굳은 왕 앞에서 짧은 장례의 기도를 올렸다. 왕관을 거두려 손을 뻗자 왕관은 세 조각으로 쪼개져 흩어졌다. 하늘에서 내려온 것은 응답이 아니라 하얀 재였다.',
+            '메이스의 마지막 일격에 잿빛 왕은 무릎을 꿇었다. 미레아는 떨어진 왕홀을 지나 왕 앞에 섰다. 그리고 신께서 왜 이 땅을 버리셨는지 물었다.',
+            '왕은 대답하지 않았다. 미레아는 짧은 장례의 기도를 올렸다. 기도가 끝나기도 전에 왕은 재가 되어 무너졌고, 흩날린 재가 미레아의 어깨 위로 내려앉았다. 하늘에서 내려온 것은 이번에도 응답이 아니라 재였다. 왕홀의 보석이 꺼지며 어둠이 내렸다.',
             '눈을 뜬 곳은 종이 멈춘 수도원의 제단 앞이었다. 종소리도, 신의 목소리도 들리지 않았다. 미레아는 두 손을 모았다. 이 침묵이 무엇을 뜻하는지 확인하기 위해, 미레아는 다시 왕도로 가는 순례길에 올랐다.'
           ]
         }
@@ -3495,15 +3498,15 @@ void main() {
     },
     gunner: {
       title: '그레이브 — 늑대 총잡이',
-      prologue: '이름 없는 묘지에서 눈을 뜬 떠돌이 총잡이. 어떻게 이곳까지 왔는지는 기억나지 않았다. 머스킷에는 단 한 발이 장전되어 있었고, 묘지 한구석의 비석 하나에는 본 적 없는 문양이 새겨져 있었다. 그레이브는 그 한 발을 쏠 곳을 찾아 길을 나섰다.', // v3.83 장의사 설정 폐기 → 한 발 남은 총잡이
+      prologue: '이름 없는 결사대의 총잡이. 명단에 오른 일곱 중 여섯은 이미 이 묘지에 묻었다. 일곱 번째 줄에는 이름 대신 문양 하나만 남아 있었고, 머스킷에는 그 몫으로 아껴 둔 한 발이 장전되어 있었다. 그레이브는 파다 만 마지막 구덩이를 뒤로하고 길을 나섰다.', // v3.83 장의사 설정 폐기 → 한 발 남은 총잡이
       endings: {
         normal: {
           title: '마지막 한 발',
           hint: '잿빛 왕을 쓰러뜨리면 기록됩니다.',
           text: [
-            '마지막 한 발이 심장을 꿰뚫었지만, 잿빛 왕은 쓰러지지 않았다. 선 채로 잿더미가 되어 굳었고, 머리에서 떨어진 왕관만이 화약 연기 속을 굴러 그레이브의 장화 앞에서 멈추었다.',
-            '한 발을 쏘고도 끝난 것은 없었다. 굳은 왕의 손목에는 낡은 가죽 끈이 감겨 있었지만, 그레이브는 그 매듭을 눈여겨보지 않았다. 하다못해 왕관이라도 거두려 손을 뻗자, 왕관은 세 조각으로 쪼개졌고 하얀 재가 쏟아졌다.',
-            '그레이브는 이름 없는 묘지에서 눈을 떴다. 머스킷에는 어느새 한 발이 장전되어 있었고, 바람에는 익숙한 화약 냄새가 섞여 있었다. 그레이브는 그 한 발을 쏠 곳을 찾아 다시 잿빛 왕도로 길을 나섰다.'
+            '총성이 멎자 잿빛 왕은 무릎을 꿇었고, 손에서 왕홀이 떨어졌다. 그레이브는 다가가 마지막으로 물었다. 이 한 발, 당신 몫이 맞나.',
+            '왕은 대답 없이 재가 되어 무너졌다. 총구를 내렸을 때, 아껴 둔 한 발은 그대로 약실에 남아 있었다. 그레이브는 그게 이상하다는 생각을 하지 못했다. 왕홀의 보석이 깜빡이다 꺼졌다.',
+            '그레이브는 이름 없는 묘지에서 눈을 떴다. 비석 여섯은 그대로였고, 파다 만 마지막 구덩이도 비어 있었다. 머스킷에는 아껴 둔 한 발이 그대로 장전되어 있었다. 묻을 놈이 하나 남아 있었다. 그레이브는 다시 잿빛 왕도로 길을 나섰다.'
           ]
         }
       }
@@ -3511,10 +3514,10 @@ void main() {
   };
 
   const STAGE_PARCHMENT = { // v3.66 일반 루트 캐릭터별 스토리 (claude/일반루트_캐릭터별스토리_게임반영안.md)
-    1: {"title": "제1장 · 빛바랜 초원", "knight": ["빛이 바랜 변경의 들판. 마른 풀잎마다 오래전에 식은 재가 서리처럼 내려앉아 있다.", "알드릭은 오른팔을 감싼 붕대를 풀어 눌어붙은 문장 자국을 살폈다. 반쯤 녹은 자국은 잠잠했다. 왕의 흔적을 직접 마주하기 전까지는 아무것도 알려 주지 않을 듯했다."], "ranger": ["바람이 멈춘 초원 위로 썩은 점액과 쇠 비린내가 낮게 깔린다. 사냥감을 숨겨 줄 그림자조차 얕은 땅이다.", "네로는 발끝으로 풀숲의 감촉을 재었다. 찢긴 계약서에 남은 냄새가 이 들판을 지나 왕도 쪽으로 이어졌다."], "mage": ["시간이 멈춘 듯한 들판. 대기 속 마력은 흩어져 있으면서도 어딘가 한 방향으로 끌려가고 있다.", "세리안은 수첩에 흐름을 기록했다. 그 방향의 끝은 왕도와 겹쳐 있었다."], "priest": ["기도 소리 대신 괴물들의 신음만 맴도는 들판. 길가의 작은 사당에는 꺼진 등불과 마른 꽃만 남아 있었다.", "미레아는 사당 앞에서 무릎을 꿇었지만, 이번에도 응답은 없었다. 이끼 낀 순례 이정표만이 희미하게 왕도를 가리키고 있었다."], "gunner": ["화약 냄새보다 먼저 습한 점액과 재 냄새가 코끝을 찌른다. 늑대의 눈에도 이 들판의 끝은 가늠되지 않는다.", "그레이브는 머스킷의 격철을 확인했다. 장전된 한 발을 아무 데나 쓸 생각은 없었다."]},
-    2: {"title": "제2장 · 무너진 성채", "knight": ["무너진 회랑에는 왕국의 깃발이 찢긴 채 매달려 있다. 돌벽마다 새겨진 기사단의 문장은 알드릭의 오른팔 자국과 어딘가 닮아 보였다.", "성채 안으로 들어설수록 팔의 통증이 되살아났다. 알드릭은 문장의 흔적을 찾아 회랑 깊숙이 향했다."], "ranger": ["꺼진 횃불과 눅눅한 돌벽이 미로처럼 이어진다. 벽면의 검흔은 이곳을 지나간 누군가가 필사적으로 빠져나가려 했음을 말해 준다.", "네로는 흔적을 따라갔다. 어쩌면 의뢰인이 남긴 자국일지도 모른다."], "mage": ["성채 안에는 역병과 금지된 의식의 잔재가 엉켜 있다. 벽에 새겨진 주문들은 파편의 마력 흐름과 같은 방향으로 배열되어 있었다.", "세리안은 코트를 여미고 기록을 시작했다. 이 성채는 오래전부터 무언가를 붙들어 두고 있었다."], "priest": ["부서진 제단과 쓰러진 성녀상 위로 검은 곰팡이가 번져 있다. 순례자들이 쉬어 가던 성채의 예배당은 오래전에 버려졌다.", "미레아는 예배당에 남은 순례자 명부를 펼쳤다. 마지막 몇 장에는 하나같이 「왕도로」라는 글자만 적혀 있었다."], "gunner": ["갑옷이 썩어 가는 냄새와 젖은 돌 냄새가 폐부를 채운다. 쓰러져야 할 기사들이 창을 놓지 않은 채 회랑을 지키고 있었다.", "그레이브는 탄약을 세었다. 죽은 놈들이 길을 막는다면, 한 번 더 눕혀 줄 뿐이었다."]},
-    3: {"title": "제3장 · 핏빛 엄니 부락", "knight": ["협곡의 북소리가 대지를 울린다. 크루가쉬는 왕관 조각을 전리품처럼 지니고, 부락의 전사들은 그 힘을 두고 싸우고 있었다.", "알드릭의 오른팔은 부락에 들어선 뒤부터 쉬지 않고 욱신거렸다. 파편이 가까이 있다는 신호인지, 더 큰 위험이 기다린다는 경고인지 알 수 없었다."], "ranger": ["함성과 횃불이 사방에서 밀려온다. 크루가쉬는 파편을 전리품으로 삼고, 부락의 전사들은 그것을 빼앗으려 서로 싸우고 있었다.", "네로는 피 냄새가 한곳에만 머물지 않는다는 걸 알아차렸다. 이 파편을 쫓는 추적자는 자신만이 아니었다."], "mage": ["식지 않는 열기가 마력의 흐름마저 일렁이게 만든다. 부락의 토템과 뼈 장식은 파편의 문양을 흉내 내듯 배열되어 있었다.", "세리안은 이것이 주술인지 모방인지 알 수 없었다. 다만 모든 흔적이 왕도 쪽을 가리키고 있었다."], "priest": ["전쟁의 광기와 핏빛 환호가 협곡을 가득 채운다. 이 땅에서는 기도가 아니라 뼈나팔이 하늘을 향해 울린다.", "옛 순례길은 부락 한가운데를 지나고 있었다. 짓밟힌 길가의 돌무더기 위에는 앞서 간 순례자의 표식이 왕도 쪽을 향해 놓여 있었다."], "gunner": ["가죽 타는 냄새와 뜨거운 화기가 협곡을 채운다. 부락의 전사들은 파편을 두고 서로 죽이며, 북소리는 그들의 죽음을 덮어 버린다.", "그레이브는 낮은 휘파람을 불었다. 싸움판 한가운데에 조각이 있다면, 가장 시끄러운 곳으로 가면 될 일이었다."]},
-    4: {"title": "제4장 · 잿빛 왕도", "knight": ["흰 재가 눈처럼 내리는 수도. 성벽과 바닥에는 알드릭의 오른팔에 눌어붙은 것과 같은 문장이 되풀이되어 있었다.", "왕도에 가까워질수록 통증은 걷기 어려울 만큼 강해졌다. 이제 문장은 방향뿐 아니라 왕궁의 중심까지 알드릭을 이끌고 있었다."], "ranger": ["소리마저 재에 파묻힌 죽은 도시. 겹겹이 찍힌 발자국은 이곳에 다다른 이들이 하나같이 돌아가지 못했음을 보여 준다.", "네로는 복면을 고쳐 썼다. 의뢰인은 보이지 않지만, 계약의 끝은 왕궁 안에 있었다."], "mage": ["흰 재가 내리는 수도. 거리와 성벽의 문양은 거대한 술식의 일부처럼 되풀이되고, 모든 흐름은 왕궁으로 모이고 있었다.", "세리안은 수첩의 마지막 빈칸을 남겨 두었다. 그 답은 왕궁 안에서 직접 확인해야 했다."], "priest": ["부러진 종탑이 재의 하늘을 찌르고 있다. 순례길의 끝, 왕도의 대성당에서도 종소리는 들리지 않았다.", "미레아는 마지막으로 눈을 감았다 떴다. 이제 답을 기다리는 대신, 침묵의 중심으로 걸어가기로 했다."], "gunner": ["모든 발자국이 흰 재에 덮여 사라지는 도시. 무너진 성벽 아래에는 묻히지 못한 자들의 흔적이 겹겹이 쌓여 있다.", "그레이브는 남은 한 발을 다시 확인했다. 이 도시 어딘가에 그 한 발의 주인이 있었다."]}
+    1: {"title": "빛바랜 초원", "knight": ["빛이 바랜 변경의 들판. 마른 풀잎마다 오래전에 식은 재가 서리처럼 내려앉아 있다.", "알드릭은 오른팔을 감싼 붕대를 풀어 눌어붙은 문장 자국을 살폈다. 반쯤 녹은 자국은 잠잠했다. 왕의 흔적을 직접 마주하기 전까지는 아무것도 알려 주지 않을 듯했다."], "ranger": ["바람이 멈춘 초원 위로 썩은 점액과 쇠 비린내가 낮게 깔린다. 사냥감을 숨겨 줄 그림자조차 얕은 땅이다.", "네로는 발끝으로 풀숲의 감촉을 재었다. 찢긴 계약서에 남은 냄새가 이 들판을 지나 왕도 쪽으로 이어졌다."], "mage": ["시간이 멈춘 듯한 들판. 대기 속 마력은 흩어져 있으면서도 어딘가 한 방향으로 끌려가고 있다.", "세리안은 수첩에 흐름을 기록했다. 그 방향의 끝은 왕도와 겹쳐 있었다."], "priest": ["기도 소리 대신 괴물들의 신음만 맴도는 들판. 길가의 작은 사당에는 꺼진 등불과 마른 꽃만 남아 있었다.", "미레아는 사당 앞에서 무릎을 꿇었지만, 이번에도 응답은 없었다. 이끼 낀 순례 이정표만이 희미하게 왕도를 가리키고 있었다."], "gunner": ["화약 냄새보다 먼저 습한 점액과 재 냄새가 코끝을 찌른다. 늑대의 눈에도 이 들판의 끝은 가늠되지 않는다.", "그레이브는 머스킷의 격철을 확인했다. 장전된 한 발을 아무 데나 쓸 생각은 없었다."]},
+    2: {"title": "무너진 성채", "knight": ["무너진 회랑에는 왕국의 깃발이 찢긴 채 매달려 있다. 돌벽마다 새겨진 기사단의 문장은 알드릭의 오른팔 자국과 어딘가 닮아 보였다.", "성채 안으로 들어설수록 팔의 통증이 되살아났다. 알드릭은 문장의 흔적을 찾아 회랑 깊숙이 향했다."], "ranger": ["꺼진 횃불과 눅눅한 돌벽이 미로처럼 이어진다. 벽면의 검흔은 이곳을 지나간 누군가가 필사적으로 빠져나가려 했음을 말해 준다.", "네로는 흔적을 따라갔다. 어쩌면 의뢰인이 남긴 자국일지도 모른다."], "mage": ["성채 안에는 역병과 금지된 의식의 잔재가 엉켜 있다. 벽에 새겨진 주문들은 파편의 마력 흐름과 같은 방향으로 배열되어 있었다.", "세리안은 코트를 여미고 기록을 시작했다. 이 성채는 오래전부터 무언가를 붙들어 두고 있었다."], "priest": ["부서진 제단과 쓰러진 성녀상 위로 검은 곰팡이가 번져 있다. 순례자들이 쉬어 가던 성채의 예배당은 오래전에 버려졌다.", "미레아는 예배당에 남은 순례자 명부를 펼쳤다. 마지막 몇 장에는 하나같이 「왕도로」라는 글자만 적혀 있었다."], "gunner": ["갑옷이 썩어 가는 냄새와 젖은 돌 냄새가 폐부를 채운다. 쓰러져야 할 기사들이 창을 놓지 않은 채 회랑을 지키고 있었다.", "그레이브는 탄약을 세었다. 죽은 놈들이 길을 막는다면, 한 번 더 눕혀 줄 뿐이었다."]},
+    3: {"title": "핏빛 엄니 부락", "knight": ["협곡의 북소리가 대지를 울린다. 크루가쉬는 왕관 조각을 전리품처럼 지니고, 부락의 전사들은 그 힘을 두고 싸우고 있었다.", "알드릭의 오른팔은 부락에 들어선 뒤부터 쉬지 않고 욱신거렸다. 파편이 가까이 있다는 신호인지, 더 큰 위험이 기다린다는 경고인지 알 수 없었다."], "ranger": ["함성과 횃불이 사방에서 밀려온다. 크루가쉬는 파편을 전리품으로 삼고, 부락의 전사들은 그것을 빼앗으려 서로 싸우고 있었다.", "네로는 피 냄새가 한곳에만 머물지 않는다는 걸 알아차렸다. 이 파편을 쫓는 추적자는 자신만이 아니었다."], "mage": ["식지 않는 열기가 마력의 흐름마저 일렁이게 만든다. 부락의 토템과 뼈 장식은 파편의 문양을 흉내 내듯 배열되어 있었다.", "세리안은 이것이 주술인지 모방인지 알 수 없었다. 다만 모든 흔적이 왕도 쪽을 가리키고 있었다."], "priest": ["전쟁의 광기와 핏빛 환호가 협곡을 가득 채운다. 이 땅에서는 기도가 아니라 뼈나팔이 하늘을 향해 울린다.", "옛 순례길은 부락 한가운데를 지나고 있었다. 짓밟힌 길가의 돌무더기 위에는 앞서 간 순례자의 표식이 왕도 쪽을 향해 놓여 있었다."], "gunner": ["가죽 타는 냄새와 뜨거운 화기가 협곡을 채운다. 부락의 전사들은 파편을 두고 서로 죽이며, 북소리는 그들의 죽음을 덮어 버린다.", "그레이브는 낮은 휘파람을 불었다. 싸움판 한가운데에 조각이 있다면, 가장 시끄러운 곳으로 가면 될 일이었다."]},
+    4: {"title": "잿빛 왕도", "knight": ["흰 재가 눈처럼 내리는 수도. 성벽과 바닥에는 알드릭의 오른팔에 눌어붙은 것과 같은 문장이 되풀이되어 있었다.", "왕도에 가까워질수록 통증은 걷기 어려울 만큼 강해졌다. 이제 문장은 방향뿐 아니라 왕궁의 중심까지 알드릭을 이끌고 있었다."], "ranger": ["소리마저 재에 파묻힌 죽은 도시. 겹겹이 찍힌 발자국은 이곳에 다다른 이들이 하나같이 돌아가지 못했음을 보여 준다.", "네로는 복면을 고쳐 썼다. 의뢰인은 보이지 않지만, 계약의 끝은 왕궁 안에 있었다."], "mage": ["흰 재가 내리는 수도. 거리와 성벽의 문양은 거대한 술식의 일부처럼 되풀이되고, 모든 흐름은 왕궁으로 모이고 있었다.", "세리안은 수첩의 마지막 빈칸을 남겨 두었다. 그 답은 왕궁 안에서 직접 확인해야 했다."], "priest": ["부러진 종탑이 재의 하늘을 찌르고 있다. 순례길의 끝, 왕도의 대성당에서도 종소리는 들리지 않았다.", "미레아는 마지막으로 눈을 감았다 떴다. 이제 답을 기다리는 대신, 침묵의 중심으로 걸어가기로 했다."], "gunner": ["모든 발자국이 흰 재에 덮여 사라지는 도시. 무너진 성벽 아래에는 묻히지 못한 자들의 흔적이 겹겹이 쌓여 있다.", "그레이브는 남은 한 발을 다시 확인했다. 명단의 마지막 한 명이 이 도시 어딘가에 있었다."]}
   };
 
 
@@ -3629,14 +3632,14 @@ void main() {
     const data = STAGE_PARCHMENT[stage];
     if (!data || !data[cls] || (G && G.dun && G.dun.forge)) {
       mode = 'play';
-      banner(`STAGE ${stage}`, `영원한 어둠의 땅 · ${STG().n}`, true); // v2.51 목표 문구 없이 · v2.55 화면 가운데 · v3.23 상위 지명
+      banner(STG().n, STG().sub, true); // v2.51 목표 문구 없이 · v2.55 화면 가운데 · v3.23 상위 지명
       return;
     }
     mode = 'parchment';
     for (const k in pressed) pressed[k] = false;
     const C = CLASSES[cls], S0 = STAGES[stage];
     $('parchBox').style.setProperty('--ac', S0 && S0.ash ? `rgb(${S0.ash})` : 'var(--gold)');
-    $('parchNo').textContent = `STAGE ${stage}`;
+    $('parchNo').textContent = '영원한 어둠의 땅';
     $('parchStg').textContent = data.title;
     $('parchCls').textContent = `${C.name} · ${C.sub}`;
     const paras = data[cls];
@@ -3758,7 +3761,7 @@ void main() {
     mode = 'play';
     sfx('select');
     if (tr) { if (tr.onClose) tr.onClose(); return; } // v2.58 진실 기록
-    banner(`STAGE ${stg}`, `영원한 어둠의 땅 · ${STG().n}`, true); // v2.55 화면 가운데 · v3.23 상위 지명
+    banner(STG().n, STG().sub, true); // v2.55 화면 가운데 · v3.23 상위 지명
   }
 
   function openChronicle(cls) {

@@ -32,6 +32,28 @@
   const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const $ = id => document.getElementById(id);
   const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
+  // v4.11 바닥 그리기 가속: 2px 칸을 fillRect로 하나씩 찍던 것을 버퍼에 모아 한 번에 그림. 다른 그리기(drawImage 등)나 반투명 · 변형이 끼면 그 직전에 먼저 그려 순서를 지킴
+  const PXB_COL = new Map(); let PXB_CTX = null;
+  const pxbCol = c => { let v = PXB_COL.get(c); if (v !== undefined) return v; if (!PXB_CTX) PXB_CTX = document.createElement('canvas').getContext('2d'); PXB_CTX.fillStyle = '#000000'; PXB_CTX.fillStyle = c; const s = PXB_CTX.fillStyle;
+    v = typeof s === 'string' && s.length === 7 && s[0] === '#' ? (0xff000000 | (parseInt(s.slice(5, 7), 16) << 16) | (parseInt(s.slice(3, 5), 16) << 8) | parseInt(s.slice(1, 3), 16)) >>> 0 : null; PXB_COL.set(c, v); return v; };
+  function pxBatch(g) {
+    if (window.PXB_OFF || !g || !g.canvas) return g;
+    const cw = g.canvas.width >> 1, ch = g.canvas.height >> 1; let im = null, u = null, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, lay = null, lg = null, ident = null, fill = g.fillStyle, plain = null;
+    const isIdent = () => { if (ident === null) { const m = g.getTransform(); ident = m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1 && m.e === 0 && m.f === 0; } return ident; };
+    const isPlain = () => { if (plain === null) plain = g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over'; return plain; };
+    const flush = () => { if (x1 < 0) return; syncFill(); const w = x1 - x0 + 1, h = y1 - y0 + 1; if (!lay) { [lay, lg] = mkCanvas(cw, ch); }
+      lg.putImageData(im, 0, 0, x0, y0, w, h); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(lay, x0, y0, w, h, x0 * 2, y0 * 2, w * 2, h * 2); g.restore();
+      lg.clearRect(x0, y0, w, h); for (let j = y0; j <= y1; j++) u.fill(0, j * cw + x0, j * cw + x1 + 1); x0 = y0 = 1e9; x1 = y1 = -1; };
+    const put = (x, y, v) => { const i = x >> 1, j = y >> 1; if (i < 0 || j < 0 || i >= cw || j >= ch) return; if (!im) { im = new ImageData(cw, ch); u = new Uint32Array(im.data.buffer); } u[j * cw + i] = v; if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; };
+    let fd = false; const syncFill = () => { if (fd) { g.fillStyle = fill; fd = false; } };
+    const rectB = (x, y, w, h, v) => { let i0 = Math.max(0, x >> 1), j0 = Math.max(0, y >> 1), i1 = Math.min(cw, (x + w) >> 1), j1 = Math.min(ch, (y + h) >> 1); if (i1 <= i0 || j1 <= j0) return; if (!im) { im = new ImageData(cw, ch); u = new Uint32Array(im.data.buffer); } for (let j = j0; j < j1; j++) u.fill(v, j * cw + i0, j * cw + i1); if (i0 < x0) x0 = i0; if (i1 - 1 > x1) x1 = i1 - 1; if (j0 < y0) y0 = j0; if (j1 - 1 > y1) y1 = j1 - 1; };
+    const fr = (x, y, w, h) => { if (w > 0 && h > 0 && !(x & 1) && !(y & 1) && !(w & 1) && !(h & 1) && isIdent() && isPlain()) { const v = pxbCol(fill); if (v !== null) { if (w === 2 && h === 2) put(x, y, v); else rectB(x, y, w, h, v); return; } } flush(); syncFill(); g.fillRect(x, y, w, h); };
+    const P = new Proxy(g, {
+      get(t, k) { if (k === 'fillRect') return fr; if (k === '__flush') return () => { flush(); syncFill(); }; if (k === 'fillStyle') return fill; const v = t[k]; if (typeof v === 'function') return (...a) => { flush(); syncFill(); if (k === 'save' || k === 'restore' || k === 'translate' || k === 'scale' || k === 'rotate' || k === 'setTransform' || k === 'transform' || k === 'resetTransform') { ident = null; plain = null; } return v.apply(t, a); }; return v; },
+      set(t, k, v) { if (k === 'fillStyle') { fill = v; fd = true; return true; } if (t[k] === v) return true; flush(); syncFill(); t[k] = v; if (k === 'globalAlpha' || k === 'globalCompositeOperation') plain = null; return true; } });
+    return P;
+  }
+
   // 칸(2px) 단위로 넓은 바닥을 칠할 때: 칸마다 fillRect 하지 않고 반 해상도 픽셀 버퍼에 모았다가 한 번에 2배로 찍는다 (방에 들어갈 때 끊김 줄이기)
   const CELL_RGBA = new Map();
   function cellLayer(x0, y0, x1, y1) {
@@ -359,39 +381,39 @@
   if (!SAVE.rec) SAVE.rec = {}; if (!SAVE.unl) SAVE.unl = {};
   const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; }; // 받침 있으면 a
   const UNLOCKS = [
-    { id: 'r:mirror', kind: 'r', key: 'mirror', s: '퍼펙트 회피를 150번 하면 열립니다.', rec: 'perfect', n: 150, how: '퍼펙트 회피' },
+    { id: 'r:mirror', kind: 'r', key: 'mirror', s: '퍼펙트 회피에 150번 성공하면 열립니다.', rec: 'perfect', n: 150, how: '퍼펙트 회피' },
     { id: 'r:glove', kind: 'r', key: 'glove', s: '잊힌 틈새를 8번 찾으면 열립니다.', rec: 'secret', n: 8, how: '잊힌 틈새 찾기' },
     { id: 'r:oldmap', kind: 'r', key: 'oldmap', s: '잊힌 틈새를 25번 찾으면 열립니다.', rec: 'secret', n: 25, how: '잊힌 틈새 찾기' },
-    { id: 'r:gravedirt', kind: 'r', key: 'gravedirt', s: '보스를 한 번도 맞지 않고 3번 처치하면 열립니다.', rec: 'nohit', n: 3, how: '보스를 한 번도 맞지 않고 처치' },
+    { id: 'r:gravedirt', kind: 'r', key: 'gravedirt', s: '보스를 한 번도 피격당하지 않고 3번 처치하면 열립니다.', rec: 'nohit', n: 3, how: '보스를 한 번도 피격당하지 않고 처치' },
     { id: 'r:horn', kind: 'r', key: 'horn', s: '정예를 100마리 처치하면 열립니다.', rec: 'elite', n: 100, how: '정예 처치' },
-    { id: 'r:coal', kind: 'r', key: 'coal', s: '모닥불에서 30번 쉬면 열립니다.', rec: 'rest', n: 30, how: '모닥불에서 쉬기' },
-    { id: 'r:twincoin', kind: 'r', key: 'twincoin', s: '상점에서 골드를 8,000 쓰면 열립니다.', rec: 'spent', n: 8000, how: '상점에서 골드 쓰기' },
-    { id: 'r:cloak', kind: 'r', key: 'cloak', s: '점멸을 2,000번 하면 열립니다.', rec: 'blink', n: 2000, how: '점멸' },
+    { id: 'r:coal', kind: 'r', key: 'coal', s: '모닥불에서 30번 휴식하면 열립니다.', rec: 'rest', n: 30, how: '모닥불에서 휴식하기' },
+    { id: 'r:twincoin', kind: 'r', key: 'twincoin', s: '상점에서 골드를 8,000 사용하면 열립니다.', rec: 'spent', n: 8000, how: '상점에서 골드 사용하기' },
+    { id: 'r:cloak', kind: 'r', key: 'cloak', s: '점멸을 2,000번 사용하면 열립니다.', rec: 'blink', n: 2000, how: '점멸' },
     { id: 'r:deadring', kind: 'r', key: 'deadring', s: '30번 쓰러지면 열립니다.', rec: 'death', n: 30, how: '쓰러지기' },
-    { id: 'r:scales', kind: 'r', key: 'scales', s: '무기 칸 3개를 모두 채운 판을 15번 만들면 열립니다.', rec: 'fullbag', n: 15, how: '한 판에 무기 칸 3개를 모두 채우기' },
+    { id: 'r:scales', kind: 'r', key: 'scales', s: '무기 칸 3개를 모두 채운 토벌을 15번 달성하면 열립니다.', rec: 'fullbag', n: 15, how: '토벌 1회에 무기 칸 3개를 모두 채우기' },
     // v2.36 해금 유물 2차 — 한 판 안의 업적 위주
-    { id: 'r:prism', kind: 'r', key: 'prism', s: '한 판에서 세 빛을 각각 25개 이상 모으면 열립니다.', rec: 'u_prism', n: 1, how: '한 판에서 세 빛을 각각 25개 모으기' },
-    { id: 'r:brush', kind: 'r', key: 'brush', s: '한 챕터의 격전지를 모두 정리하는 일을 3번 해내면 열립니다.', rec: 'paintall', n: 3, how: '한 챕터의 격전지를 모두 정리하기' },
-    { id: 'r:wick', kind: 'r', key: 'wick', s: '한 판에 분노의 빛을 45개 모으면 열립니다.', rec: 'u_wick', n: 1, how: '한 판에 분노의 빛 45개 모으기' },
-    { id: 'r:droplet', kind: 'r', key: 'droplet', s: '한 판에 퍼펙트 회피를 15번 하면 열립니다.', rec: 'u_drop', n: 1, how: '한 판에 퍼펙트 회피 15번' },
-    { id: 'r:lantern', kind: 'r', key: 'lantern', s: '한 판에 희망의 빛을 45개 모으면 열립니다.', rec: 'u_lant', n: 1, how: '한 판에 희망의 빛 45개 모으기' },
+    { id: 'r:prism', kind: 'r', key: 'prism', s: '토벌 1회 동안 세 빛을 각각 25개 이상 모으면 열립니다.', rec: 'u_prism', n: 1, how: '토벌 1회 동안 세 빛을 각각 25개 모으기' },
+    { id: 'r:brush', kind: 'r', key: 'brush', s: '챕터 하나의 격전지를 모두 정리하는 것을 3번 달성하면 열립니다.', rec: 'paintall', n: 3, how: '한 챕터의 격전지를 모두 정리하기' },
+    { id: 'r:wick', kind: 'r', key: 'wick', s: '토벌 1회 동안 분노의 빛을 45개 모으면 열립니다.', rec: 'u_wick', n: 1, how: '토벌 1회 동안 분노의 빛 45개 모으기' },
+    { id: 'r:droplet', kind: 'r', key: 'droplet', s: '토벌 1회 동안 퍼펙트 회피에 15번 성공하면 열립니다.', rec: 'u_drop', n: 1, how: '토벌 1회 동안 퍼펙트 회피 15번' },
+    { id: 'r:lantern', kind: 'r', key: 'lantern', s: '토벌 1회 동안 희망의 빛을 45개 모으면 열립니다.', rec: 'u_lant', n: 1, how: '토벌 1회 동안 희망의 빛 45개 모으기' },
     { id: 'r:duelband', kind: 'r', key: 'duelband', s: '역습 한 번 동안 적을 5마리 처치하면 열립니다.', rec: 'u_duel', n: 1, how: '역습 한 번 동안 적 5마리 처치' },
-    { id: 'r:glassheart', kind: 'r', key: 'glassheart', s: '하트가 반 칸 남은 채로 보스를 처치하면 열립니다.', rec: 'u_glass', n: 1, how: '하트 반 칸 남은 채로 보스 처치' },
+    { id: 'r:glassheart', kind: 'r', key: 'glassheart', s: '하트가 반 칸만 남은 상태에서 보스를 처치하면 열립니다.', rec: 'u_glass', n: 1, how: '하트 반 칸 남은 채로 보스 처치' },
     { id: 'r:chain', kind: 'r', key: 'chain', s: '역습으로 적을 300번 경직시키면 열립니다.', rec: 'cstun', n: 300, how: '역습으로 적 경직시키기' },
-    { id: 'r:staff', kind: 'r', key: 'staff', s: '한 번도 맞지 않고 챕터 하나를 클리어하면 열립니다.', rec: 'u_staff', n: 1, how: '한 번도 맞지 않고 챕터 클리어' },
-    { id: 'r:invhorn', kind: 'r', key: 'invhorn', s: '난입자를 15번 물리치면 열립니다.', rec: 'invader', n: 15, how: '난입자 격퇴' },
-    { id: 'r:candle', kind: 'r', key: 'candle', s: '1장을 8분 안에 클리어하면 열립니다.', rec: 'u_candle', n: 1, how: '1장을 8분 안에 클리어' },
-    { id: 'r:banner5', kind: 'r', key: 'banner5', s: '서로 다른 다섯 직업으로 4장 보스를 처치하면 열립니다.', rec: 'cls4', n: 5, how: '서로 다른 직업으로 4장 보스 처치', unit: '직업' },
+    { id: 'r:staff', kind: 'r', key: 'staff', s: '한 번도 피격당하지 않고 챕터 하나를 클리어하면 열립니다.', rec: 'u_staff', n: 1, how: '한 번도 피격당하지 않고 챕터 클리어' },
+    { id: 'r:invhorn', kind: 'r', key: 'invhorn', s: '난입자를 15번 처치하면 열립니다.', rec: 'invader', n: 15, how: '난입자 격퇴' },
+    { id: 'r:candle', kind: 'r', key: 'candle', s: '빛바랜 초원을 8분 안에 돌파하면 열립니다.', rec: 'u_candle', n: 1, how: '빛바랜 초원 8분 안에 돌파' },
+    { id: 'r:banner5', kind: 'r', key: 'banner5', s: '서로 다른 다섯 직업으로 잿빛 왕을 처치하면 열립니다.', rec: 'cls4', n: 5, how: '서로 다른 직업으로 잿빛 왕 처치', unit: '직업' },
   ];
   const recOnce = k => { if (!G) return; G.urec = G.urec || {}; if (G.urec[k]) return; G.urec[k] = 1; rec(k); }; // v2.36 한 판에 한 번만 세는 기록
   { // v2.31 직업마다 레어 3종(3·4·5번) · 유니크 2종(7·8번)은 해금 (사용자 결정)
     const CN = { knight: '기사', ranger: '암살자', mage: '마법사', priest: '사제', gunner: '거너' }, RO = { knight: '기사로', ranger: '암살자로', mage: '마법사로', priest: '사제로', gunner: '거너로' }, PS = { knight: '흘려내기', ranger: '베어내기', mage: '마나 격류 흘려냄', priest: '신의 가호', gunner: '교활 빗나감' };
     for (const c in CN) UNLOCKS.push(
-      { id: `w:${c}:3`, kind: 'w', key: `${c}:3`, rec: `boss_${c}_1`, n: 1, how: `${RO[c]} 1장 보스 처치`, s: `${RO[c]} 1장 보스를 처치하면 열립니다.` },
+      { id: `w:${c}:3`, kind: 'w', key: `${c}:3`, rec: `boss_${c}_1`, n: 1, how: `${RO[c]} 점액왕 구루그 처치`, s: `${RO[c]} 점액왕 구루그를 처치하면 열립니다.` },
       { id: `w:${c}:4`, kind: 'w', key: `${c}:4`, rec: `kill_${c}`, n: 300, how: `${RO[c]} 적 처치`, s: `${RO[c]} 적을 300마리 처치하면 열립니다.` },
       { id: `w:${c}:5`, kind: 'w', key: `${c}:5`, rec: `ev_${c}`, n: 20, how: `${CN[c]} ${PS[c]}`, s: `${CN[c]}의 ${PS[c]}${josa(PS[c], '을', '를')} 20번 발동하면 열립니다.` },
-      { id: `w:${c}:7`, kind: 'w', key: `${c}:7`, rec: `boss_${c}_2`, n: 1, how: `${RO[c]} 2장 보스 처치`, s: `${RO[c]} 2장 보스를 처치하면 열립니다.` },
-      { id: `w:${c}:8`, kind: 'w', key: `${c}:8`, rec: `boss_${c}_3`, n: 1, how: `${RO[c]} 3장 보스 처치`, s: `${RO[c]} 3장 보스를 처치하면 열립니다.` });
+      { id: `w:${c}:7`, kind: 'w', key: `${c}:7`, rec: `boss_${c}_2`, n: 1, how: `${RO[c]} 발도르 처치`, s: `${RO[c]} 발도르를 처치하면 열립니다.` },
+      { id: `w:${c}:8`, kind: 'w', key: `${c}:8`, rec: `boss_${c}_3`, n: 1, how: `${RO[c]} 크루가쉬 처치`, s: `${RO[c]} 크루가쉬를 처치하면 열립니다.` });
   }
   const unlocked = id => !!SAVE.unl[id];
   const weaponLocked = (c, i) => UNLOCKS.some(u => u.kind === 'w' && u.key === c + ':' + i && !unlocked(u.id));
@@ -1610,7 +1632,7 @@
 
 // ==================================================================== 02_weapons.js
 'use strict';
-// 잿빛 왕관 토벌대 — 02_weapons.js : 도트 변형, 잿불 외형, 무기 텍스처·등급 외형, 칸 단위 무기, 무기 도감(직업별 무기), 커먼 무기, RGB? 등급
+// 잿빛 왕관 원정대 — 02_weapons.js : 도트 변형, 잿불 외형, 무기 텍스처·등급 외형, 칸 단위 무기, 무기 도감(직업별 무기), 커먼 무기, RGB? 등급
 // index.html이 js/ 파일을 번호 순서대로 불러온다. 모든 파일이 같은 전역 스코프를 함께 쓴다(예전 game.js 한 덩어리를 그대로 나눔).
 
   // ================================================================ v1.05 도트 규칙을 지키는 변형
@@ -2050,7 +2072,7 @@ WF.knight = (H) => {
   add('common', '기사단 대검', '기사단의 기본 대검입니다.', '—', WEAP.knight[0]);
 
   // 2 레어 — 도살자의 식칼
-  add('rare', '도살자의 식칼', '문짝만 한 정육 식칼입니다.', '3타가 내려찍기로 바뀌고, 맞은 적은 0.6초 동안 넘어집니다.', cellWeapon(33, 13, 3, 8, {
+  add('rare', '도살자의 식칼', '문짝만 한 정육 식칼입니다.', '3타가 내려찍기로 바뀌고, 적중한 적은 0.6초 동안 넘어집니다.', cellWeapon(33, 13, 3, 8, {
     h: '#5a3a22', H: '#7a5232', G: '#c0c0c8', m: '#a2a6ae', l: '#cdd1d8', w: '#f0f2f6', d: '#5a6068', D: '#7c828c', x: '#7a1a1a', X: '#a8282a',
   }, put => {
     const cy = 8;
@@ -2065,7 +2087,7 @@ WF.knight = (H) => {
   }));
 
   // 3 레어 — 냉동 참치 (개그)
-  add('rare', '냉동 참치 🐟', '꽁꽁 언 참치의 꼬리를 쥐고 휘두릅니다.', '맞은 적은 감소합니다. 3타에 얼음 비늘이 튀고 「철퍽」 소리가 납니다.', cellWeapon(35, 13, 2, 6, {
+  add('rare', '냉동 참치 🐟', '꽁꽁 언 참치의 꼬리를 쥐고 휘두릅니다.', '적중한 적은 이동 속도가 감소합니다. 3타가 적중하면 얼음 비늘이 흩어지며 「철퍽」 소리가 납니다.', cellWeapon(35, 13, 2, 6, {
     B: '#22345a', b: '#34507e', m: '#5a7cae', s: '#b8c6d6', S: '#e0e8f0', y: '#e8c838', f: '#e8faff', F: '#9fe0ff', k: '#0b0a0e', W: '#ffffff', r: '#c03a40',
   }, put => {
     const cy = 6;
@@ -2108,7 +2130,7 @@ WF.knight = (H) => {
   }));
 
   // 5 레어 — 종지기의 추
-  add('rare', '종지기의 추', '거대한 종의 추를 쇠막대에 단 무기입니다.', '적을 맞히면 「댕」 하고 울림 고리가 퍼져, 주변 적에게 쌓이는 그로기가 30% 증가합니다.', cellWeapon(32, 13, 3, 6, {
+  add('rare', '종지기의 추', '거대한 종의 추를 쇠막대에 단 무기입니다.', '공격이 적중하면 「댕」 소리와 함께 울림 고리가 퍼져, 주변 적에게 누적되는 그로기가 30% 증가합니다.', cellWeapon(32, 13, 3, 6, {
     i: '#4a4c54', I: '#7a7e88', h: '#5a3a22', H: '#7a5232', b: '#a07030', B: '#5a3a14', Y: '#e8c070', y: '#c89848', r: '#3a2810',
   }, put => {
     const cy = 6;
@@ -2124,7 +2146,7 @@ WF.knight = (H) => {
   }));
 
   // 6 레어 — 풍차 날개
-  add('rare', '풍차 날개', '낡은 풍차 날개 한 장입니다.', '회전베기를 두 바퀴 돌며 적을 바깥으로 밀어냅니다.', cellWeapon(35, 13, 3, 6, {
+  add('rare', '풍차 날개', '낡은 풍차 날개 한 장입니다.', '회전베기가 두 바퀴로 증가하며, 적을 바깥으로 밀어냅니다.', cellWeapon(35, 13, 3, 6, {
     o: '#8a6034', O: '#5a3a1e', c: '#d8cbb0', C: '#b0a080', t: '#8a7a60', h: '#4a2f1d', i: '#5a5c64',
   }, put => {
     const cy = 6;
@@ -2224,7 +2246,7 @@ WF.knight = (H) => {
   }));
 
   // 11 레전더리 — 잿빛 왕의 처형검 (크고 묵직하게: 해골 머리 · 왕관 가드 · 감긴 사슬 · 녹아내리는 균열)
-  add('legend', '잿빛 왕의 처형검', '왕관 가드와 감긴 사슬, 검은 날에 잿불 균열이 녹아 흐르는 검입니다.', '3타가 잿불 장판을 남깁니다. 성채의 맹세의 빛의 검 충격파가 지나간 자리도 잿불로 탑니다.', cellWeapon(44, 19, 6, 9, {
+  add('legend', '잿빛 왕의 처형검', '왕관 가드와 감긴 사슬, 검은 날에 잿불 균열이 녹아 흐르는 검입니다.', '3타가 잿불 장판을 남깁니다. 성채의 맹세의 빛의 검 충격파가 지나간 경로에도 잿불 장판이 생성됩니다.', cellWeapon(44, 19, 6, 9, {
     i: '#e8dcc0', j: '#a89a7a', h: '#1a1214', H: '#3a2a26', G: '#c9a24a', g: '#ffe08a', Y: '#8a6420', K: '#221e20', N: '#2e292b', m: '#433c3e', l: '#7a7276', L: '#a8a0a2',
     r: '#ff4030', R: '#8a1410', y: '#ffd060', e: '#ffb040', c: '#6a6e78', C: '#3a3c44', E: '#ff6a2a',
   }, put => {
@@ -2281,12 +2303,12 @@ WF.knight = (H) => {
       put(5, cy, 'p'); put(4, cy + 1, 'p'); put(5, cy + 1, 'P'); for (const y of [cy - 2, cy, cy + 2]) put(7, y, 'p');
       for (const [k, y0] of [[0, cy - 3], [1, cy], [2, cy + 3]]) { for (let t = 0; t < 9; t++) { const x = 8 + t, y = y0 - Math.round(t * t / 22); put(x, y, t > 6 ? 'w' : t % 2 ? 'm' : 'd'); if (t < 6) put(x, y + 1, 'd'); } }
     }));
-    add('rare', '말린 고등어 쌍칼 🐟', '바짝 말린 고등어 두 마리입니다.', '적을 처치하면 생선 뼈가 다음 적에게 튕겨 갑니다. 때릴 때 「찰싹」 소리가 납니다.', cw(18, 7, 2, 3, { g: '#3e6a6a', G: '#2a4448', s: '#c8c0a0', S: '#a89878', b: '#1a2a2c', k: '#0b0a0e', W: '#ffffff', t: '#8a7a50' }, put => {
+    add('rare', '말린 고등어 쌍칼 🐟', '바짝 말린 고등어 두 마리입니다.', '적을 처치하면 생선 뼈가 다음 적에게 튕겨 날아갑니다. 공격이 적중할 때 「찰싹」 소리가 납니다.', cw(18, 7, 2, 3, { g: '#3e6a6a', G: '#2a4448', s: '#c8c0a0', S: '#a89878', b: '#1a2a2c', k: '#0b0a0e', W: '#ffffff', t: '#8a7a50' }, put => {
       const cy = 3; put(0, cy - 2, 'G'); put(0, cy + 2, 'G'); put(1, cy - 1, 'G'); put(1, cy + 1, 'G'); put(1, cy, 'g'); put(2, cy, 'g');
       for (let x = 3; x <= 17; x++) { const hw = x < 5 ? 1 : x > 15 ? 1 : 2; for (let y = cy - hw; y <= cy + hw; y++) put(x, y, y < cy ? ((x + y) % 3 === 0 ? 'b' : 'g') : y === cy ? 't' : 'S'); }
       put(15, cy - 1, 'k'); put(16, cy - 1, 'W'); put(17, cy, 'k'); put(13, cy, 'G'); put(13, cy + 1, 'G');
     }));
-    add('rare', '쌍낫', '작은 사신 낫 두 자루입니다.', '3타에 낫 하나를 부메랑처럼 던졌다가 다시 받습니다.', cw(15, 12, 2, 8, { h: '#3a2a20', H: '#5a4232', G: '#8a8a94', m: '#a8acb4', w: '#eef2f6', d: '#4a4e58' }, put => {
+    add('rare', '쌍낫', '작은 사신 낫 두 자루입니다.', '3타에 낫 하나를 부메랑처럼 던지고, 되돌아온 낫을 다시 잡습니다.', cw(15, 12, 2, 8, { h: '#3a2a20', H: '#5a4232', G: '#8a8a94', m: '#a8acb4', w: '#eef2f6', d: '#4a4e58' }, put => {
       const cy = 8; for (let x = 0; x < 9; x++) put(x, cy, x % 2 ? 'h' : 'H'); put(9, cy, 'G'); put(9, cy - 1, 'G');
       for (let t = 0; t <= 10; t++) { const a = Math.PI * (0.55 + t * 0.075), x = 9 + Math.round(Math.cos(a - Math.PI) * -5) , y = cy - 2 - Math.round(Math.sin(a) * 6); put(x + 1, y, t > 8 ? 'w' : 'm'); put(x + 1, y + 1, 'd'); if (t < 9) put(x, y, 'w'); }
     }));
@@ -2294,7 +2316,7 @@ WF.knight = (H) => {
       const cy = 5; put(0, cy, 'G'); put(1, cy, 'k'); put(2, cy, 'G');
       for (let x = 3; x <= 14; x++) { const hw = Math.min(5, Math.round((x - 2) * 0.48)); for (let y = cy - hw; y <= cy + hw; y++) { const rib = (y - cy + 6) % 3 === 0; put(x, y, x === 14 || Math.abs(y - cy) === hw ? 'w' : rib ? 'm' : ((x + y) % 2 ? 'r' : 'R')); } }
     }));
-    add('rare', '재봉 바늘', '붉은 실이 늘어진 거대한 바늘입니다.', '찌르기 위주로 공격합니다. 치명타를 맞은 적은 실에 1초 동안 묶입니다.', cw(20, 9, 2, 3, { m: '#b8bcc4', w: '#f4f6fa', d: '#6a6e78', t: '#c0303a', T: '#7a1420' }, put => {
+    add('rare', '재봉 바늘', '붉은 실이 늘어진 거대한 바늘입니다.', '찌르기 위주로 공격합니다. 치명타가 적중한 적은 실에 1초 동안 묶입니다.', cw(20, 9, 2, 3, { m: '#b8bcc4', w: '#f4f6fa', d: '#6a6e78', t: '#c0303a', T: '#7a1420' }, put => {
       const cy = 3; for (let x = 0; x <= 19; x++) { put(x, cy, x > 16 ? 'w' : 'm'); if (x < 15) put(x, cy + 1, 'd'); } put(2, cy, '.'); put(3, cy, '.');
       for (const [x, y] of [[2, cy + 2], [1, cy + 3], [1, cy + 4], [2, cy + 5], [4, cy + 5], [5, cy + 4], [3, cy + 6]]) put(x, y, (x + y) % 2 ? 't' : 'T');
     }));
@@ -2303,17 +2325,17 @@ WF.knight = (H) => {
       for (let t = 0; t <= 9; t++) { const x = 9 + Math.round(Math.sin(t * 0.33) * 6), y = cy - 1 - t * 0.55; put(x, Math.round(y), t > 7 ? 'w' : 'm'); put(x - 1, Math.round(y) + 1, 'p'); }
       for (let i = 0; i < 6; i++) { put(3 - (i % 2), cy + 2 + i, i % 2 ? 'c' : 'C'); } put(2, cy + 8, 'm'); put(3, cy + 9, 'm');
     }));
-    add('unique', '털실 뭉치 🧶', '뜨개바늘에 꽂힌 털실 공입니다.', '털실이 엉켜 적이 감소합니다. 털실이 3겹 쌓이면 근처 적끼리 묶입니다.', cw(16, 11, 2, 5, { n: '#c8b080', N: '#8a7450', y: '#e85a7a', Y: '#b03050', l: '#ff9ab0', s: '#ffd0dc' }, put => {
+    add('unique', '털실 뭉치 🧶', '뜨개바늘에 꽂힌 털실 공입니다.', '털실이 엉켜 적의 이동 속도가 감소합니다. 털실이 3중첩되면 근처 적끼리 묶입니다.', cw(16, 11, 2, 5, { n: '#c8b080', N: '#8a7450', y: '#e85a7a', Y: '#b03050', l: '#ff9ab0', s: '#ffd0dc' }, put => {
       const cy = 5; for (let x = 0; x <= 15; x++) put(x, cy - 1 + (x > 13 ? 0 : 0), x % 3 ? 'n' : 'N');
       disc(put, 9, cy, 4, 4, (x, y, dx, dy, d) => put(x, y, (dx * 2 + dy) % 3 === 0 ? 'Y' : d < 0.3 ? 'l' : (dx - dy) % 4 === 0 ? 'l' : 'y'));
       put(8, cy - 2, 's'); put(7, cy - 3, 's'); put(13, cy + 3, 'y'); put(14, cy + 4, 'Y'); put(15, cy + 4, 'y');
     }));
-    add('unique', '쌍둥이 달', '은빛과 흑빛의 초승달 쌍검입니다.', '번갈아 치면 은색과 흑색 표식이 남습니다. 두 표식이 모두 묻은 적에게는 달 폭발이 일어납니다.', cw(16, 13, 2, 6, { h: '#2a2a3a', H: '#4a4a6a', s: '#e8eef8', S: '#a8b8d0', k: '#2a2440', K: '#5a4a8a', g: '#9fd2ff' }, put => {
+    add('unique', '쌍둥이 달', '은빛과 흑빛의 초승달 쌍검입니다.', '두 검으로 번갈아 공격하면 적에게 은색과 흑색 표식이 남습니다. 두 표식이 모두 남은 적에게는 달 폭발이 일어납니다.', cw(16, 13, 2, 6, { h: '#2a2a3a', H: '#4a4a6a', s: '#e8eef8', S: '#a8b8d0', k: '#2a2440', K: '#5a4a8a', g: '#9fd2ff' }, put => {
       const cy = 6; for (let x = 0; x < 5; x++) put(x, cy, x % 2 ? 'h' : 'H');
       disc(put, 10, cy, 5, 6, (x, y, dx, dy, d) => { const inner = ((dx + 2.6) ** 2) / 20 + (dy ** 2) / 26; if (inner < 1) return; put(x, y, dy < 0 ? (d > 0.75 ? 'S' : 's') : (d > 0.75 ? 'k' : 'K')); });
       put(5, cy, 'g'); put(4, cy - 1, 'g'); put(4, cy + 1, 'g');
     }));
-    add('legend', '쌍둥이 송곳니', '작은 박쥐 날개 가드에 핏줄 홈이 빛나는 송곳니입니다.', '퍼펙트 회피에 성공하면 우클릭 기술이 바로 충전됩니다. 우클릭 기술을 쓴 뒤 2초 동안 투명해집니다.', cw(22, 9, 4, 4, { h: '#1a0a0e', H: '#4a1418', G: '#c9a24a', g: '#ffe08a', i: '#f8f0e0', I: '#d8c8a8', j: '#9a8a6a', J: '#6a5a42', r: '#ff3040', R: '#8a1018', w: '#3a1a2a', W: '#6a2a3a' }, put => {
+    add('legend', '쌍둥이 송곳니', '작은 박쥐 날개 가드에 핏줄 홈이 빛나는 송곳니입니다.', '퍼펙트 회피에 성공하면 우클릭 기술이 바로 충전됩니다. 우클릭 기술을 사용한 뒤 2초 동안 투명해집니다.', cw(22, 9, 4, 4, { h: '#1a0a0e', H: '#4a1418', G: '#c9a24a', g: '#ffe08a', i: '#f8f0e0', I: '#d8c8a8', j: '#9a8a6a', J: '#6a5a42', r: '#ff3040', R: '#8a1018', w: '#3a1a2a', W: '#6a2a3a' }, put => {
       const cy = 4; put(0, cy, 'g'); put(1, cy, 'r'); for (let x = 2; x < 6; x++) put(x, cy, x % 2 ? 'h' : 'H');
       for (const sg of [-1, 1]) { put(6, cy + sg, 'w'); put(6, cy + sg * 2, 'W'); put(5, cy + sg * 3, 'w'); put(7, cy + sg, 'G'); }
       put(6, cy, 'G'); put(7, cy, 'r');
@@ -2321,7 +2343,7 @@ WF.knight = (H) => {
         for (let y = cy - hw; y <= cy + hw; y++) put(x, y - bend, y === cy - hw ? 'i' : y === cy + hw ? 'J' : (t % 3 === 1 && t < 11 ? 'r' : 'I'));
         if (t % 3 === 0 && t < 11) put(x, cy + hw + 1 - bend, 'j'); }
     }));
-    add('legend', '아홉 목숨', '작은 고양이 귀 가드와 고양이 눈 보석, 혼불 꼬리가 달린 혼의 칼입니다.', '쓰러지면 한 번 되살아납니다. 적을 처치할 때마다 고양이 유령이 나타나 공격을 따라 합니다.', cw(24, 11, 6, 5, { h: '#1a1430', H: '#3a2a60', G: '#b8a8ff', g: '#e8e0ff', e: '#ffe060', E: '#1a1020', w: '#ffffff', c: '#c8b8ff', C: '#8a7ae8', D: '#5a4ab8', t: '#7af0ff', T: '#3aa0e0' }, put => {
+    add('legend', '아홉 목숨', '작은 고양이 귀 가드와 고양이 눈 보석, 혼불 꼬리가 달린 혼의 칼입니다.', '쓰러지면 한 번 되살아납니다. 적을 처치할 때마다 고양이 유령이 나타나 암살자의 공격을 모방합니다.', cw(24, 11, 6, 5, { h: '#1a1430', H: '#3a2a60', G: '#b8a8ff', g: '#e8e0ff', e: '#ffe060', E: '#1a1020', w: '#ffffff', c: '#c8b8ff', C: '#8a7ae8', D: '#5a4ab8', t: '#7af0ff', T: '#3aa0e0' }, put => {
       const cy = 5; for (let x = 3; x < 8; x++) put(x, cy, x % 2 ? 'h' : 'H');
       for (const [x, y, c] of [[2, cy, 'T'], [1, cy, 't'], [0, cy - 1, 'w'], [2, cy - 1, 'T'], [1, cy - 2, 't'], [2, cy + 1, 'T'], [1, cy + 2, 't'], [0, cy + 3, 'w']]) put(x, y, c); // 혼불 꼬리 셋
       for (let y = cy - 2; y <= cy + 2; y++) put(8, y, 'G'); put(8, cy - 3, 'g'); put(8, cy + 3, 'g'); put(9, cy - 3, 'g'); put(9, cy + 3, 'g'); // 작은 고양이 귀
@@ -2336,7 +2358,7 @@ WF.knight = (H) => {
   WF.mage = H => {
     const { cellWeapon: cw, WEAP } = H, W = [], add = (g, n, l, s, w) => W.push({ grade: g, name: n, look: l, skill: s, w });
     add('common', '견습 지팡이', '마법사의 기본 지팡이입니다.', '—', WEAP.mage[0]);
-    add('rare', '촛대', '촛농이 흘러내리는 놋쇠 촛대입니다.', '기본 공격이 촛농이 되어, 떨어진 자리에 작은 화상 장판을 남깁니다.', cw(28, 11, 5, 5, { b: '#8a6a30', B: '#c9a24a', w: '#f4ecdc', W: '#c8bca8', k: '#2a2020', y: '#ffd060', o: '#ff8a2a', r: '#ff4030', s: '#fff8d8' }, put => {
+    add('rare', '촛대', '촛농이 흘러내리는 놋쇠 촛대입니다.', '기본 공격이 촛농으로 바뀌어, 촛농이 떨어진 위치에 작은 화상 장판을 남깁니다.', cw(28, 11, 5, 5, { b: '#8a6a30', B: '#c9a24a', w: '#f4ecdc', W: '#c8bca8', k: '#2a2020', y: '#ffd060', o: '#ff8a2a', r: '#ff4030', s: '#fff8d8' }, put => {
       const cy = 5; for (let x = 0; x < 7; x++) put(x, cy, x % 2 ? 'b' : 'B'); for (let y = cy - 2; y <= cy + 2; y++) put(7, y, 'B');
       for (let x = 8; x <= 21; x++) for (let y = cy - 2; y <= cy + 2; y++) put(x, y, y === cy - 2 ? 'w' : y === cy + 2 ? 'W' : 'w');
       for (const [x, d] of [[10, 2], [14, 3], [18, 1], [20, 2]]) for (let i = 1; i <= d; i++) put(x, cy + 2 + i, 'w');
@@ -2351,21 +2373,21 @@ WF.knight = (H) => {
       const shard = (x0, y0, len, dy, c1, c2) => { for (let i = 0; i < len; i++) { put(x0 + i, y0 + Math.round(i * dy), i === len - 1 ? 'w' : c1); put(x0 + i, y0 + Math.round(i * dy) + 1, c2); } };
       shard(17, cy, 9, 0, 'c', 'C'); shard(17, cy - 2, 7, -0.45, 'p', 'P'); shard(17, cy + 1, 7, 0.5, 'c', 'C'); shard(18, cy - 1, 5, -0.9, 'c', 'C'); shard(18, cy + 2, 4, 0.9, 'p', 'P');
     }));
-    add('rare', '마녀 빗자루 🧹', '지팡이 대신 쓰는 빗자루입니다.', '점멸이 짧은 비행으로 바뀝니다. 구멍과 장판을 넘어가며 먼지 구름을 남깁니다.', cw(30, 13, 5, 6, { h: '#6a4a2a', H: '#8a6a3a', s: '#d8b860', S: '#a8883a', r: '#a03a2a' }, put => {
+    add('rare', '마녀 빗자루 🧹', '지팡이 대신 사용하는 빗자루입니다.', '점멸이 짧은 비행으로 바뀝니다. 구멍과 장판을 넘어가며 먼지 구름을 남깁니다.', cw(30, 13, 5, 6, { h: '#6a4a2a', H: '#8a6a3a', s: '#d8b860', S: '#a8883a', r: '#a03a2a' }, put => {
       const cy = 6; for (let x = 0; x < 19; x++) put(x, cy, x % 4 ? 'h' : 'H'); put(19, cy - 1, 'r'); put(19, cy, 'r'); put(19, cy + 1, 'r');
       for (let x = 20; x <= 29; x++) { const hw = Math.min(5, 1 + Math.round((x - 20) * 0.55)); for (let y = cy - hw; y <= cy + hw; y++) if (x < 29 || (y + x) % 2) put(x, y, (y + x) % 3 ? 's' : 'S'); }
     }));
-    add('rare', '해골 홀', '척추뼈 자루 끝에 해골이 달린 지팡이입니다.', '처치한 적의 20%가 해골 망령으로 일어나 5초 동안 함께 싸웁니다.', cw(26, 11, 5, 5, { i: '#e8dcc0', I: '#b8a888', j: '#7a6e58', k: '#0b0a0e', e: '#7aff7a' }, put => {
+    add('rare', '해골 홀', '척추뼈 자루 끝에 해골이 달린 지팡이입니다.', '처치한 적 중 20%가 해골 망령으로 되살아나 5초 동안 함께 싸웁니다.', cw(26, 11, 5, 5, { i: '#e8dcc0', I: '#b8a888', j: '#7a6e58', k: '#0b0a0e', e: '#7aff7a' }, put => {
       const cy = 5; for (let x = 0; x < 17; x++) { put(x, cy, x % 3 === 0 ? 'I' : 'i'); if (x % 3 === 0) { put(x, cy - 1, 'I'); put(x, cy + 1, 'j'); } }
       disc(put, 21, cy - 1, 4, 3, (x, y, dx, dy, d) => put(x, y, d > 0.75 ? 'I' : 'i')); for (let x = 19; x <= 23; x++) put(x, cy + 2, x % 2 ? 'i' : 'j'); put(21, cy + 3, 'j');
       put(20, cy - 1, 'k'); put(22, cy - 1, 'k'); put(20, cy, 'e'); put(22, cy, 'e'); put(21, cy + 1, 'k');
     }));
-    add('unique', '피뢰침', '구리 고리를 감은 쇠막대로, 끝이 세 갈래로 갈라져 있습니다.', '3발째마다 낙뢰가 떨어지고, 맞은 적 사이로 번개가 이어집니다.', cw(28, 11, 5, 5, { i: '#4a4c54', I: '#7a7e88', c: '#c87a3a', C: '#8a4a20', e: '#9fe8ff', E: '#ffffff' }, put => {
+    add('unique', '피뢰침', '구리 고리를 감은 쇠막대로, 끝이 세 갈래로 갈라져 있습니다.', '3발째마다 낙뢰가 떨어지고, 낙뢰가 적중한 적 사이로 번개가 이어집니다.', cw(28, 11, 5, 5, { i: '#4a4c54', I: '#7a7e88', c: '#c87a3a', C: '#8a4a20', e: '#9fe8ff', E: '#ffffff' }, put => {
       const cy = 5; for (let x = 0; x < 22; x++) put(x, cy, 'i'); for (const x of [8, 11, 14, 17]) for (let y = cy - 2; y <= cy + 2; y++) put(x, y, y === cy - 2 ? 'c' : 'C');
       for (let x = 22; x <= 26; x++) { put(x, cy, x === 26 ? 'E' : 'I'); } put(23, cy - 1, 'I'); put(24, cy - 2, 'I'); put(25, cy - 3, 'E'); put(23, cy + 1, 'I'); put(24, cy + 2, 'I'); put(25, cy + 3, 'E');
       put(26, cy - 2, 'e'); put(27, cy - 1, 'e'); put(26, cy + 2, 'e'); put(27, cy + 1, 'e');
     }));
-    add('unique', '국자 🥄', '자루 끝에 고리가 달린 커다란 국자로, 수프가 찰랑거립니다.', '기본 공격이 맞힌 적에게 짧은 화상을 입힙니다.', cw(31, 14, 4, 4, { m: '#9aa0a8', l: '#e0e4ea', d: '#5a6068', s: '#e8903a', S: '#c05a1a', g: '#7ab040', w: '#f0f2f4' }, put => {
+    add('unique', '국자 🥄', '자루 끝에 고리가 달린 커다란 국자로, 수프가 찰랑거립니다.', '기본 공격이 적중한 적에게 짧은 화상을 입힙니다.', cw(31, 14, 4, 4, { m: '#9aa0a8', l: '#e0e4ea', d: '#5a6068', s: '#e8903a', S: '#c05a1a', g: '#7ab040', w: '#f0f2f4' }, put => {
       const cy = 4; put(0, cy - 1, 'm'); put(0, cy, 'd'); put(0, cy + 1, 'm'); put(1, cy - 2, 'm'); put(1, cy + 2, 'm'); put(2, cy - 2, 'd'); put(2, cy + 2, 'd'); // 자루 끝 걸이 고리
       for (let x = 2; x <= 17; x++) { put(x, cy, x === 3 ? 'd' : 'm'); put(x, cy - 1, x > 3 && x < 17 ? 'l' : '.'); }
       put(17, cy + 1, 'm'); put(18, cy + 1, 'm'); put(18, cy + 2, 'm'); put(19, cy + 2, 'd'); // 아래로 꺾인 목
@@ -2375,12 +2397,12 @@ WF.knight = (H) => {
       for (let x = bx - 5; x <= bx + 5; x++) put(x, ry - 1, (x % 4 === 0) ? 'g' : (x % 3 === 0 ? 'S' : 's')); put(bx - 2, ry - 2, 's'); put(bx + 1, ry - 2, 'S'); put(bx + 3, ry - 2, 's'); // 넘칠 듯한 수프
       put(bx - 3, ry - 4, 'w'); put(bx - 2, ry - 5, 'w'); put(bx + 1, ry - 4, 'w'); put(bx + 2, ry - 6, 'w'); put(bx + 4, ry - 5, 'w'); // 김
     }));
-    add('unique', '거울 지팡이', '금테 손거울이 달린 지팡이입니다.', '기본 공격이 거울 분신에서도 함께 나갑니다.', cw(28, 13, 5, 6, { h: '#3a2430', H: '#5a3a4a', G: '#c9a24a', g: '#ffe08a', m: '#a8c8e8', M: '#6a8ab0', w: '#f0faff' }, put => {
+    add('unique', '거울 지팡이', '금테 손거울이 달린 지팡이입니다.', '기본 공격이 거울 분신에서도 함께 발사됩니다.', cw(28, 13, 5, 6, { h: '#3a2430', H: '#5a3a4a', G: '#c9a24a', g: '#ffe08a', m: '#a8c8e8', M: '#6a8ab0', w: '#f0faff' }, put => {
       const cy = 6; for (let x = 0; x < 17; x++) put(x, cy, x % 4 ? 'h' : 'G');
       disc(put, 22, cy, 5, 5, (x, y, dx, dy, d) => put(x, y, d > 0.68 ? (d > 0.86 ? 'G' : 'g') : (dx + dy < -2 ? 'w' : dx - dy > 2 ? 'M' : 'm')));
       put(20, cy - 2, 'w'); put(21, cy - 3, 'w'); put(19, cy - 1, 'w');
     }));
-    add('legend', '잿빛 별의 홀', '재가 도는 별 보주와 초승달 뿔, 금 자루로 된 홀입니다.', '기본 공격의 큰 마력탄이 3갈래로 나가고, 운석이 작은 운석 5개로 쪼개집니다.', cw(34, 17, 5, 8, { h: '#c9a24a', H: '#ffe08a', G: '#8a6420', K: '#2a2628', m: '#4a4246', r: '#ff4030', y: '#ffd060', o: '#ff8a2a', c: '#ffe08a', C: '#c9952a', s: '#fff4c0' }, put => {
+    add('legend', '잿빛 별의 홀', '재가 도는 별 보주와 초승달 뿔, 금 자루로 된 홀입니다.', '기본 공격의 큰 마력탄이 3갈래로 발사되고, 운석이 작은 운석 5개로 쪼개집니다.', cw(34, 17, 5, 8, { h: '#c9a24a', H: '#ffe08a', G: '#8a6420', K: '#2a2628', m: '#4a4246', r: '#ff4030', y: '#ffd060', o: '#ff8a2a', c: '#ffe08a', C: '#c9952a', s: '#fff4c0' }, put => {
       const cy = 8; for (let x = 0; x < 20; x++) put(x, cy, x % 5 === 0 ? 'G' : x % 2 ? 'h' : 'H');
       for (let y = cy - 3; y <= cy + 3; y++) put(20, y, 'C'); put(21, cy - 3, 'c'); put(21, cy + 3, 'c');
       disc(put, 26, cy, 5, 5, (x, y, dx, dy, d) => put(x, y, d < 0.15 ? 'y' : d < 0.35 ? 'o' : d < 0.55 ? ((dx + dy) % 2 ? 'r' : 'm') : (dx * 3 + dy) % 5 === 0 ? 'r' : d > 0.85 ? 'K' : 'm'));
@@ -2400,15 +2422,15 @@ WF.knight = (H) => {
   WF.priest = H => {
     const { cellWeapon: cw, WEAP } = H, W = [], add = (g, n, l, s, w) => W.push({ grade: g, name: n, look: l, skill: s, w });
     add('common', '순례자의 메이스', '사제의 기본 메이스입니다.', '—', WEAP.priest[0]);
-    add('rare', '향로 철퇴', '사슬에 매단 흔들 향로입니다.', '휘두르면 향 연기가 퍼집니다. 연기 안에서는 공격을 흘려낼 확률이 20% 증가합니다.', cw(21, 11, 2, 5, { h: '#6b4a2a', G: '#c9a24a', g: '#ffe08a', c: '#8a8a94', b: '#a07030', B: '#5a3a14', e: '#ff8a2a', s: '#c8c0b8' }, put => {
+    add('rare', '향로 철퇴', '사슬에 매단 흔들 향로입니다.', '공격하면 향 연기가 퍼집니다. 연기 안에서는 공격을 흘려낼 확률이 20% 증가합니다.', cw(21, 11, 2, 5, { h: '#6b4a2a', G: '#c9a24a', g: '#ffe08a', c: '#8a8a94', b: '#a07030', B: '#5a3a14', e: '#ff8a2a', s: '#c8c0b8' }, put => {
       const cy = 5; for (let x = 0; x < 8; x++) put(x, cy, x === 0 || x === 7 ? 'G' : 'h'); for (let x = 8; x < 12; x++) put(x, cy, x % 2 ? 'c' : '.');
       disc(put, 16, cy, 4, 4, (x, y, dx, dy, d) => put(x, y, dy === -3 ? 'g' : (d < 0.5 && (dx + dy) % 2 === 0) ? 'e' : d > 0.7 ? 'B' : 'b')); put(16, cy - 5, 'G'); put(20, cy, 's'); put(20, cy - 2, 's');
     }));
-    add('rare', '프라이팬 🍳', '검게 그을린 무쇠 팬입니다.', '3타에 「팡!」 하고 정면에서 날아오는 투사체를 되받아칩니다.', cw(20, 11, 2, 5, { k: '#2a2628', K: '#1a1618', m: '#4a4448', l: '#8a8288', h: '#5a3a22' }, put => {
+    add('rare', '프라이팬 🍳', '검게 그을린 무쇠 팬입니다.', '3타에 「팡!」 소리와 함께 정면에서 날아오는 투사체를 되받아칩니다.', cw(20, 11, 2, 5, { k: '#2a2628', K: '#1a1618', m: '#4a4448', l: '#8a8288', h: '#5a3a22' }, put => {
       const cy = 5; for (let x = 0; x < 9; x++) put(x, cy, x < 7 ? 'h' : 'k');
       disc(put, 14, cy, 5, 5, (x, y, dx, dy, d) => put(x, y, d > 0.78 ? (dx + dy < 0 ? 'l' : 'k') : d > 0.6 ? 'K' : 'm')); put(12, cy - 2, 'l'); put(13, cy - 3, 'l');
     }));
-    add('rare', '성수 물뿌리개', '금 성호가 새겨진 은 물뿌리개로, 꼭지가 해바라기 모양입니다.', '기본 공격 중 부채꼴로 성수를 뿌립니다. 언데드가 나오는 2장과 4장에서는 피해가 30% 증가합니다.', cw(27, 15, 1, 8, { m: '#b8bcc4', l: '#eef2f6', d: '#6a6e78', D: '#4a4e58', w: '#9fe8ff', W: '#ffffff', G: '#e8c060' }, put => {
+    add('rare', '성수 물뿌리개', '금 성호가 새겨진 은 물뿌리개로, 꼭지가 해바라기 모양입니다.', '기본 공격 중 부채꼴로 성수를 뿌립니다. 언데드가 등장하는 무너진 성채와 잿빛 왕도에서는 피해가 30% 증가합니다.', cw(27, 15, 1, 8, { m: '#b8bcc4', l: '#eef2f6', d: '#6a6e78', D: '#4a4e58', w: '#9fe8ff', W: '#ffffff', G: '#e8c060' }, put => {
       const cy = 8; for (let y = cy - 2; y <= cy + 2; y++) put(1, y, 'm'); put(2, cy - 3, 'm'); put(3, cy - 3, 'm'); put(4, cy - 3, 'd'); put(2, cy + 3, 'm'); put(3, cy + 3, 'm'); put(4, cy + 3, 'd'); // 뒤 손잡이 고리
       for (let x = 5; x <= 14; x++) for (let y = cy - 4; y <= cy + 4; y++) { if ((x === 5 || x === 14) && Math.abs(y - cy) === 4) continue; put(x, y, y === cy - 4 ? 'l' : y === cy + 4 || x === 14 ? 'd' : x === 5 ? 'l' : 'm'); }
       for (let x = 7; x <= 12; x++) put(x, cy - 5, x === 7 || x === 12 ? 'd' : 'l'); // 뚜껑
@@ -2421,25 +2443,25 @@ WF.knight = (H) => {
       const cy = 4; for (const [x, y] of [[0, cy - 3], [1, cy - 2], [2, cy - 1], [0, cy + 3], [1, cy + 2], [2, cy + 1], [1, cy], [2, cy], [3, cy], [0, cy]]) put(x, y, (x + y) % 2 ? 'g' : 'G');
       for (let x = 4; x <= 20; x++) { const hw = x < 15 ? 2 : x < 19 ? 1 : 0; for (let y = cy - hw; y <= cy + hw; y++) put(x, y, y === cy - hw ? 'y' : y === cy + hw ? 'O' : 'o'); if (x % 4 === 2 && hw) put(x, cy, 'O'); }
     }));
-    add('rare', '종탑 망치', '종 모양 머리가 달린 망치입니다.', '3타 충격파의 범위가 두 배가 됩니다.', cw(20, 13, 2, 6, { h: '#6b4a2a', G: '#8a8a94', b: '#b08038', B: '#6a4818', Y: '#e8c070', k: '#3a2810' }, put => {
+    add('rare', '종탑 망치', '종 모양 머리가 달린 망치입니다.', '3타 충격파의 범위가 두 배로 증가합니다.', cw(20, 13, 2, 6, { h: '#6b4a2a', G: '#8a8a94', b: '#b08038', B: '#6a4818', Y: '#e8c070', k: '#3a2810' }, put => {
       const cy = 6; for (let x = 0; x < 12; x++) put(x, cy, x === 0 ? 'G' : 'h');
       for (let x = 12; x <= 18; x++) { const hw = 2 + Math.round((x - 12) * 0.55); for (let y = cy - hw; y <= cy + hw; y++) put(x, y, x === 18 ? 'B' : y === cy - hw ? 'Y' : y === cy + hw ? 'B' : 'b'); } put(19, cy, 'k');
     }));
-    add('unique', '성유물함 플레일', '작은 금빛 성물함을 사슬에 단 플레일입니다.', '빛의 방패가 2칸까지 쌓입니다.', cw(23, 13, 2, 6, { h: '#6b4a2a', G: '#c9a24a', g: '#ffe08a', Y: '#8a6420', c: '#8a8a94', r: '#c0303a', w: '#fff8e0' }, put => {
+    add('unique', '성유물함 플레일', '작은 금빛 성물함을 사슬에 단 플레일입니다.', '빛의 방패를 최대 2칸까지 보유할 수 있습니다.', cw(23, 13, 2, 6, { h: '#6b4a2a', G: '#c9a24a', g: '#ffe08a', Y: '#8a6420', c: '#8a8a94', r: '#c0303a', w: '#fff8e0' }, put => {
       const cy = 6; for (let x = 0; x < 9; x++) put(x, cy, x === 0 || x === 8 ? 'G' : 'h'); for (let x = 9; x < 13; x++) put(x, cy, x % 2 ? 'c' : '.');
       for (let x = 13; x <= 20; x++) for (let y = cy - 2; y <= cy + 3; y++) put(x, y, y === cy + 3 ? 'Y' : x === 13 || x === 20 ? 'G' : 'g'); for (let i = 0; i < 4; i++) { put(13 + i, cy - 3 - i, 'G'); put(20 - i, cy - 3 - i, 'G'); }
       put(16, cy - 6, 'g'); put(17, cy - 6, 'g'); put(16, cy, 'r'); put(17, cy, 'r'); put(16, cy - 1, 'r'); put(17, cy + 1, 'r'); put(15, cy, 'r'); put(18, cy, 'r'); put(16, cy + 2, 'w');
     }));
-    add('unique', '고해의 채찍', '가시가 박힌 가죽 채찍입니다.', '3타에 맞은 적에게 출혈을 일으킵니다.', cw(26, 9, 2, 4, { h: '#3a1a14', H: '#5a2a20', G: '#8a8a94', l: '#7a3a24', L: '#a0503a', t: '#d8d0c0' }, put => {
+    add('unique', '고해의 채찍', '가시가 박힌 가죽 채찍입니다.', '3타가 적중한 적에게 출혈을 일으킵니다.', cw(26, 9, 2, 4, { h: '#3a1a14', H: '#5a2a20', G: '#8a8a94', l: '#7a3a24', L: '#a0503a', t: '#d8d0c0' }, put => {
       const cy = 4; for (let x = 0; x < 7; x++) put(x, cy, x === 0 ? 'G' : x % 2 ? 'h' : 'H');
       for (let x = 7; x <= 25; x++) { const y = cy + Math.round(Math.sin((x - 7) * 0.5) * 2.5); put(x, y, x % 2 ? 'l' : 'L'); if (x % 3 === 0) put(x, y - 1, 't'); }
     }));
-    add('unique', '달토끼 떡메 🍡', '떡이 붙은 커다란 나무 떡메입니다.', '3타에 떡을 찧어 적을 떡에 붙여 느리게 합니다. 떡이 붙은 적이 쓰러지면 떡이 터져 주변 적도 붙습니다.', cw(21, 13, 2, 6, { h: '#8a6034', H: '#5a3a1e', w: '#a0743e', W: '#7a5228', r: '#fff8f0', R: '#e0d8d0', p: '#f0a0b0' }, put => {
+    add('unique', '달토끼 떡메 🍡', '떡이 붙은 커다란 나무 떡메입니다.', '3타에 떡을 찧어, 적중한 적에게 떡을 붙여 이동 속도를 감소시킵니다. 떡이 붙은 적이 쓰러지면 떡이 폭발하여 주변 적에게도 떡이 붙습니다.', cw(21, 13, 2, 6, { h: '#8a6034', H: '#5a3a1e', w: '#a0743e', W: '#7a5228', r: '#fff8f0', R: '#e0d8d0', p: '#f0a0b0' }, put => {
       const cy = 6; for (let x = 0; x < 12; x++) put(x, cy, x % 3 ? 'h' : 'H');
       for (let x = 12; x <= 19; x++) for (let y = cy - 5; y <= cy + 5; y++) put(x, y, x === 12 || x === 19 ? 'W' : (y === cy - 5 ? 'w' : (x + y) % 5 === 0 ? 'W' : 'w'));
       disc(put, 20, cy + 1, 1, 3, (x, y) => put(x, y, 'r')); put(19, cy + 3, 'r'); put(19, cy + 4, 'R'); put(20, cy - 2, 'p');
     }));
-    add('legend', '별빛 성가', '빛 고리가 머리를 감싼 금빛 날개 메이스로, 별 보석이 박혀 있습니다.', '우클릭 기술을 쓰면 2초 동안 보호막도 함께 얻습니다.', cw(31, 19, 3, 9, { h: '#8a6a20', G: '#ffe08a', Y: '#c9952a', m: '#ffd34d', l: '#fffbe6', d: '#a8781a', u: '#ff6a2a', U: '#ffb040', a: '#fff8c0', f: '#ffffff', F: '#ffe8b0', E: '#d8b060' }, put => {
+    add('legend', '별빛 성가', '빛 고리가 머리를 감싼 금빛 날개 메이스로, 별 보석이 박혀 있습니다.', '우클릭 기술을 사용하면 2초 동안 보호막도 함께 얻습니다.', cw(31, 19, 3, 9, { h: '#8a6a20', G: '#ffe08a', Y: '#c9952a', m: '#ffd34d', l: '#fffbe6', d: '#a8781a', u: '#ff6a2a', U: '#ffb040', a: '#fff8c0', f: '#ffffff', F: '#ffe8b0', E: '#d8b060' }, put => {
       const cy = 9, hx = 24;
       for (let a = 0; a < 24; a++) { const an = a / 24 * Math.PI * 2; if (a % 2) continue; put(Math.round(hx + Math.cos(an) * 6), Math.round(cy + Math.sin(an) * 6), 'a'); } // 빛 고리
       put(0, cy, 'G'); for (let x = 1; x < 18; x++) put(x, cy, x % 4 === 0 ? 'G' : x < 6 ? (x % 2 ? 'Y' : 'h') : 'h'); // 자루 (손잡이 감김)
@@ -2464,11 +2486,11 @@ WF.knight = (H) => {
     const { cellWeapon: cw, WEAP } = H, W = [], add = (g, n, l, s, w) => W.push({ grade: g, name: n, look: l, skill: s, w });
     const stock = (put, cy, c1, c2) => { for (let x = 0; x < 6; x++) { put(x, cy - 1, c1); put(x, cy, c1); put(x, cy + 1, c2); } for (let x = 6; x < 11; x++) put(x, cy, c1); };
     add('common', '낡은 머스킷', '거너의 기본 머스킷입니다.', '—', WEAP.gunner[0]);
-    add('rare', '나팔총', '총구가 나팔처럼 벌어진 블런더버스입니다.', '기본 공격이 가까운 거리에 산탄 3발을 쏩니다. 장탄은 3발입니다.', cw(26, 9, 6, 4, { s: '#6b4a2a', S: '#4a3020', b: '#b08038', B: '#e0b860', k: '#3a2810' }, put => {
+    add('rare', '나팔총', '총구가 나팔처럼 벌어진 블런더버스입니다.', '기본 공격이 가까운 거리에 산탄 3발을 발사합니다. 장탄은 3발입니다.', cw(26, 9, 6, 4, { s: '#6b4a2a', S: '#4a3020', b: '#b08038', B: '#e0b860', k: '#3a2810' }, put => {
       const cy = 4; stock(put, cy, 's', 'S'); for (let x = 7; x < 20; x++) put(x, cy - 1, x % 5 === 0 ? 'B' : 'b');
       for (let x = 20; x <= 25; x++) { const hw = Math.round((x - 19) * 0.6); for (let y = cy - 1 - hw; y <= cy - 1 + hw; y++) put(x, y, x === 25 ? 'k' : y === cy - 1 - hw ? 'B' : 'b'); }
     }));
-    add('rare', '고래 작살총', '작살을 끼운 굵은 총입니다.', '줄 달린 작살로 처음 맞은 적을 꿰어 끌어옵니다. 끌려오는 동안 그 적은 무적이지만 아무것도 하지 못하고, 큰 적은 경직됩니다. 작살이 감겨 돌아오면 바로 다음 발을 쏠 수 있습니다. 10% 확률로 줄이 걸려 1.6초 동안 다시 장전합니다.', cw(33, 9, 6, 4, { s: '#5a4a3a', S: '#3a2e24', b: '#5a5e68', m: '#a8acb4', w: '#e8ecf0', r: '#c8b080', R: '#8a7450' }, put => {
+    add('rare', '고래 작살총', '작살을 끼운 굵은 총입니다.', '줄 달린 작살로 처음 적중한 적을 꿰어 끌어옵니다. 끌려오는 동안 그 적은 무적이지만 아무것도 하지 못하고, 큰 적은 경직됩니다. 작살이 되감겨 돌아오면 즉시 다음 탄을 발사할 수 있습니다. 10% 확률로 줄이 걸려 1.6초 동안 다시 장전합니다.', cw(33, 9, 6, 4, { s: '#5a4a3a', S: '#3a2e24', b: '#5a5e68', m: '#a8acb4', w: '#e8ecf0', r: '#c8b080', R: '#8a7450' }, put => {
       const cy = 4; stock(put, cy, 's', 'S'); for (let x = 7; x < 22; x++) { put(x, cy - 1, 'b'); put(x, cy - 2, x % 4 ? 'b' : 'm'); }
       for (let x = 22; x <= 28; x++) put(x, cy - 1, 'm'); for (const [x, y] of [[29, cy - 1], [30, cy - 1], [31, cy - 1], [32, cy - 1], [29, cy - 3], [29, cy + 1], [30, cy - 2], [30, cy], [31, cy - 1]]) put(x, y, 'w');
       for (const [x, y] of [[12, cy + 1], [13, cy + 2], [14, cy + 2], [15, cy + 1], [11, cy + 2], [16, cy + 2]]) put(x, y, (x + y) % 2 ? 'r' : 'R');
@@ -2477,31 +2499,31 @@ WF.knight = (H) => {
       const cy = 4; stock(put, cy, 's', 'S'); for (let x = 7; x < 22; x++) { put(x, cy - 1, 'b'); put(x, cy - 2, x % 4 ? 'b' : 'm'); }
       for (const [x, y] of [[12, cy + 1], [13, cy + 2], [14, cy + 2], [15, cy + 1], [11, cy + 2], [16, cy + 2]]) put(x, y, (x + y) % 2 ? 'r' : 'R');
     });
-    add('rare', '오리 사냥총 🦆', '개머리판에 나무 오리가 달린 총으로, 쏘면 「꽥」 소리가 납니다.', '탄이 한 번 튕깁니다. 5발째에는 고무 오리 폭탄이 나갑니다.', cw(28, 9, 6, 5, { s: '#7a5232', S: '#4a3020', b: '#8d9097', B: '#6a6a70', y: '#f0c838', Y: '#c09018', o: '#f08a2a', k: '#0b0a0e' }, put => {
+    add('rare', '오리 사냥총 🦆', '개머리판에 나무 오리가 달린 총으로, 발사하면 「꽥」 소리가 납니다.', '탄이 한 번 튕깁니다. 5발째에는 고무 오리 폭탄이 발사됩니다.', cw(28, 9, 6, 5, { s: '#7a5232', S: '#4a3020', b: '#8d9097', B: '#6a6a70', y: '#f0c838', Y: '#c09018', o: '#f08a2a', k: '#0b0a0e' }, put => {
       const cy = 5; stock(put, cy, 's', 'S'); for (let x = 7; x < 27; x++) put(x, cy - 1, x % 6 === 0 ? 'B' : 'b');
       disc(put, 3, cy - 3, 2, 1, (x, y) => put(x, y, 'y')); put(5, cy - 4, 'y'); put(5, cy - 5, 'y'); put(6, cy - 5, 'o'); put(5, cy - 5, 'k'); put(1, cy - 3, 'Y');
     }));
-    add('rare', '장총', '총열이 몸의 두 배인 긴 총입니다.', '멈춰서 조준할수록 피해가 커지고, 탄이 적을 꿰뚫습니다.', cw(38, 7, 6, 3, { s: '#5a3a22', S: '#3a2414', b: '#6a6e78', B: '#c9a24a', l: '#a8acb4' }, put => {
+    add('rare', '장총', '총열이 몸의 두 배인 긴 총입니다.', '제자리에서 조준하는 시간이 길수록 피해가 증가하고, 탄이 적을 관통합니다.', cw(38, 7, 6, 3, { s: '#5a3a22', S: '#3a2414', b: '#6a6e78', B: '#c9a24a', l: '#a8acb4' }, put => {
       const cy = 3; stock(put, cy, 's', 'S'); for (let x = 7; x < 38; x++) put(x, cy - 1, x % 9 === 0 ? 'B' : 'b'); for (let x = 9; x < 30; x++) if (x % 2) put(x, cy - 2, 'l');
     }));
-    add('rare', '쌍리볼버', '리볼버 두 자루입니다.', '장탄 12발로 빠르게 연사하고 재장전도 빠릅니다. 대신 한 발의 위력은 약합니다.', cw(16, 8, 3, 4, { s: '#6b4a2a', S: '#4a3020', b: '#8d9097', B: '#4a4e58', c: '#b8bcc4', G: '#c9a24a' }, put => {
+    add('rare', '쌍리볼버', '리볼버 두 자루입니다.', '장탄 12발을 빠르게 연사하며, 재장전 속도도 빠릅니다. 대신 탄 1발의 위력이 낮습니다.', cw(16, 8, 3, 4, { s: '#6b4a2a', S: '#4a3020', b: '#8d9097', B: '#4a4e58', c: '#b8bcc4', G: '#c9a24a' }, put => {
       const cy = 4; for (const [x, y] of [[0, cy + 2], [1, cy + 2], [1, cy + 1], [2, cy + 1], [2, cy], [3, cy], [0, cy + 3], [1, cy + 3]]) put(x, y, (x + y) % 2 ? 's' : 'S');
       for (let x = 4; x <= 7; x++) for (let y = cy - 2; y <= cy; y++) put(x, y, y === cy - 2 ? 'c' : 'B'); put(5, cy - 1, 'G'); for (let x = 8; x <= 15; x++) put(x, cy - 1, 'b'); put(15, cy - 2, 'B'); put(4, cy + 1, 'B');
     }));
-    add('unique', '어깨 대포', '어깨에 메는 작은 청동 대포입니다.', '기본 공격이 범위 폭발하는 포탄입니다. 쏠 때마다 반동으로 뒤로 밀려납니다.', cw(29, 11, 6, 5, { b: '#b08038', B: '#6a4818', Y: '#e8c070', k: '#2a1a0a', r: '#c8b080' }, put => {
+    add('unique', '어깨 대포', '어깨에 메는 작은 청동 대포입니다.', '기본 공격이 범위 폭발하는 포탄입니다. 발사할 때마다 반동으로 뒤로 밀려납니다.', cw(29, 11, 6, 5, { b: '#b08038', B: '#6a4818', Y: '#e8c070', k: '#2a1a0a', r: '#c8b080' }, put => {
       const cy = 5; for (let x = 0; x <= 27; x++) { const hw = x < 3 ? 2 : x < 24 ? 3 : 4; for (let y = cy - hw; y <= cy + hw - 1; y++) put(x, y, y === cy - hw ? 'Y' : y === cy + hw - 1 ? 'B' : x % 7 === 3 ? 'Y' : 'b'); }
       for (let y = cy - 3; y <= cy + 2; y++) put(28, y, 'k'); put(0, cy, 'B'); put(-0 + 1, cy + 2, 'r'); for (let x = 4; x < 9; x++) put(x, cy + 3, 'r');
     }));
-    add('unique', '복어 발사기 🐡', '살아 있는 복어를 넣어 쏘는 통형 총입니다.', '복어가 적에게 맞으면 부풀어 가시가 터집니다. 가끔 복어가 나가기 싫어 튕겨 나옵니다.', cw(30, 13, 6, 6, { s: '#6b4a2a', S: '#4a3020', b: '#4a7a8a', B: '#2a4a58', y: '#f0d050', Y: '#c0a020', w: '#fff8e0', k: '#0b0a0e', p: '#e8b030' }, put => {
+    add('unique', '복어 발사기 🐡', '살아 있는 복어를 장전하여 발사하는 통형 총입니다.', '복어가 적에게 적중하면 부풀어 가시를 사방으로 발사합니다. 낮은 확률로 복어가 발사되지 않고 튕겨 나옵니다.', cw(30, 13, 6, 6, { s: '#6b4a2a', S: '#4a3020', b: '#4a7a8a', B: '#2a4a58', y: '#f0d050', Y: '#c0a020', w: '#fff8e0', k: '#0b0a0e', p: '#e8b030' }, put => {
       const cy = 6; stock(put, cy, 's', 'S'); for (let x = 7; x < 22; x++) for (let y = cy - 3; y <= cy - 1; y++) put(x, y, y === cy - 3 ? 'b' : x % 5 === 0 ? 'B' : 'b');
       disc(put, 25, cy - 2, 4, 4, (x, y, dx, dy, d) => put(x, y, dy > 1 ? 'w' : d > 0.75 ? 'Y' : 'y')); for (const [x, y] of [[25, cy - 7], [29, cy - 2], [28, cy - 5], [28, cy + 1], [22, cy - 5], [25, cy + 3]]) put(x, y, 'p');
       put(26, cy - 3, 'k'); put(27, cy - 3, 'w'); put(28, cy - 1, 'k');
     }));
-    add('unique', '화승총', '불붙은 심지가 늘 타고 있는 총입니다.', '탄이 적에게 불을 붙입니다. 불붙은 적이 죽으면 옆 적에게 불이 번집니다.', cw(29, 9, 6, 5, { s: '#3a2a1a', S: '#22180e', b: '#5a5a5a', B: '#8a6420', c: '#8a7a5a', e: '#ff4030', y: '#ffd060' }, put => {
+    add('unique', '화승총', '불붙은 심지가 늘 타고 있는 총입니다.', '탄이 적에게 불을 붙입니다. 불이 붙은 적이 쓰러지면 주변 적에게 불이 번집니다.', cw(29, 9, 6, 5, { s: '#3a2a1a', S: '#22180e', b: '#5a5a5a', B: '#8a6420', c: '#8a7a5a', e: '#ff4030', y: '#ffd060' }, put => {
       const cy = 5; stock(put, cy, 's', 'S'); for (let x = 7; x < 28; x++) put(x, cy - 1, x % 7 === 0 ? 'B' : 'b');
       for (const [x, y] of [[8, cy - 2], [9, cy - 3], [10, cy - 3], [11, cy - 4], [12, cy - 4], [13, cy - 3]]) put(x, y, 'c'); put(14, cy - 3, 'e'); put(14, cy - 4, 'y');
     }));
-    add('legend', '장의사의 머스킷', '관 모양 개머리판에 은 십자 못과 은 해골, 초록 혼불 룬, 낫 모양 총검이 달린 총입니다.', '등 맡기기에서 하비가 쏘는 산탄의 피해가 150%로 증가합니다. 처치한 큰 적은 관이 되어 굴러가며 피해를 줍니다.', cw(42, 13, 9, 6, { s: '#2a1e22', S: '#140e10', n: '#c8ccd4', b: '#2e322e', B: '#c8c0a8', i: '#ece8e0', I: '#9a948a', g: '#7aff9a', G: '#2a9a4a', k: '#0b0a0e', m: '#a8acb4', w: '#eef2f6' }, put => {
+    add('legend', '장의사의 머스킷', '관 모양 개머리판에 은 십자 못과 은 해골, 초록 혼불 룬, 낫 모양 총검이 달린 총입니다.', '등 맡기기에서 하비가 발사하는 산탄의 피해가 150%로 증가합니다. 처치한 대형 적은 관으로 바뀌어 굴러가며 피해를 줍니다.', cw(42, 13, 9, 6, { s: '#2a1e22', S: '#140e10', n: '#c8ccd4', b: '#2e322e', B: '#c8c0a8', i: '#ece8e0', I: '#9a948a', g: '#7aff9a', G: '#2a9a4a', k: '#0b0a0e', m: '#a8acb4', w: '#eef2f6' }, put => {
       const cy = 6;
       for (let x = 0; x < 9; x++) { const hw = x < 1 ? 1 : x < 3 ? 2 : x < 6 ? 3 : 2; for (let y = cy - hw; y <= cy + hw; y++) put(x, y, y === cy - hw || y === cy + hw || x === 0 ? 'S' : 's'); }
       put(4, cy - 1, 'n'); put(4, cy, 'n'); put(4, cy + 1, 'n'); put(3, cy, 'n'); put(5, cy, 'n'); put(1, cy - 2, 'n'); put(1, cy + 2, 'n'); put(7, cy - 2, 'n'); put(7, cy + 2, 'n');
@@ -2511,7 +2533,7 @@ WF.knight = (H) => {
       for (const [x, y, c] of [[12, cy - 4, 'i'], [13, cy - 4, 'i'], [14, cy - 4, 'i'], [12, cy - 3, 'k'], [13, cy - 3, 'i'], [14, cy - 3, 'k'], [13, cy - 5, 'I'], [12, cy - 5, 'I'], [14, cy - 5, 'I'], [13, cy - 2, 'I']]) put(x, y, c);
       for (let i = 0; i < 6; i++) { put(33 + i, cy + Math.round(i * 0.8), i > 3 ? 'w' : 'm'); put(33 + i, cy + 1 + Math.round(i * 0.8), i > 4 ? '.' : 'I'); } put(39, cy + 4, 'w'); put(32, cy, 'k');
     }));
-    add('legend', '왕의 연발총', '작은 왕관과 붉은 벨벳으로 꾸민 금 장식 6연발 회전 총입니다.', '6발을 연달아 쏘고, 마지막 탄은 폭발합니다. 재장전할 때 실린더가 왕관처럼 돌며 주변 적을 밀쳐냅니다.', cw(36, 13, 8, 6, { v: '#8a1420', V: '#5a0a10', G: '#ffd34d', g: '#fff2b0', Y: '#c9952a', b: '#4a3e2a', m: '#d8c890', r: '#ff3020' }, put => {
+    add('legend', '왕의 연발총', '작은 왕관과 붉은 벨벳으로 꾸민 금 장식 6연발 회전 총입니다.', '6발을 연속으로 발사하고, 마지막 탄은 폭발합니다. 재장전할 때 실린더가 왕관처럼 회전하며 주변 적을 밀쳐냅니다.', cw(36, 13, 8, 6, { v: '#8a1420', V: '#5a0a10', G: '#ffd34d', g: '#fff2b0', Y: '#c9952a', b: '#4a3e2a', m: '#d8c890', r: '#ff3020' }, put => {
       const cy = 6; for (let x = 0; x < 8; x++) { const hw = x < 3 ? 2 : 1; for (let y = cy - hw + 1; y <= cy + hw; y++) put(x, y, x === 0 || y === cy + hw ? 'G' : 'v'); }
       for (let x = 8; x < 12; x++) put(x, cy, 'G');
       disc(put, 15, cy - 1, 3, 3, (x, y, dx, dy, d) => put(x, y, d > 0.7 ? 'Y' : ((dx + 3 + (dy + 3) * 7) % 3 === 0 ? 'b' : 'G')));
@@ -2652,15 +2674,15 @@ WF.knight = (H) => {
   const WCAT_C = {};
   const stripEmoji = t => t.replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
   const UNC_D = { // v2.30 언커먼(도감 11~13) 작은 효과
-    knight: ['3타로 쌓는 그로기가 20% 증가합니다.', '적을 처치할 때마다 골드를 1 더 얻습니다.', '점멸 거리가 10% 증가합니다.'],
-    ranger: ['적을 처치하면 10% 확률로 각성 게이지가 5 찹니다.', '치명타가 터지면 15% 확률로 약한 출혈을 일으킵니다.', '점멸한 뒤 1초 안에 하는 첫 공격의 피해가 20% 증가합니다.'],
-    mage: ['세 발째 큰 탄의 피해가 15% 증가합니다.', '화염구의 폭발 범위가 15% 넓어집니다.', '150px보다 멀리 있는 적에게 주는 피해가 10% 증가합니다.'],
-    priest: ['3타의 피해가 10% 증가합니다.', '공격이 맞으면 8% 확률로 적을 0.4초 동안 기절시킵니다.', '권능 재사용 대기 시간이 1초 감소합니다.'],
+    knight: ['3타로 누적되는 그로기가 20% 증가합니다.', '적을 처치할 때마다 골드를 1 더 얻습니다.', '점멸 거리가 10% 증가합니다.'],
+    ranger: ['적을 처치하면 10% 확률로 각성 게이지가 5 충전됩니다.', '치명타가 발생하면 15% 확률로 약한 출혈을 일으킵니다.', '점멸한 뒤 1초 안에 가하는 첫 공격의 피해가 20% 증가합니다.'],
+    mage: ['세 번째 큰 탄의 피해가 15% 증가합니다.', '화염구의 폭발 범위가 15% 증가합니다.', '150px보다 멀리 있는 적에게 주는 피해가 10% 증가합니다.'],
+    priest: ['3타의 피해가 10% 증가합니다.', '공격이 적중하면 8% 확률로 적을 0.4초 동안 기절시킵니다.', '권능 재사용 대기 시간이 1초 감소합니다.'],
     gunner: ['정예와 보스에게 주는 피해가 8% 증가합니다.', '재장전한 뒤 첫 발은 반드시 치명타가 됩니다.', '장탄이 1발 증가합니다.'],
   };
   const uncK = () => { if (!G) return null; const it = eqWeapon(G.cls); return it && it.cls === G.cls && it.wk >= 11 && it.wk <= 13 ? G.cls + it.wk : null; }; // 예: 'knight12'
   // v3.19 기사 무기 9종 다시 그림 (기사_무기_TOBE_시안01) — 크기 · 손잡이 축은 그대로, 칸 그림 · 색만 바꿈
-  const W_OVR = { gunner: {"0":{"rows":[".......kf.D.............k..",".......k..lllilllllillllllD","iwwwwwsbDDbbbibbbbbibbbbbbD","isSsSsssDsSssisSsssiSs.....","iSSSSS.kk.kVVVVVVVVVV......",".........k................."],"pal":{"w":"#9a6e40","s":"#6b4a2a","S":"#4a3020","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4"},"px":6,"py":3},"12":{"rows":[".......kf.D.................kB.",".......k..llllBlllllBlllllBlllD","BwwwwwsbDDbbbbBbbbbbBbbbbbBbbbD","BsSsSsssDsSsssBSssssBssssSBss..","BSSSSS.Bk.BVVVVVVVVVVVVVVVVV...",".........B....................."],"pal":{"w":"#a8743e","s":"#7a4a24","S":"#4e2e14","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4","B":"#d0a040","Y":"#f2dc94"},"px":6,"py":3},"4":{"rows":[".......kf.D.k......................k..",".......k..llllllBlllllllBllllllllllllD","iwwwwwsbDDbbbbbbBbbbbbbbBbbbbbbbbbbbbD","isSsSsssDsSssssSBsssSsssBSssssS.......","iSSSSS.kk.kVVVVVVVVVVVVVVVVVVV........",".........k............................","......................................"],"pal":{"w":"#9a6e40","s":"#6b4a2a","S":"#4a3020","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4","B":"#d0a040","Y":"#f2dc94"},"px":6,"py":3},"11":{"rows":["........kllllllDc......","........kDDDDDDDC......","........llllllllllllD..","kwwwwwsbbbbbbbbbbbbbD..","ksssssssSsssSs.........","kSSS....k..k...........","kS.......kk............"],"pal":{"w":"#9a6e40","s":"#6b4a2a","S":"#4a3020","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4","c":"#9ad8ff","C":"#3a78a8"},"px":6,"py":4},"13":{"rows":["........k...................",".......YkYLLlllllllllllllr..","swwwwwsLLLLLbbbbbbbbbbbbbbD.","sssssssLLLLdnmmmnmmmnmmmnn..","SSSSSS.Lk..L................","........LLLL................"],"pal":{"w":"#c09060","s":"#a07a4a","S":"#6a4a2a","b":"#9aa0a8","l":"#d8dce4","D":"#5a5e66","m":"#7a7e86","n":"#b8bcc4","k":"#2a2a30","L":"#c9a24a","Y":"#f2dc94","d":"#8a6a26","r":"#c03030"},"px":6,"py":3},"6":{"rows":["....e.e..........................",".....f...........................",".....B..WW..bbb.........WW..Y....","...WWWWWYY..B.B.W.......YYWWWWWWY","...YYYYYYYWWWWWWYWWWWWWWYYYYYYYYh","...YYYYYYYYWYYWYYWYYWYYWYYYYYYYYh",".b.bbbbbbbbbbbbbbbbbBrBbbbbbbbYbh","YbBbbbbbbbbbbbbbbbbbbBbbbbbbbbbbh",".B.bbbbbbbBbbBbbBkWBbbBbbbbbbbbbh","...BBBBBbbBBBBBBbBBBBBBBbbBBBBbbB","...BBBBBbbLL....B...d...bbBBBBBB.","...lllllBBll........d...BB.......","....l.....l........ddd..........."],"pal":{"k":"#1a120a","b":"#b8843c","B":"#6a4818","Y":"#e8c070","W":"#fff2c8","h":"#0b0805","L":"#8a5a34","l":"#5a3a20","f":"#d0c0a0","e":"#ff7a30","d":"#4a4c54","r":"#c03020"},"px":7,"py":7},"9":{"rows":[".............iii..........................",".............kik..........................","...e.........iIi....G......G......G...I...","..esee.....hhhhhhh.GG..B..GG..B..GG...BI..",".msswseme..bbbbbbbhgghhBhhgghhBhhgghhhBk..","esssnsssseebbbbbbbbbbbbBbbbbbbBbbbbbbbBk..","sssnnnsssssbbbbbbbSSSSSISSSSSSISSSSSSSIk..","SsssnssssSSSIIIIIS.....I......I....ImwII..",".mssnsSmS..SBBBBBS..................Imw...","..SsnS.....km.k......................Imw..","...S........kk........................Imw.",".......................................Imw","........................................Iw"],"pal":{"s":"#26262c","S":"#0e0e12","e":"#44444c","n":"#e8e8ec","w":"#ffffff","m":"#a8a8b0","h":"#62626a","b":"#2c2c32","B":"#e6e6e6","I":"#96969e","i":"#f6f6f6","k":"#0b0a0e","g":"#ffffff","G":"#8a8a94"},"px":9,"py":6},"10":{"rows":["..............g.g.g.................","..............GGrGG.................","..............ggggg.................","G............gYGYGYG....g....g...rGY","GGGGGGG...ggggYGYGYGggggggggggggggGY","GvvvGvvGGGGGGgYGYGYGGGGGYGGGGYGGGGGb","GvvGgGvvVVGGGYbYbYbYYYYYYYYYYYYYYYYb","YvvvGVVVYYYYYYbYbYbYbbbbYbbbbYbbbbYY","YVVVYYYY..YYYYbYbYbY....b....b....YY","YYYY......Yb.YbYbYbY................","..........YYY.bbbbb.................","....................................","...................................."],"pal":{"v":"#a81828","V":"#6a0a14","G":"#ffd34d","g":"#fff2b0","Y":"#c9952a","b":"#5a4218","r":"#ff3020"},"px":8,"py":6},"1":{"rows":[".............................WW","............................WBY",".........dmm...............WYhY","YYww......d.Y..W...W.....WWYbhY","bbsswwwwwmmmmYYYYYYYYYYWWbbbbhY","bbsswswssddddbbYrBbYrBbbbbbbbhb","bbsssSSSSddddBBYBBBYBBBBBbbbbhb","bbSSSS...b.d.b.B...B.....BBbbhb","BB.......bbbbb.............Bbhb","............................BBb",".............................BB"],"pal":{"k":"#1a120a","s":"#7a5232","S":"#4a3020","w":"#9a6e40","b":"#b08038","B":"#6a4818","Y":"#e0b860","W":"#fff0c0","m":"#a8acb4","d":"#4a4c54","h":"#140c06","r":"#c03020"},"px":6,"py":5}}, priest: {"0":{"rows":["..................","..........l..l....","..........wm.wm...",".........GlDmlDmm.","ghhHhhHhhYlDDlDDlD",".........gmddmddd.","..........md.md...","..........D..D....",".................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","h":"#6b4a2a","H":"#4a3018","G":"#a8802e","Y":"#f2dc94","g":"#8a6a26"},"px":2,"py":4},"1":{"rows":[".................s.s.","................G.S.S","...............gGB...","..............gYgGB..",".........c...GGGGGGB.","GhhhGhhGcCcCGbbbbbbB.",".........C..GeBeBeBB.","............bbbbbbbB.",".............BbbbbB..","...............BB....","....................."],"pal":{"h":"#6b4a2a","G":"#c9a24a","Y":"#ffe08a","g":"#e8c870","b":"#a07030","B":"#5a3a14","e":"#ff9a3a","c":"#9a9aa4","C":"#5a5a64","s":"#d8d2cc","S":"#9a948e"},"px":2,"py":5},"2":{"rows":[".............llll...","...........llKKKKll.","...........lKffffKl.","..........mKfwwfffKK","........K.mKwfffffKK","HhhHhhHhk.mnffffffnK","........K.mnfffowfnK","..........mnffffffnK","...........mnffffnk.","...........kknnnnkk.",".............kkkk..."],"pal":{"k":"#2e2a2e","K":"#181418","m":"#5a545a","l":"#9a929a","n":"#3a3438","f":"#4a4448","w":"#c8c2cc","o":"#7a7280","h":"#5a3a22","H":"#3a2414"},"px":2,"py":5},"8":{"rows":[".....................","............eeeeewww.","............ijiiiIII.","............WeWwhhWV.","............WeWwhWWVp","............WewwhhWrr","HhhHhhHhhHhhWewwhhWrr","............WewwWhWVr","............WewwWhWVr","............WewWhhWVR","............ijiiiIIIR","............VVVVVVVV.","....................."],"pal":{"h":"#8a6034","H":"#5a3a1e","w":"#b08048","e":"#c8985a","W":"#6a4422","V":"#4a2e16","i":"#9aa0aa","I":"#5a606a","j":"#e0e4ea","r":"#fff8f0","R":"#e0d8d0","p":"#f0a0b0"},"px":2,"py":6},"11":{"rows":["..................","............llll..","...........lwwwwww","..........Glmmmmml","GhhHhhHhhHYDmmmmml","..........gDDDDDDD","...........DdddddD","............dddd..",".................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","h":"#5a3e24","H":"#3a2614","G":"#a8802e","Y":"#f2dc94","g":"#8a6a26"},"px":2,"py":4},"12":{"rows":["...................","................n..",".............nkkN..","..........nkkNhhhk.","........kkNhhhhNhh.","bhHhHhHkwwwhNhhhhhn","........HHNwwwhNhw.","..........nHHNwwwH.",".............nHHN..","................n.."],"pal":{"h":"#7a5432","H":"#4a2e18","k":"#a07a4c","w":"#5e3e22","n":"#d8dce4","N":"#6a6e76","b":"#4a3a2a"},"px":2,"py":5},"13":{"rows":["...............lm...","............l.wwll.m",".............wwwllm.",".............wwllmm.","GhhhhGhhhhhG.llllmD.",".............llmmDD.",".............mmmDDd.","............D.DDdd.d","...............dd..."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","h":"#6b4a2a","G":"#c9a24a"},"px":2,"py":4}}, mage: {"1":{"rows":["............................","..........Bb................","Bb........YB..........o.....","YB........YBwwwwwwww..oo....","BB..Y...Y.BBswwssssV.oyyor..","BbYbBbYbBbBbwwwwwwwWkyssyor.","Bb..b...b.BbWWWWWWWW.oyyo...","bb........bbVVVVVVVW..o.....","dd........bdw.W.w.W.........","..........bwW...W...........","............................"],"pal":{"Y":"#f2dc94","B":"#c9a24a","b":"#8a6a30","d":"#5a4418","w":"#f4ecdc","s":"#fffcf2","W":"#d4c8b0","V":"#a89a80","k":"#2a2020","y":"#ffd060","o":"#ff8a2a","r":"#ff4030"},"px":5,"py":5},"2":{"rows":["................................","................................","................................","................................","qqqqqgBgggggBgggggBgggggBgggggg.","QQQQQbBbbbbb...................l","......RRR......................l",".....RrkrRR....................l","......rrr......................l","..............................cc","..............................cC","..............................WW","...............................l"],"pal":{"g":"#9aac58","b":"#6a7a34","B":"#4a5424","q":"#c8a070","Q":"#8a6a44","r":"#4a4c54","R":"#9aa0aa","k":"#22242a","l":"#e0e0d8","c":"#e83a30","C":"#a02018","W":"#ffffff"},"px":5,"py":4},"4":{"rows":["..............................","..........................LL..","........................LSSSS.","......................Lsssssss","....................rSrSSSSS..","...................srsrssssss.","HhhhHhhhHhhhHhhhHhhSrSrSSSSSSS","...................sRsRsssss..","....................RSRSSSSSS.","......................Dsssssss","........................DSSS..","..........................DDD.",".............................."],"pal":{"h":"#6a4a2a","H":"#8a6a3a","s":"#e0c470","S":"#b89440","L":"#f4e0a0","D":"#8a6a2a","r":"#b04030","R":"#6a2018"},"px":5,"py":6},"5":{"rows":["...................iiii...",".................ihhiiiiI.","................ihhiiiiiII","................iiiiiiiiII","h..h..h..h..h..hiikkiikkiI","iIjiIjiIjiIjiIjiiikeiikeII","j..j..j..j..j..jIiiiiiiiij",".................IiiikiiI.","..................iIiIiIj.","..................j.j.j...",".........................."],"pal":{"i":"#e8dcc0","h":"#fff6e2","I":"#b8a888","j":"#7a6e58","k":"#1a1414","e":"#7aff7a"},"px":5,"py":5}}, ranger: {"0":{"rows":["............lw","..........wlD.","........wllmD.","....G.wlmmDd..","qhHhYwlmmDd...","....gmDdd.....",".............."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","G":"#c9a24a","Y":"#f2dc94","g":"#8a6a26","h":"#3b2416","H":"#6a4f3b","q":"#946c46"},"px":2,"py":4},"3":{"rows":[".....mmmmD.....","...wllllmmD....","..w......lmD...","..........lmD..","..........wmD..","..........wmD..",".........wlmD..","........wlmDd..","qhHhHhHGgDd....",".......Gg......","...............","..............."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","G":"#c9a24a","g":"#8a6a26","h":"#3a2a20","H":"#5a4232","q":"#7a5a42"},"px":2,"py":8},"4":{"rows":[".......ssrrqqw.","......ssrrrssw.",".....ssrsssRrww",".....ssssRRRrrw","....mmsRRRRRrrw","GHkGmmssssssssl","....ddsrrrrrqql",".....ssssrrrqql",".....ssRsssrqmm","......ssRRRssm.",".......ssRRrrm."],"pal":{"k":"#2a2228","H":"#4a3a40","G":"#e0bc60","m":"#9aa0aa","d":"#5a5e68","w":"#f0f2f6","l":"#c4c8d0","s":"#b4b8c2","r":"#c8323a","R":"#86181e","q":"#e85a5a"},"px":2,"py":5},"6":{"rows":["..........DDmmm...",".........Dmppppw..",".........Dpb...ww.",".........Dp.......",".........Dp.......","........GDp.......","cHhHhHhHGg........",".C................","cCc...............","C.C...............","cCc...............",".C................",".c................"],"pal":{"h":"#1a1420","H":"#3a2a48","G":"#8a7aa8","g":"#5a4a78","D":"#2e2448","m":"#6a5a8a","p":"#a070ff","b":"#7a50d0","w":"#efe6ff","c":"#8a8a9c","C":"#4a4a5a"},"px":4,"py":6},"9":{"rows":["......................",".......G........iiiiww","......Ggjjiiwiiwjjj...",".G....GgjjIIjjjj......","rghHGHrRjjjj..........",".G....GGjjiiwi........","......GGJJjjjjiii.....",".......G........jw....","......................"],"pal":{"h":"#3a0e14","H":"#6a1a22","G":"#a8802e","g":"#ffe08a","i":"#fff8ec","I":"#e8dcc0","j":"#b8a880","J":"#7a6a4e","w":"#ffffff","r":"#ff3040","R":"#a01822"},"px":4,"py":4},"10":{"rows":["........................",".......g.g..............",".......GgG..............",".t.....GGGggggggggggg...","t.T....GeGccgcgcgccccgw.",".tThHhHGGGCgCgCgCCCCDDw.","..T....GeGCCCCCCCCDDD...",".......GGGDDDDDDDDD.....",".......g.g..............","........................","........................"],"pal":{"h":"#1a1430","H":"#3a2a60","G":"#6a5ab8","g":"#e8e0ff","e":"#ffe060","c":"#c8b8ff","C":"#8a7ae8","D":"#4a3a98","w":"#ffffff","t":"#7af0ff","T":"#3aa0e0"},"px":6,"py":5}}, knight: {"0":{"rows":["...............................","......Gg.......................","......YG.......................","......YGmmllwllllllwllllll.....","YGHHHHYGDDmmmmmmmmmmmmmmmmll...","GYqhqhRrDDfffffffffffffDDDDDdww","gGhhhhGgDDDDDDDDDDDDDDDDDDdd...","......GgDDddddd.dddddddd.d.....","......Gg.......................","......gg.......................","..............................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","Y":"#f2dc94","G":"#c9a24a","g":"#8a6a26","h":"#3e2818","H":"#6e4c30","q":"#946c46","r":"#b02a34","R":"#ff7a6a"},"px":3,"py":5},"3":{"rows":["...................................","...................................","......YG...........................","......YGDllw...Dllw...Dllw...Dl....","g.HHHHYGDmmwwCcDmmwwCcDmmwwCcDmmm..","GgqhqhGGdffffcCdffffcCdffffcCdfffww","G.hhhhGGdDDDDCcdDDDDCcdDDDDCcdDDD..","......GGdddd...dddd...dddd...dd....","......GG...........................","...................................","..................................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#8a8a94","g":"#c0c0c8","Y":"#dcdce4","h":"#3a2a3a","H":"#5a4256","q":"#7a6276","c":"#2e3038","C":"#9a9ea8"},"px":3,"py":5},"4":{"rows":["................................","................................",".........................wwwlll.","........................lwwwllll","..................oo...llwwlllll","HHHHHHi..i..i..i.oOOolllmmmmmmmm","hqhqhqiIIiIIiIIiIO..Ommmmmmmmmmm","hhhhhhi..i..i..i.oOOodDDDmmmmmmD","..................oo...dDDDDDDDD","........................ddDDDDDd",".........................dddddd.","................................","................................"],"pal":{"h":"#5a3a22","H":"#8a6438","q":"#b08a58","I":"#7a7e88","i":"#4a4c54","w":"#e8ecf2","l":"#b4bac4","m":"#868c98","D":"#5e6470","d":"#3e424c","o":"#c8a048","O":"#8a6a26"},"px":3,"py":6},"5":{"rows":["...................................","...........eeeeeeeeeeeeeeeeeeeeeeee","...........occcocccoccco...o...o...","...........occcocccocccoc..o...o...","...........oCCCoCCCoCCCoCx.o...o...",".........IIoCCCoCCCoCCCott.o...o...","oeoeoeoeoeoeoeoeoeoeoeoeoeoeoeoeoeo","..........OOOOOOOOOOOOOOOOOOOOOOOOO",".........iiocccocccocccocccocccoccc","...........oCCCoCCCoCCCoCCCoCCCx.CC","...........oCCCoCCCoCCCoCCCoCCt...C","...........OOOOOOOOOOOOOOOOOOOOOOOO","..................................."],"pal":{"o":"#9a6c3c","O":"#5e3e20","e":"#c89458","E":"#3e2814","c":"#ece2ca","C":"#cdbf9e","t":"#a89878","x":"#7a6a50","i":"#5a5c64","I":"#8a8e98"},"px":3,"py":6},"6":{"rows":["...................................",".......YY..........................","......YYYYYYYaaaaaa................","......YYYYYYYaaaaaaaaaaaaaaaaaa....","I.....YYYYYYYiiiiiiiiiaaiiiiiiiiiIJ","HHHHHHyyyIIIIiiiiiiiiiiiiiiIIIIj...","hqhqhqRryIIIIiiiiIIIIIIIIIIIjj.....","hhhhhhyyyIIIIIIIIIIIIIIjIjjJ.......","J.....yyyIIIIIIjIIIjjjjjJ..........","......JJJjjjjjjjjjjjJJ.............","......JJJjjjjJJJJJ.................",".......JJJ.........................","..................................."],"pal":{"h":"#5a1a1a","H":"#8a2a24","q":"#b0463a","r":"#ff4030","R":"#ffb090","a":"#fffbea","i":"#eee2c2","I":"#cdb88c","j":"#a08a62","J":"#6e5a3c","y":"#b89a5a","Y":"#d8bc7a"},"px":3,"py":6},"7":{"rows":["...................................","........NNeeeeeeeNNeeeeeeeNNeeeeeoo","........nneeeeeeenneeeeeeenneeeeeoo","........vnoOoOOoOvnOoOoOOovnOOoOoOO","RRRRRRRRnnoOooooonnOooOooonnooOooOO","RrRrRrRrnnooooooonnooooooonnoooooOO","uuuuuuuunnOoOOoOonnoOoOOoOnnOoOoOOO","........vnOOOOOOOvnOOOOOOOvnOOOOOOO","........nnOOOOOOOnnOOOOOOOnnOOOOOOO","........nnEEEEEEEnnEEEEEEEnnEEEEEOO","..................................."],"pal":{"o":"#8a5c34","O":"#5a3a20","e":"#a87448","E":"#3e2814","n":"#4a4c54","N":"#8a8e98","v":"#c8ccd4","R":"#d8c89a","r":"#a89868","u":"#786a48"},"px":3,"py":5},"11":{"rows":[".....gYGg.........................","......YG..........................","......YGdddlllwlllllllwlllll......","......YGDDDlllllllllllllllllll....","G.HHHHYGDDDmmmmmmmmmmmmmmmmmmmll..","YGqhqhGgDDDfffffffffffffDDDDDDDDww","g.hhhhGgDDDDDDDDDDDDDDDDDDDDDDdd..","......GgDDDddddddddddddddddddd....","......Ggdddddddddddddddddddd......","......Gg..........................",".....gGgg........................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#5a5e66","g":"#8a8e96","Y":"#b0b4bc","h":"#3a2a1c","H":"#6a4e34","q":"#8a6a48"},"px":3,"py":5},"12":{"rows":["...............................","...............................","......YG.......................","......YG.......................","G.HHHHYGllllllllllllllllllllllw","gGqhqhGgFFFFFFFFFFFFFFFFmmmmmD.","..hhhhGgDDDDDDmmmmmmmmmmmmmmDw.","......GgwwDDDDDDDDDDDDDDDDDDw..","......Gg..wwwwDDDDDDDDDDDDDD...","..............wwwwDDDDDDDDDw...","..................wwwwwwwww....","..............................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#7a5a2a","g":"#b08a48","Y":"#d8b468","h":"#2a2018","H":"#4a3a2a","q":"#6a5440"},"px":3,"py":5},"13":{"rows":["..................................",".......gG.........................",".......YG.........................","GgHHHHHYGllllwllllllwllllllwll....","YGqhqhqGgDDDDDDDDDDDDDDDDDDDDDddww","gghhhhhGgddddddddddddddddddddd....",".......Gg.........................",".......gg.........................",".................................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#6a6e78","g":"#a8acb4","Y":"#d0d4dc","h":"#2a3448","H":"#4a5a78","q":"#6a7a98"},"px":3,"py":4}} };
+  const W_OVR = { gunner: {"0":{"rows":[".......kf.D.............k..",".......k..lllilllllillllllD","iwwwwwsbDDbbbibbbbbibbbbbbD","isSsSsssDsSssisSsssiSs.....","iSSSSS.kk.kVVVVVVVVVV......",".........k................."],"pal":{"w":"#9a6e40","s":"#6b4a2a","S":"#4a3020","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4"},"px":6,"py":3},"12":{"rows":[".......kf.D.................kB.",".......k..llllBlllllBlllllBlllD","BwwwwwsbDDbbbbBbbbbbBbbbbbBbbbD","BsSsSsssDsSsssBSssssBssssSBss..","BSSSSS.Bk.BVVVVVVVVVVVVVVVVV...",".........B....................."],"pal":{"w":"#a8743e","s":"#7a4a24","S":"#4e2e14","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4","B":"#d0a040","Y":"#f2dc94"},"px":6,"py":3},"4":{"rows":[".......kf.D.k......................k..",".......k..llllllBlllllllBllllllllllllD","iwwwwwsbDDbbbbbbBbbbbbbbBbbbbbbbbbbbbD","isSsSsssDsSssssSBsssSsssBSssssS.......","iSSSSS.kk.kVVVVVVVVVVVVVVVVVVV........",".........k............................","......................................"],"pal":{"w":"#9a6e40","s":"#6b4a2a","S":"#4a3020","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4","B":"#d0a040","Y":"#f2dc94"},"px":6,"py":3},"11":{"rows":["........kllllllDc......","........kDDDDDDDC......","........llllllllllllD..","kwwwwwsbbbbbbbbbbbbbD..","ksssssssSsssSs.........","kSSS....k..k...........","kS.......kk............"],"pal":{"w":"#9a6e40","s":"#6b4a2a","S":"#4a3020","V":"#2e1c10","l":"#b0b4bc","b":"#767a84","D":"#5a5e66","k":"#2a2a30","f":"#d0d0c8","i":"#b8bcc4","c":"#9ad8ff","C":"#3a78a8"},"px":6,"py":4},"13":{"rows":["........k...................",".......YkYLLlllllllllllllr..","swwwwwsLLLLLbbbbbbbbbbbbbbD.","sssssssLLLLdnmmmnmmmnmmmnn..","SSSSSS.Lk..L................","........LLLL................"],"pal":{"w":"#c09060","s":"#a07a4a","S":"#6a4a2a","b":"#9aa0a8","l":"#d8dce4","D":"#5a5e66","m":"#7a7e86","n":"#b8bcc4","k":"#2a2a30","L":"#c9a24a","Y":"#f2dc94","d":"#8a6a26","r":"#c03030"},"px":6,"py":3},"6":{"rows":["........f.e.........................",".........e..........................",".........f..........................",".........B......YYYY................","...WbWWWWWWWWb.b....b.........WWWWB.","...WbWWWWWWWWbWWWWWWWWbWWWWWWWbWWWB.","...WbYYYYYYYWbYYYYYYYWbYYYYYYWbYYYh.","YW.WbYYYYYYYWbYYYYYYYWbYYYYYYWbYYYh.","bYBYBbbbbbbbYBbBbYbbbYBbbbbbbYBbbbh.","Bb.YBbbbbbbbYBbbBbBbbYBbbbbbbYBbbbh.","...YBBBBBBBBYBBBBBBBBYBBBBBBBYBBBBh.","...YBBBBBBBBYBBBBBBBBYBBBBBBBYBBBBB.","...YBBBBBBBBYB................BBBBB.","...................................."],"pal":{"W":"#fff0c4","Y":"#f0c870","b":"#c48c3c","B":"#7a5220","h":"#140c06","e":"#ff8a30","f":"#ffe0a0"},"px":10,"py":11},"9":{"rows":[".............iii..........................",".............kik..........................","...e.........iIi....G......G......G...I...","..esee.....hhhhhhh.GG..B..GG..B..GG...BI..",".msswseme..bbbbbbbhgghhBhhgghhBhhgghhhBk..","esssnsssseebbbbbbbbbbbbBbbbbbbBbbbbbbbBk..","sssnnnsssssbbbbbbbSSSSSISSSSSSISSSSSSSIk..","SsssnssssSSSIIIIIS.....I......I....ImwII..",".mssnsSmS..SBBBBBS..................Imw...","..SsnS.....km.k......................Imw..","...S........kk........................Imw.",".......................................Imw","........................................Iw"],"pal":{"s":"#26262c","S":"#0e0e12","e":"#44444c","n":"#e8e8ec","w":"#ffffff","m":"#a8a8b0","h":"#62626a","b":"#2c2c32","B":"#e6e6e6","I":"#96969e","i":"#f6f6f6","k":"#0b0a0e","g":"#ffffff","G":"#8a8a94"},"px":9,"py":6},"10":{"rows":["..............g.g.g.................","..............GGrGG.................","..............ggggg.................","G............gYGYGYG....g....g...rGY","GGGGGGG...ggggYGYGYGggggggggggggggGY","GvvvGvvGGGGGGgYGYGYGGGGGYGGGGYGGGGGb","GvvGgGvvVVGGGYbYbYbYYYYYYYYYYYYYYYYb","YvvvGVVVYYYYYYbYbYbYbbbbYbbbbYbbbbYY","YVVVYYYY..YYYYbYbYbY....b....b....YY","YYYY......Yb.YbYbYbY................","..........YYY.bbbbb.................","....................................","...................................."],"pal":{"v":"#a81828","V":"#6a0a14","G":"#ffd34d","g":"#fff2b0","Y":"#c9952a","b":"#5a4218","r":"#ff3020"},"px":8,"py":6},"1":{"rows":[".............................WW","............................WBY",".........dmm...............WYhY","YYww......d.Y..W...W.....WWYbhY","bbsswwwwwmmmmYYYYYYYYYYWWbbbbhY","bbsswswssddddbbYrBbYrBbbbbbbbhb","bbsssSSSSddddBBYBBBYBBBBBbbbbhb","bbSSSS...b.d.b.B...B.....BBbbhb","BB.......bbbbb.............Bbhb","............................BBb",".............................BB"],"pal":{"k":"#1a120a","s":"#7a5232","S":"#4a3020","w":"#9a6e40","b":"#b08038","B":"#6a4818","Y":"#e0b860","W":"#fff0c0","m":"#a8acb4","d":"#4a4c54","h":"#140c06","r":"#c03020"},"px":6,"py":5}}, priest: {"0":{"rows":["..................","..........l..l....","..........wm.wm...",".........GlDmlDmm.","ghhHhhHhhYlDDlDDlD",".........gmddmddd.","..........md.md...","..........D..D....",".................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","h":"#6b4a2a","H":"#4a3018","G":"#a8802e","Y":"#f2dc94","g":"#8a6a26"},"px":2,"py":4},"1":{"rows":[".................Y....S..","................GYG..s.s.",".................G....S..","...............YYYggg...s","..............Ybggbggb...","GhhhGhhGc...cGgggggGGG...",".........CcC.YYYggggggg..",".............BBBBBBBBBB..","..............eGGGbbeb...","..............GebebeBB...","...............bebeBB....",".........................","........................."],"pal":{"h":"#6b4a2a","G":"#c9a24a","Y":"#ffe8a0","g":"#e8c870","b":"#a07030","B":"#5a3a14","e":"#ff9a3a","c":"#b8b8c4","C":"#5a5a64","s":"#e8e2dc","S":"#a8a29c"},"px":2,"py":5},"2":{"rows":[".......................","............lllllll....","..........llfffffffll..",".........Llfwwffffffll.","HhhHhhHhhLfffffffffffL.",".........LLffffffwffLL.",".........DLLfffffffLLD.",".........DDDLLLLLLLDDD.","..........DDDDDDDDDDD..","............DDDDDDD....",".......................","......................."],"pal":{"l":"#d0cad4","L":"#8a848c","f":"#3a3438","w":"#6e686e","m":"#4a444a","D":"#2a2428","h":"#5a3a22","H":"#3a2414"},"px":2,"py":4},"3":{"rows":[".......................md.w","......................mmd..",".......................ld..",".......dlllld.........mmmdW","......llllllll.......mD.md.","..mmdllmmmmmmdd.....mD.....",".m...llmmGmmmdd....mD.....w",".m...llmGGGmmdd...mD.......",".m...llmmGmmmdd..mD........",".m...llmmGmmmdd.mD.........",".m...llmmGmmmddmD..........","..mmdllmmmmmmddD...........","......dddddddd.............","...........................","..........................."],"pal":{"m":"#b8bcc4","l":"#eef2f6","d":"#6a6e78","D":"#4a4e58","w":"#9fe8ff","W":"#ffffff","G":"#e8c060"},"px":1,"py":8},"5":{"rows":["...................YY.","..................YYYk","................YYYYYk",".............YYYYYggYk","............YYYYggggbk","...........bgggYgYbbbG","GhhhhhhhhhhBbbbgbgbbbG","...........BBbbgbbbbbG","............BBBgBBbbbk",".............BBgBBBBbk","................BBBBbk","..................BBbk","...................Bb."],"pal":{"h":"#6b4a2a","G":"#8a8a94","Y":"#ffe8a0","g":"#e8c070","b":"#b08038","B":"#6a4818","k":"#2a1a0a"},"px":2,"py":6},"6":{"rows":[".................Y......","................YGd.....","...............YgGGd....","..............YggGGGd...",".............YgggGGGGd..",".............YYYYYYYYY..","GhhhhhhGc...cYGGkkkGGd..",".........CcC.YGkkwkkGd..",".............YGkwWwkGd..",".............Yrkwwwkrd..",".............YGkkwkkGd..",".............Ydddddddd..",".............ddddddddd.."],"pal":{"h":"#6b4a2a","G":"#c9a24a","g":"#ffe08a","Y":"#fff2c0","d":"#7a5a18","k":"#2a1a0a","c":"#b8b8c4","C":"#5a5a64","r":"#c0303a","w":"#fff2c8","W":"#ffffff"},"px":2,"py":6},"7":{"rows":["..............................","............................T.","................T...........t.","................tLlL........lt","..........T.....l..tl......L..","GHhHhHhHGLt....LL..T..T...l...","GhHhHhHhGll...ll.....Lt..L....","..........LLlLL.......lLlt....","...........lLl...........T....",".............t................",".............T................"],"pal":{"h":"#3a1a14","H":"#5a2a20","G":"#8a8a94","l":"#6a2e1c","L":"#a0503a","t":"#e8e0d0","T":"#b8ae98"},"px":2,"py":5},"8":{"rows":[".....................","............eeeeewww.","............ijiiiIII.","............WeWwhhWV.","............WeWwhWWVp","............WewwhhWrr","HhhHhhHhhHhhWewwhhWrr","............WewwWhWVr","............WewwWhWVr","............WewWhhWVR","............ijiiiIIIR","............VVVVVVVV.","....................."],"pal":{"h":"#8a6034","H":"#5a3a1e","w":"#b08048","e":"#c8985a","W":"#6a4422","V":"#4a2e16","i":"#9aa0aa","I":"#5a606a","j":"#e0e4ea","r":"#fff8f0","R":"#e0d8d0","p":"#f0a0b0"},"px":2,"py":6},"9":{"rows":["...............................","...............................","................EfFf...........",".................EFfF...a......","..................EfFf.....a...","...................EFf..G......","...................aEf.GGG...a.","...................Y.EGlmmG....","...................Y.GlfUmmd...","GYhYGYhhGhhhGhhhGhaYGGmUummdGla","YhhhYhhhYhhhYhhhYhhY.Gmmmmmd...","...................Y.EGmmmd....","...................aEf.ddd...a.","...................EFf..d......","..................EfFf.....a...",".................EFfF...a......","................EfFf...........","...............................","..............................."],"pal":{"h":"#8a6a20","G":"#ffe08a","Y":"#c9952a","m":"#ffd34d","l":"#fffbe6","d":"#a8781a","u":"#ff6a2a","U":"#ffb040","a":"#fff8c0","f":"#ffffff","F":"#ffe8b0","E":"#d8b060"},"px":3,"py":9},"10":{"rows":["......................................","..........ffF.........................","...........fFFE.......................","............fFFFE.....................",".............fFEFFE...................","...............fFFEF..................",".................fFFE...Y....sss......","...................fFF..G..ssSSSsss...",".....................fF.GGsSSSSSSSSss.","GhhhhGhhhhGhhhhGhhhhGhHhGrfffffffffsss",".....................FFrGGYSSSSSSSSYY.","...................FFFr.G..YYSSSYYY...",".................FFFErRRY....YYY......","...............FFFEFr.r...............",".............FFEFFE..R................","............FFFFE.....................","...........FFFE.......................","..........FFF.........................","......................................"],"pal":{"h":"#e8e0cc","H":"#c8bca0","G":"#ffd34d","Y":"#c9952a","f":"#ffffff","F":"#d8e4f0","E":"#a8bcd0","s":"#fffbe6","S":"#ffe08a","r":"#e02a2a","R":"#8a1020"},"px":3,"py":9},"11":{"rows":["..............lm....","...........ll.m.ll..","...........wwmwwwdl.","...........llmllldl.","..........gllmllldl.","GhhHhhHhhHYmmmmmmdD.","..........gmmdmmmdD.","...........DDdDDDdD.","...........DDdDDDdD.","....................","...................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","h":"#5a3e24","H":"#3a2614","G":"#a8802e","Y":"#f2dc94","g":"#8a6a26"},"px":2,"py":5},"12":{"rows":["...............N..N..","...............n..n..","...........N...kkkkk.","...........nkkkkkkkkk","........kkkhhhhhhhhNh","hwHwHwHwhhhhhhhhNhhhh","........HHHHHHHhhhhhH","...........HHHHHHHHHH",".............n.HHHHHn",".............N...n..N",".................N..."],"pal":{"h":"#7a5432","H":"#4a2e18","k":"#a07a4c","w":"#5e3e22","n":"#e8ecf2","N":"#7a7e86","b":"#4a3a2a"},"px":2,"py":5},"13":{"rows":["................m....","................Gl...","..............wlGllm.",".............wdlGmmdm","............mlllGmmmD","GhhhhGhhhhhGDllmYmmDD","............dmmmgDDDD",".............mdmgDDdd","..............mDgDdd.","................gd...","................m...."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","h":"#6b4a2a","G":"#e8c060","Y":"#fff0b0","g":"#a8802e"},"px":2,"py":5}}, mage: {"1":{"rows":["............................","..........Bb................","Bb........YB..........o.....","YB........YBwwwwwwww..oo....","BB..Y...Y.BBswwssssV.oyyor..","BbYbBbYbBbBbwwwwwwwWkyssyor.","Bb..b...b.BbWWWWWWWW.oyyo...","bb........bbVVVVVVVW..o.....","dd........bdw.W.w.W.........","..........bwW...W...........","............................"],"pal":{"Y":"#f2dc94","B":"#c9a24a","b":"#8a6a30","d":"#5a4418","w":"#f4ecdc","s":"#fffcf2","W":"#d4c8b0","V":"#a89a80","k":"#2a2020","y":"#ffd060","o":"#ff8a2a","r":"#ff4030"},"px":5,"py":5},"2":{"rows":["................................","................................","................................","................................","qqqqqgBgggggBgggggBgggggBgggggg.","QQQQQbBbbbbb...................l","......RRR......................l",".....RrkrRR....................l","......rrr......................l","..............................cc","..............................cC","..............................WW","...............................l"],"pal":{"g":"#9aac58","b":"#6a7a34","B":"#4a5424","q":"#c8a070","Q":"#8a6a44","r":"#4a4c54","R":"#9aa0aa","k":"#22242a","l":"#e0e0d8","c":"#e83a30","C":"#a02018","W":"#ffffff"},"px":5,"py":4},"4":{"rows":["..............................","..........................LL..","........................LSSSS.","......................Lsssssss","....................rSrSSSSS..","...................srsrssssss.","HhhhHhhhHhhhHhhhHhhSrSrSSSSSSS","...................sRsRsssss..","....................RSRSSSSSS.","......................Dsssssss","........................DSSS..","..........................DDD.",".............................."],"pal":{"h":"#6a4a2a","H":"#8a6a3a","s":"#e0c470","S":"#b89440","L":"#f4e0a0","D":"#8a6a2a","r":"#b04030","R":"#6a2018"},"px":5,"py":6},"5":{"rows":["...................iiii...",".................ihhiiiiI.","................ihhiiiiiII","................iiiiiiiiII","h..h..h..h..h..hiikkiikkiI","iIjiIjiIjiIjiIjiiikeiikeII","j..j..j..j..j..jIiiiiiiiij",".................IiiikiiI.","..................iIiIiIj.","..................j.j.j...",".........................."],"pal":{"i":"#e8dcc0","h":"#fff6e2","I":"#b8a888","j":"#7a6e58","k":"#1a1414","e":"#7aff7a"},"px":5,"py":5}}, ranger: {"0":{"rows":["............lw","..........wlD.","........wllmD.","....G.wlmmDd..","qhHhYwlmmDd...","....gmDdd.....",".............."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","G":"#c9a24a","Y":"#f2dc94","g":"#8a6a26","h":"#3b2416","H":"#6a4f3b","q":"#946c46"},"px":2,"py":4},"1":{"rows":["........llll.....","....FF..dmmmml...","...FFFF...ddmmml.","..FFFFbb.....ddmw","..FFFfffllll....w",".FFFFffFdmmmml...",".Fffffbbb.ddmmml.","..ffffbb.....ddmw","..fffbfbllll....w","...bbbb.dmmmml...","....bb....ddmmml.",".............ddmw","................w"],"pal":{"f":"#6a4a32","F":"#8a6a4a","b":"#4a3020","m":"#a8acb4","l":"#dfe3ea","w":"#ffffff","d":"#5a6068"},"px":3,"py":5},"3":{"rows":[".....mmmmD.....","...wllllmmD....","..w......lmD...","..........lmD..","..........wmD..","..........wmD..",".........wlmD..","........wlmDd..","qhHhHhHGgDd....",".......Gg......","...............","..............."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","G":"#c9a24a","g":"#8a6a26","h":"#3a2a20","H":"#5a4232","q":"#7a5a42"},"px":2,"py":8},"4":{"rows":[".......dwwdRrrr..",".......wwddwRrr..","......dldwwllRrr.","......ldlllddRrr.",".....ldllddllRrr.",".....GdllllllRrr.","GkHkGGdddddddRrr.",".....GdssllllRrr.",".....sdssddssRrr.","......sdsssddRrr.","......dsdssssRrr.",".......ssddsRrr..",".......dssdRrrr.."],"pal":{"k":"#2a2228","H":"#4a3a40","G":"#e0bc60","d":"#5a5e68","w":"#f0f2f6","l":"#c4c8d0","s":"#9aa0aa","r":"#d8343c","R":"#86181e"},"px":2,"py":6},"5":{"rows":["........................","........................",".t......................","tkkmwwwwwwwwwwwwwwwwwwww","ddmmmdmmmmdmmmmdmmm.....",".t......................","..T.....................",".t...T..................","..T.t...................","........................"],"pal":{"m":"#b8bcc4","w":"#f4f6fa","d":"#6a6e78","k":"#1a1a20","t":"#d8303a","T":"#7a1420"},"px":3,"py":3},"6":{"rows":["....................","...............mmm..","..............mpppmw","..............mpbbpm",".............mpb...p",".............mp.....",".............mp.....","...chHhHhHhHGG......","..C..........g......","..c.................",".C..................",".c..................",".C..................","ccC................."],"pal":{"h":"#1a1420","H":"#3a2a48","G":"#8a7aa8","g":"#5a4a78","m":"#4a3a70","p":"#a070ff","b":"#6a40c0","w":"#efe6ff","c":"#9a9aac","C":"#4a4a5a"},"px":4,"py":7},"8":{"rows":[".......sSS........",".......wwsSS......",".........wssS.....",".........wwsS.....","..........wssS....","..........wwsS....",".....g.....wss....","hHhHhHgg...pKKk...",".....g.....pKK....","..........ppKk....","..........pKKk....",".........ppKk.....",".........pKKk.....",".......ppKkk......",".......Kkk........"],"pal":{"h":"#2a2a3a","H":"#4a4a6a","g":"#9fd2ff","s":"#dfe6f2","S":"#9aaac4","w":"#ffffff","K":"#4a3a7a","k":"#241c3c","p":"#9a7aff"},"px":2,"py":7},"9":{"rows":["......................",".......G........iiiiww","......Ggjjiiwiiwjjj...",".G....GgjjIIjjjj......","rghHGHrRjjjj..........",".G....GGjjiiwi........","......GGJJjjjjiii.....",".......G........jw....","......................"],"pal":{"h":"#3a0e14","H":"#6a1a22","G":"#a8802e","g":"#ffe08a","i":"#fff8ec","I":"#e8dcc0","j":"#b8a880","J":"#7a6a4e","w":"#ffffff","r":"#ff3040","R":"#a01822"},"px":4,"py":4},"10":{"rows":["..........................",".............c............",".t......gG..cCc...........","tT......GsccCtCc....cc....","..T.....GsCCDDDC...cDD....","..TuhHhHTtDDDdDDc.cDddccw.","..T.....GsDDd.dDDcDd......","tT......Gsdd...ddtd.......",".t......gG.......d........","..........................",".........................."],"pal":{"h":"#1a1430","H":"#3a2a60","G":"#5a4a90","g":"#c8bcff","s":"#2a2048","c":"#ece6ff","C":"#b0a2f6","D":"#7060d4","d":"#40309a","w":"#ffffff","t":"#9af6ff","T":"#3ab0e8","u":"#1a6aa8"},"px":6,"py":5}}, knight: {"0":{"rows":["...............................","......Gg.......................","......YG.......................","......YGmmllwllllllwllllll.....","YGHHHHYGDDmmmmmmmmmmmmmmmmll...","GYqhqhRrDDfffffffffffffDDDDDdww","gGhhhhGgDDDDDDDDDDDDDDDDDDdd...","......GgDDddddd.dddddddd.d.....","......Gg.......................","......gg.......................","..............................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","Y":"#f2dc94","G":"#c9a24a","g":"#8a6a26","h":"#3e2818","H":"#6e4c30","q":"#946c46","r":"#b02a34","R":"#ff7a6a"},"px":3,"py":5},"3":{"rows":["...................................","...................................","......YG...........................","......YGDllw...Dllw...Dllw...Dl....","g.HHHHYGDmmwwCcDmmwwCcDmmwwCcDmmm..","GgqhqhGGdffffcCdffffcCdffffcCdfffww","G.hhhhGGdDDDDCcdDDDDCcdDDDDCcdDDD..","......GGdddd...dddd...dddd...dd....","......GG...........................","...................................","..................................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#8a8a94","g":"#c0c0c8","Y":"#dcdce4","h":"#3a2a3a","H":"#5a4256","q":"#7a6276","c":"#2e3038","C":"#9a9ea8"},"px":3,"py":5},"4":{"rows":["................................","................................",".........................wwwlll.","........................lwwwllll","..................oo...llwwlllll","HHHHHHi..i..i..i.oOOolllmmmmmmmm","hqhqhqiIIiIIiIIiIO..Ommmmmmmmmmm","hhhhhhi..i..i..i.oOOodDDDmmmmmmD","..................oo...dDDDDDDDD","........................ddDDDDDd",".........................dddddd.","................................","................................"],"pal":{"h":"#5a3a22","H":"#8a6438","q":"#b08a58","I":"#7a7e88","i":"#4a4c54","w":"#e8ecf2","l":"#b4bac4","m":"#868c98","D":"#5e6470","d":"#3e424c","o":"#c8a048","O":"#8a6a26"},"px":3,"py":6},"5":{"rows":["...................................","...........eeeeeeeeeeeeeeeeeeeeeeee","...........occcocccoccco...o...o...","...........occcocccocccoc..o...o...","...........oCCCoCCCoCCCoCx.o...o...",".........IIoCCCoCCCoCCCott.o...o...","oeoeoeoeoeoeoeoeoeoeoeoeoeoeoeoeoeo","..........OOOOOOOOOOOOOOOOOOOOOOOOO",".........iiocccocccocccocccocccoccc","...........oCCCoCCCoCCCoCCCoCCCx.CC","...........oCCCoCCCoCCCoCCCoCCt...C","...........OOOOOOOOOOOOOOOOOOOOOOOO","..................................."],"pal":{"o":"#9a6c3c","O":"#5e3e20","e":"#c89458","E":"#3e2814","c":"#ece2ca","C":"#cdbf9e","t":"#a89878","x":"#7a6a50","i":"#5a5c64","I":"#8a8e98"},"px":3,"py":6},"6":{"rows":["...................................",".......YY..........................","......YYYYYYYaaaaaa................","......YYYYYYYaaaaaaaaaaaaaaaaaa....","I.....YYYYYYYiiiiiiiiiaaiiiiiiiiiIJ","HHHHHHyyyIIIIiiiiiiiiiiiiiiIIIIj...","hqhqhqRryIIIIiiiiIIIIIIIIIIIjj.....","hhhhhhyyyIIIIIIIIIIIIIIjIjjJ.......","J.....yyyIIIIIIjIIIjjjjjJ..........","......JJJjjjjjjjjjjjJJ.............","......JJJjjjjJJJJJ.................",".......JJJ.........................","..................................."],"pal":{"h":"#5a1a1a","H":"#8a2a24","q":"#b0463a","r":"#ff4030","R":"#ffb090","a":"#fffbea","i":"#eee2c2","I":"#cdb88c","j":"#a08a62","J":"#6e5a3c","y":"#b89a5a","Y":"#d8bc7a"},"px":3,"py":6},"7":{"rows":["...................................","........NNeeeeeeeNNeeeeeeeNNeeeeeoo","........nneeeeeeenneeeeeeenneeeeeoo","........vnoOoOOoOvnOoOoOOovnOOoOoOO","RRRRRRRRnnoOooooonnOooOooonnooOooOO","RrRrRrRrnnooooooonnooooooonnoooooOO","uuuuuuuunnOoOOoOonnoOoOOoOnnOoOoOOO","........vnOOOOOOOvnOOOOOOOvnOOOOOOO","........nnOOOOOOOnnOOOOOOOnnOOOOOOO","........nnEEEEEEEnnEEEEEEEnnEEEEEOO","..................................."],"pal":{"o":"#8a5c34","O":"#5a3a20","e":"#a87448","E":"#3e2814","n":"#4a4c54","N":"#8a8e98","v":"#c8ccd4","R":"#d8c89a","r":"#a89868","u":"#786a48"},"px":3,"py":5},"11":{"rows":[".....gYGg.........................","......YG..........................","......YGdddlllwlllllllwlllll......","......YGDDDlllllllllllllllllll....","G.HHHHYGDDDmmmmmmmmmmmmmmmmmmmll..","YGqhqhGgDDDfffffffffffffDDDDDDDDww","g.hhhhGgDDDDDDDDDDDDDDDDDDDDDDdd..","......GgDDDddddddddddddddddddd....","......Ggdddddddddddddddddddd......","......Gg..........................",".....gGgg........................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#5a5e66","g":"#8a8e96","Y":"#b0b4bc","h":"#3a2a1c","H":"#6a4e34","q":"#8a6a48"},"px":3,"py":5},"12":{"rows":["...............................","...............................","......YG.......................","......YG.......................","G.HHHHYGllllllllllllllllllllllw","gGqhqhGgFFFFFFFFFFFFFFFFmmmmmD.","..hhhhGgDDDDDDmmmmmmmmmmmmmmDw.","......GgwwDDDDDDDDDDDDDDDDDDw..","......Gg..wwwwDDDDDDDDDDDDDD...","..............wwwwDDDDDDDDDw...","..................wwwwwwwww....","..............................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#7a5a2a","g":"#b08a48","Y":"#d8b468","h":"#2a2018","H":"#4a3a2a","q":"#6a5440"},"px":3,"py":5},"13":{"rows":["..................................",".......gG.........................",".......YG.........................","GgHHHHHYGllllwllllllwllllllwll....","YGqhqhqGgDDDDDDDDDDDDDDDDDDDDDddww","gghhhhhGgddddddddddddddddddddd....",".......Gg.........................",".......gg.........................",".................................."],"pal":{"w":"#f4f6fa","l":"#cfd5dd","m":"#a2aab4","D":"#7a828e","d":"#555c68","f":"#5f6672","F":"#bcc2cc","G":"#6a6e78","g":"#a8acb4","Y":"#d0d4dc","h":"#2a3448","H":"#4a5a78","q":"#6a7a98"},"px":3,"py":4}} };
   if (W_OVR.knight) delete W_OVR.knight['7']; // v3.41 철퇴는 새 그림(위 add 8 유니크)을 그대로 씀 — v3.19 덧그림 뺌
   const ovrW_all = (cls, L) => L.map(o => (W_OVR[cls] || {})[o.i] ? { ...o, w: ovrW(cls, o.i, o.w) } : o);
   const OVR_C = {};
@@ -3183,35 +3205,35 @@ WF.knight = (H) => {
   // ---------------------------------------------------------------- 직업
   const CLASSES = {
     knight: {
-      dmgMul: 1.22, n: '기사', name: '알드릭', sub: '??? 기사', role: '탱커 · 그로기', map: 'hKnight', pal: 'hKnight', ghostPal: 'hKnightGhost', weapon: '대검',
+      dmgMul: 1.10, /* v4.05 밸런스 1.22 → 1.10 */ n: '기사', name: '알드릭', sub: '??? 기사', role: '탱커 · 그로기', map: 'hKnight', pal: 'hKnight', ghostPal: 'hKnightGhost', weapon: '대검',
       base: { atk: 20, def: 0, hp: 6, crit: 0.10, spd: 88 }, tier: { atk: '상', crit: '하', spd: '하' }, skill: '돌진 참격', skillCd: 8, awaken: '성채의 맹세',
       skillD: '돌진한 뒤 크게 올려베며 푸른 검기를 날립니다.', awakenD: '8초 동안 갑옷이 빛나며 밀려나지 않고 경직되지 않습니다. 기본 공격 3타마다 빛의 검 충격파가 앞으로 날아갑니다.',
-      atkD: '묵직한 3연타, 3타는 회전베기입니다. 흘려내기: 맞을 때 10% 확률로 흘려냅니다.',
+      atkD: '묵직한 3연타, 3타는 회전베기입니다. 흘려내기: 피격당할 때 10% 확률로 흘려냅니다.',
     },
     ranger: {
       n: '암살자', name: '네로', sub: '고양이 암살자', role: '근접 연타 딜러', map: 'hRanger', pal: 'hRanger', ghostPal: 'hRangerGhost', weapon: '쌍검',
       base: { atk: 18, def: 0, hp: 6, crit: 0.18, spd: 100 }, tier: { atk: '중', crit: '중', spd: '상' }, skill: '그림자 도약', skillCd: 7, awaken: '개다래나무 가지',
       skillD: '조준한 적의 등 뒤로 순간 이동해 X자로 베고, 반드시 치명타가 됩니다.', awakenD: '7초 동안 몸에 붉은 기운이 돌고 눈이 붉어집니다. 공격 속도와 치명타 확률이 증가하고, 이동 속도가 크게 증가합니다.',
-      atkD: '빠른 3연타, 3타는 교차베기입니다. 베어내기: 기본 공격 중 맞을 때 10% 확률로 베어냅니다.',
+      atkD: '빠른 3연타, 3타는 교차베기입니다. 베어내기: 기본 공격 중 피격당할 때 10% 확률로 베어냅니다.',
     },
     mage: {
-      dmgMul: 0.88, n: '마법사', name: '세리안', sub: '여우 마법사', role: '원거리 광역 딜러', map: 'hMage', pal: 'hMage', ghostPal: 'hMageGhost', weapon: '지팡이',
+      dmgMul: 0.95, /* v4.05 밸런스 0.88 → 0.95 */ n: '마법사', name: '세리안', sub: '여우 마법사', role: '원거리 광역 딜러', map: 'hMage', pal: 'hMage', ghostPal: 'hMageGhost', weapon: '지팡이',
       base: { atk: 24, def: 0, hp: 5, crit: 0.12, spd: 90 }, tier: { atk: '상', crit: '중', spd: '중' }, skill: '화염구', skillCd: 10, awaken: '영혼박리',
-      skillD: '폭발하는 화염구를 날립니다. 범위 피해를 주고 3초 동안 화상을 입힙니다.', awakenD: '10초 동안 마나로 된 분신을 만듭니다. 분신은 따라다니며 기본 공격을 절반의 피해로 따라 쏩니다. 기본 공격에 붙는 효과와 우클릭 기술은 따라 하지 않습니다.',
-      atkD: '마력탄을 연사하고 3발마다 큰 탄이 나갑니다. 마나 격류: 점멸 뒤 3초간 10% 확률로 흘려냅니다.', icons: ['bolt', 'fireball', 'meteor'],
+      skillD: '폭발하는 화염구를 날립니다. 범위 피해를 주고 3초 동안 화상을 입힙니다.', awakenD: '10초 동안 마나로 된 분신을 만듭니다. 분신은 마법사를 따라다니며 기본 공격을 절반의 피해로 함께 발사합니다. 기본 공격에 부여된 효과와 우클릭 기술은 사용하지 않습니다.',
+      atkD: '마력탄을 연사하며, 3발마다 큰 탄이 발사됩니다. 마나 격류: 점멸 뒤 3초간 10% 확률로 흘려냅니다.', icons: ['bolt', 'fireball', 'meteor'],
     },
     priest: {
       n: '사제', name: '미레아', sub: '토끼 사제', role: '방패 · 버프', map: 'hPriest', pal: 'hPriest', ghostPal: 'hPriestGhost', weapon: '메이스',
       base: { atk: 20, def: 0, hp: 6, crit: 0.08, spd: 90 }, tier: { atk: '중', crit: '하', spd: '중' }, skill: '권능', skillCd: 12, awaken: '기적',
-      skillD: '빛의 방패 1칸을 얻고 주변 적을 밀쳐냅니다.', awakenD: '사용할 수 없습니다. 한 판에 한 번, 쓰러지면 하트 1.5칸으로 되살아납니다.',
-      atkD: '메이스 3연타, 3타는 충격파를 일으킵니다. 신의 가호: 맞을 때 10% 확률로 막아냅니다.', icons: ['mace', 'heal', 'miracle'],
+      skillD: '빛의 방패 1칸을 얻고 주변 적을 밀쳐냅니다.', awakenD: '사용할 수 없습니다. 쓰러지면 하트 1.5칸으로 되살아납니다. 토벌 1회당 한 번만 발동합니다.',
+      atkD: '메이스 3연타, 3타는 충격파를 일으킵니다. 신의 가호: 피격당할 때 10% 확률로 막아냅니다.', icons: ['mace', 'heal', 'miracle'],
     },
     gunner: {
       dmgMul: 0.65,
       n: '거너', name: '그레이브', sub: '늑대 총잡이', role: '원거리 단일 고화력', map: 'hGunner', pal: 'hGunner', ghostPal: 'hGunnerGhost', weapon: '머스킷',
       base: { atk: 28, def: 0, hp: 5, crit: 0.50, spd: 92 }, tier: { atk: '상', crit: '상', spd: '중' }, skill: '파열탄', skillCd: 8, awaken: '등 맡기기',
-      skillD: '쏘면 부채꼴로 터지며 적을 강하게 밀쳐내고, 곧바로 재장전합니다.', awakenD: '하비가 6초 동안 등 뒤를 맡아 그레이브 뒤쪽의 적을 쌍열 산탄으로 쏩니다. 뒤쪽에 적이 없으면 앞쪽의 적을 쏩니다.',
-      atkD: '5발마다 재장전하고 가까운 적은 개머리판으로 칩니다. 교활: 적의 공격이 10% 확률로 빗나갑니다.', icons: ['musket', 'shotgun', 'duo'],
+      skillD: '발사하면 탄이 부채꼴로 폭발하여 적을 강하게 밀쳐내고, 즉시 재장전합니다.', awakenD: '하비가 6초 동안 등 뒤를 맡아 그레이브 후방의 적에게 쌍열 산탄을 발사합니다. 후방에 적이 없으면 전방의 적을 공격합니다.',
+      atkD: '5발마다 재장전하며, 가까운 적은 개머리판으로 타격합니다. 교활: 적의 공격이 10% 확률로 빗나갑니다.', icons: ['musket', 'shotgun', 'duo'],
     },
   };
   // 삭제된 직업(예: 테스트했던 버서커)의 무기·장착 정보가 저장에 남아 있으면 정리한다
@@ -3242,43 +3264,43 @@ WF.knight = (H) => {
   ];
   const LEGEND_FX = {
     bulwark: { n: '별의 서약 대검', d: '기본 공격 3타가 적을 꿰뚫는 빛의 검기를 날립니다.' },
-    execsword: { n: '잿빛 왕의 처형검', d: '3타가 잿불 장판을 남깁니다. 성채의 맹세의 빛의 검 충격파가 지나간 자리도 잿불로 탑니다.' },
-    fangs: { n: '쌍둥이 송곳니', d: '퍼펙트 회피에 성공하면 우클릭 기술이 충전됩니다. 우클릭 기술을 쓴 뒤 2초 동안 은신합니다.' },
-    kingrev: { n: '왕의 연발총', d: '6발을 연달아 쏩니다. 마지막 탄은 폭발하고, 재장전할 때 주변 적을 밀쳐냅니다.' },
+    execsword: { n: '잿빛 왕의 처형검', d: '3타가 잿불 장판을 남깁니다. 성채의 맹세의 빛의 검 충격파가 지나간 경로에도 잿불 장판이 생성됩니다.' },
+    fangs: { n: '쌍둥이 송곳니', d: '퍼펙트 회피에 성공하면 우클릭 기술이 충전됩니다. 우클릭 기술을 사용한 뒤 2초 동안 은신합니다.' },
+    kingrev: { n: '왕의 연발총', d: '6발을 연속으로 발사합니다. 마지막 탄은 폭발하고, 재장전할 때 주변 적을 밀쳐냅니다.' },
     spearrain: { n: '날개 달린 성창', d: '기적으로 되살아난 뒤 무적인 동안 성창이 떨어집니다. 그동안 적을 처치할 때마다 무적 시간이 0.5초 증가합니다.' },
     hourglass: { n: '모래시계 지팡이', d: '영혼박리의 분신이 4초 더 오래 남습니다.' },
-    nine: { n: '아홉 목숨', d: '한 판에 한 번, 쓰러져도 되살아납니다. 적을 처치할 때마다 고양이 유령이 나타나 적을 쫓습니다.' },
-    ashstar: { n: '잿빛 별의 홀', d: '기본 공격의 큰 마력탄이 3갈래로 나갑니다.' },
-    dawn: { n: '별빛 성가', d: '우클릭 기술을 쓰면 2초 동안 모든 피해를 막는 보호막도 함께 얻습니다.' },
-    undertaker: { n: '장의사의 머스킷', d: '등 맡기기에서 하비가 쏘는 산탄의 피해가 150%로 증가합니다.' },
-    vigil: { n: '철야의 ', d: '퍼펙트 회피를 5번 할 때마다 하트 반 칸을 회복합니다.' },
+    nine: { n: '아홉 목숨', d: '쓰러지면 되살아납니다. 토벌 1회당 한 번만 발동합니다. 적을 처치할 때마다 고양이 유령이 나타나 적을 추격합니다.' },
+    ashstar: { n: '잿빛 별의 홀', d: '기본 공격의 큰 마력탄이 3갈래로 발사됩니다.' },
+    dawn: { n: '별빛 성가', d: '우클릭 기술을 사용하면 2초 동안 모든 피해를 막는 보호막도 함께 얻습니다.' },
+    undertaker: { n: '장의사의 머스킷', d: '등 맡기기에서 하비가 발사하는 산탄의 피해가 150%로 증가합니다.' },
+    vigil: { n: '철야의 ', d: '퍼펙트 회피에 5번 성공할 때마다 하트 반 칸을 회복합니다.' },
     ember: { n: '불씨의 ', d: '콤보 3타가 사방으로 충격파를 일으킵니다.' },
     tusk: { n: '크루가쉬의 엄니 ', d: '준엘리트, 정예, 보스에게 주는 피해가 15% 증가합니다.' },
   };
   // v0.98 효과 옵션 (레어 이상 장비에 1개): 행동을 바꾸는 옵션
   const EFX = {
-    corpse: { n: '시체 폭발', d: '적을 처치하면 시체가 터져 주변 적에게 피해를 줍니다.' },
-    blinkFire: { n: '불길 점멸', d: '점멸한 자리에 4초 동안 불길이 남아, 지나가는 적에게 화상을 입힙니다.' },
+    corpse: { n: '시체 폭발', d: '적을 처치하면 시체가 폭발하여 주변 적에게 피해를 줍니다.' },
+    blinkFire: { n: '불길 점멸', d: '점멸한 위치에 4초 동안 불길이 남아, 지나가는 적에게 화상을 입힙니다.' },
     wave3: { n: '검기', d: '3타마다(원거리는 3발마다) 앞으로 검기를 날립니다.' },
-    bleed: { n: '출혈', d: '치명타를 맞은 적은 3초 동안 출혈 상태가 됩니다.' },
-    chain: { n: '연쇄 번개', d: '치명타가 터지면 번개가 주변 적 2명에게 튑니다.' },
+    bleed: { n: '출혈', d: '치명타가 적중한 적은 3초 동안 출혈 상태가 됩니다.' },
+    chain: { n: '연쇄 번개', d: '치명타가 발생하면 번개가 주변 적 2명에게 전이됩니다.' },
     vamp: { n: '흡혈', d: '적을 5마리 처치할 때마다 하트 반 칸을 회복합니다.' },
     nova: { n: '반격 파동', d: '퍼펙트 회피에 성공하면 주변에 충격파가 일어납니다.' },
     exec: { n: '처형', d: '체력이 30% 이하인 적에게 주는 피해가 25% 증가합니다.' },
-    thorns: { n: '가시', d: '공격을 맞으면 주변 적에게 큰 피해를 되돌려 줍니다.' },
-    echo: { n: '전투 집중', d: '특수 기술을 쓰면 3초 동안 치명타 확률이 25% 증가합니다.' },
+    thorns: { n: '가시', d: '피격당하면 주변 적에게 큰 피해를 되돌려 줍니다.' },
+    echo: { n: '전투 집중', d: '특수 기술을 사용하면 3초 동안 치명타 확률이 25% 증가합니다.' },
     greed: { n: '탐욕', d: '적을 처치하면 15% 확률로 금화 주머니가 떨어집니다.' },
     first: { n: '선제', d: '격전지에 들어간 뒤 처음 3번의 공격은 반드시 치명타가 됩니다.' },
   };
   // v0.98 챕터 세트 (2·4세트): 챕터마다 그 챕터 세트가 나온다
   const SETS = {
-    slime: { n: '점액왕의 유산', pre: '점액왕의', c: '#9be060', b2: '최대 하트가 1칸 늘어납니다.', b4: '공격을 맞으면 50% 확률로 산성 폭발이 일어나 주변 적에게 큰 피해를 줍니다.' },
-    order: { n: '타락한 기사단', pre: '기사단의', c: '#a8b8ff', b2: '챕터를 시작할 때마다 방패를 1개 얻습니다.', b4: '공격이 맞으면 12% 확률로 망령 검이 내리꽂힙니다.' },
-    orc: { n: '핏빛 엄니', pre: '엄니의', c: '#ff7a50', b2: '공격력이 12% 증가합니다.', b4: '하트가 절반 이하일 때 주는 피해가 30% 늘어나고, 적을 3마리 처치할 때마다 하트 반 칸을 회복합니다.' },
+    slime: { n: '점액왕의 유산', pre: '점액왕의', c: '#9be060', b2: '최대 하트가 1칸 증가합니다.', b4: '피격당하면 50% 확률로 산성 폭발이 일어나 주변 적에게 큰 피해를 줍니다.' },
+    order: { n: '타락한 기사단', pre: '기사단의', c: '#a8b8ff', b2: '챕터를 시작할 때마다 방패를 1개 얻습니다.', b4: '공격이 적중하면 12% 확률로 망령 검이 내리꽂힙니다.' },
+    orc: { n: '핏빛 엄니', pre: '엄니의', c: '#ff7a50', b2: '공격력이 12% 증가합니다.', b4: '하트가 절반 이하일 때 주는 피해가 30% 증가하고, 적을 3마리 처치할 때마다 하트 반 칸을 회복합니다.' },
   };
   const SET_BY_STAGE = { 1: 'slime', 2: 'order', 3: 'orc' };
   // v0.98 저주 장비: 강한 보너스 옵션 + 대가
-  const CURSES = { frail: { d: '최대 하트가 1칸 감소합니다.' }, glass: { d: '공격을 맞을 때 25% 확률로 하트를 한 칸 잃습니다.' }, slow: { d: '이동 속도가 12% 감소합니다.' }, nopot: { d: '하트 회복량이 절반으로 감소합니다.' } };
+  const CURSES = { frail: { d: '최대 하트가 1칸 감소합니다.' }, glass: { d: '피격당할 때 25% 확률로 하트를 한 칸 잃습니다.' }, slow: { d: '이동 속도가 12% 감소합니다.' }, nopot: { d: '하트 회복량이 절반으로 감소합니다.' } };
   const CURSE_BONUS = [['atkP', 15, 20], ['critDmg', 25, 35], ['crit', 8, 12]]; /* v1.51 25~35/40~60/12~18 → 줄임 */
   const WEAPON_FX = { knight: 'bulwark', ranger: 'fangs', mage: 'ashstar', priest: 'dawn', gunner: 'undertaker' };
   function rollGrade() {
@@ -3422,7 +3444,7 @@ WF.knight = (H) => {
   const BUFFS = {
     atk: { n: '분노의 잉걸', d: '공격력이 20% 증가합니다.', t: '공격력↑' },
     spd: { n: '바람의 재', d: '이동 속도가 15% 증가합니다.', t: '이동 속도↑' },
-    hp: { n: '굳은 피', d: '최대 하트가 1칸 늘어납니다.', t: '최대 체력↑' },
+    hp: { n: '굳은 피', d: '최대 하트가 1칸 증가합니다.', t: '최대 체력↑' },
     stam: { n: '가벼운 발', d: '점멸 충전 속도가 40% 증가합니다.', t: '점멸 충전↑' },
     cd: { n: '종소리의 메아리', d: '스킬과 각성 충전 속도가 25% 증가합니다.', t: '쿨타임↓' },
   };
@@ -3518,7 +3540,7 @@ WF.knight = (H) => {
   };
   function phaseLabel(p) {
     if (p === 5) return '휴식 — 모닥불';
-    if (p === 10) return '60초 동안 버텨라';
+    if (p === 10) return '60초 동안 버티십시오.';
     if (p === 4 || p === 9) return '엘리트 출현';
     if (p >= 6 && p <= 8) return '혼합 웨이브';
     return '잡몹 웨이브';

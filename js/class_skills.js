@@ -123,14 +123,14 @@ const SKD = (() => {
 const KRS = (() => {
   const DEF = {
     cleaver: { n: '정육 내려치기', cd: 9, d: '식칼을 크게 들어 올렸다가 앞쪽 바닥으로 내리찍습니다. 바닥이 갈라지는 범위의 적에게 큰 피해를 주고, 1초 동안 기절시킵니다.' },
-    tuna: { n: '참치 썰매', cd: 8, d: '참치를 깔고 미끄러지듯 돌진합니다. 지나간 길에 3초 동안 얼음 장판이 남아 적의 이동 속도가 감소하고, 돌진이 끝나면 얼음 조각이 튀어 주변 적에게 피해를 줍니다.' },
+    tuna: { n: '참치 썰매', cd: 8, d: '참치를 깔고 미끄러지듯 돌진합니다. 이동 경로에 3초 동안 얼음 장판이 남아 적의 이동 속도가 감소하고, 돌진이 끝나면 얼음 조각이 흩어져 주변 적에게 피해를 줍니다.' },
     chain: { n: '분절 휘감기', cd: 9, d: '마디 사이를 크게 벌린 검을 채찍처럼 한 바퀴 휘두릅니다. 닿은 적에게 피해를 주고, 기사 쪽으로 끌어당깁니다.' },
-    bell: { n: '종 울리기', cd: 10, d: '추를 바닥에 내려쳐 울림 고리를 세 번 퍼뜨립니다. 고리에 닿은 적에게 피해를 주고, 그로기를 크게 쌓습니다.' },
-    windmill: { n: '돌개바람', cd: 10, d: '2초 동안 날개를 돌리며 조준한 방향으로 천천히 나아갑니다. 닿은 적에게 피해를 주고 바깥으로 밀어내며, 날아오는 투사체를 쳐냅니다.' },
-    fang: { n: '뼈 톱질', cd: 8, d: '톱니 대검을 앞으로 내밀고 돌진하며 지나간 적을 긁습니다. 긁힌 적에게 출혈을 3중첩 부여합니다.' },
-    gate: { n: '단죄', cd: 9, d: '무기를 앞세워 순식간에 돌진하며 처음 부딪힌 적을 벽까지 밀고 갑니다. 벽에 부딪히면 충격파가 일어나 주변 적에게 피해를 주고, 밀린 적을 기절시킵니다.' },
-    bread: { n: '바게트 부메랑', cd: 7, d: '바게트를 빙글빙글 던집니다. 바게트는 앞으로 날아갔다가 되돌아오며, 오가는 길에 닿은 적을 0.8초 동안 기절시킵니다.' },
-    sun: { n: '별의 서약', cd: 10, d: '조준한 지점에 대검을 던져 꽂습니다. 3초 안에 다시 누르면 꽂힌 대검으로 순간 돌진해 대검을 뽑으며 별빛을 폭발시킵니다. 다시 누르지 않으면 대검이 손으로 돌아옵니다.' },
+    bell: { n: '종 울리기', cd: 10, d: '추를 바닥에 내려쳐 울림 고리를 세 번 퍼뜨립니다. 고리에 닿은 적에게 피해를 주고, 그로기를 크게 누적시킵니다.' },
+    windmill: { n: '돌개바람', cd: 10, d: '2초 동안 날개를 돌리며 조준한 방향으로 천천히 나아갑니다. 닿은 적에게 피해를 주고 바깥으로 밀어내며, 날아오는 투사체를 튕겨 냅니다.' },
+    fang: { n: '뼈 톱질', cd: 8, d: '톱니 대검을 앞으로 내밀고 돌진하며 이동 경로의 적을 긁습니다. 긁힌 적에게 출혈을 3중첩 부여합니다.' },
+    gate: { n: '단죄', cd: 9, d: '무기를 앞세워 순식간에 돌진하며 처음 부딪힌 적을 벽까지 밀어붙입니다. 벽에 부딪히면 충격파가 일어나 주변 적에게 피해를 주고, 밀려난 적을 기절시킵니다.' },
+    bread: { n: '바게트 부메랑', cd: 7, d: '바게트를 회전시키며 던집니다. 바게트는 앞으로 날아갔다가 되돌아오며, 이동 경로에 닿은 적을 0.8초 동안 기절시킵니다.' },
+    sun: { n: '별의 서약', cd: 10, d: '조준한 지점에 대검을 던져 꽂습니다. 3초 안에 기술 키를 다시 누르면 꽂힌 대검으로 순간 돌진하여 대검을 뽑으며 별빛을 폭발시킵니다. 다시 누르지 않으면 대검이 손으로 돌아옵니다.' },
     exec: { n: '처형', cd: 12, d: '조준한 적(없으면 조준한 방향에서 조준점에 가장 가까운 적)의 뒤로 순간 이동해 처형검을 내리칩니다. 체력이 30% 이하인 적은 즉시 처치하고, 그 밖의 적에게는 큰 피해를 줍니다. 조준한 방향에 체력이 30% 이하인 적이 있으면 그 적을 먼저 노립니다. 대상이 될 적의 머리 위에는 표식이 나타납니다.' },
   };
   for (const k in DEF) SK_META[k] = Object.assign(SK_META[k] || {}, { K: DEF[k].n, KD: DEF[k].d }); // HUD 스킬 칸 이름 · 설명
@@ -300,7 +300,7 @@ const KRS = (() => {
       if (t < 0.32) { dashStep(P, 400, dt); G.fx.push({ kind: 'ghost', x: P.x, y: P.y, face: P.face, rot: 0, t: 0.14, max: 0.14, tint: true });
         hitNear(P, P.r + 18, e => { damageEnemy(e, 1.1, { ang: P.atkAng, kb: 60, grogi: 8, gauge: 4 }); if (!(e.bleedT > 0)) gxSpurt(e, 10, P.atkAng); e.bleedT = 4; e.bleedN = 3; if (!(e.bleedTick > 0)) e.bleedTick = 0.5;
           for (let i = 0; i < 10; i++) G.parts.push({ x: e.x + rand(-4, 4), y: e.y - rand(6, 18), vx: Math.cos(P.atkAng) * rand(80, 220), vy: rand(-120, -20), t: 0.4, c: pick(['#efe6d2', '#b8ad96', '#d0302a', '#7a1010']), g: 360 });
-          FXK.burst(e.x, e.y - 12, ['#ff5a40', '#d0302a', '#7a1010'], 10, 180, 300, false, 0.4); FXK.ring(e.x, e.y - 10, '#d0302a', 200, 0.3, 4); FXK.pop(e.x, e.y - 40, '출혈 ×3', '#ff7060', 1); FXK.punch(3, 0.015, 0.03, P.atkAng); }); }
+          FXK.burst(e.x, e.y - 12, ['#ff5a40', '#d0302a', '#7a1010'], 10, 180, 300, false, 0.4); FXK.ring(e.x, e.y - 10, '#d0302a', 200, 0.3, 4); FXK.punch(3, 0.015, 0.03, P.atkAng); }); }
       if (t < 0.32) G.fx.push({ kind: 'streak', px: true, x0: P.x - Math.cos(P.atkAng) * 30, y0: P.y - 8, x1: P.x, y1: P.y - 8, t: 0.12, max: 0.12, c: '#d0302a' });
     } else if (k === 'gate') {
       P.blade = P.atkAng; P.krsFront = true;
@@ -515,15 +515,15 @@ function skCdBase() { const D = (typeof ARS !== 'undefined' && ARS.def()) || (ty
 var ARS = (() => {
   const DEF = {
     claw: { n: '냥냥 난타', cd: 7, d: '앞으로 뛰어들며 발톱으로 쉴 새 없이 할퀸 뒤, 마지막에 크게 세 줄로 찢습니다. 마지막 공격은 출혈을 2중첩 부여합니다.' },
-    mackerel: { n: '찰싹 연타', cd: 7, d: '고등어로 네 번 연달아 후려칩니다. 칠수록 점점 세게 밀쳐내고, 마지막 한 방은 적을 멀리 날려 보내며 생선 뼈를 흩뿌립니다.' },
-    sickle: { n: '사신의 원무', cd: 8, d: '쌍낫을 던져 2초 동안 몸 주위를 빙글빙글 돌게 합니다. 낫은 점점 넓게 돌며 닿는 적을 계속 베고, 끝나면 손으로 돌아옵니다.' },
-    fan: { n: '회오리 부채', cd: 8, d: '부채를 크게 휘둘러 앞으로 나아가는 회오리를 일으킵니다. 회오리는 적을 빨아들이며 계속 피해를 주고 투사체를 지우며, 끝날 때 터져 적을 밀쳐냅니다.' },
+    mackerel: { n: '찰싹 연타', cd: 7, d: '고등어로 4회 연속 공격합니다. 공격할수록 적을 더 강하게 밀쳐내고, 마지막 공격은 적을 멀리 밀어내며 생선 뼈를 흩뿌립니다.' },
+    sickle: { n: '사신의 원무', cd: 8, d: '쌍낫을 던져 2초 동안 몸 주위를 회전시킵니다. 낫은 회전 반경을 점점 넓히며 닿는 적에게 지속적으로 피해를 주고, 효과가 끝나면 손으로 돌아옵니다.' },
+    fan: { n: '회오리 부채', cd: 8, d: '부채를 크게 휘둘러 앞으로 나아가는 회오리를 일으킵니다. 회오리는 적을 끌어당기며 지속적으로 피해를 주고 적의 투사체를 제거하며, 소멸할 때 폭발하여 적을 밀쳐냅니다.' },
     needle: { n: '바느질', cd: 9, d: '앞쪽의 적을 최대 5명까지 차례로 꿰뚫으며 순간 이동합니다. 마지막에 실을 당겨 꿰인 적을 한곳으로 모으고 1.2초 동안 묶습니다.' },
-    kusari: { n: '그림자 사슬', cd: 8, d: '사슬낫을 길게 던져 일직선 위의 적을 최대 4명까지 한 번에 꿰어 겁니다. 작은 적은 모두 끌어오고, 큰 적이 걸리면 내가 그쪽으로 끌려갑니다. 도착하면 사슬낫을 크게 휘둘러 주변을 벱니다.' },
-    yarn: { n: '털실 그물', cd: 9, d: '털실 공을 던져 떨어진 자리에 3초 동안 털실 그물을 펼칩니다. 그물 안의 적은 묶였다가 크게 느려지고, 그물이 끊어질 때 피해를 받습니다.' },
-    moons: { n: '월식', cd: 9, d: '은달과 흑달을 양쪽으로 던집니다. 두 달이 조준한 지점에서 겹치면 1초 동안 검은 달이 떠 주변 적을 빨아들이며 피해를 주고, 마지막에 폭발합니다.' },
+    kusari: { n: '그림자 사슬', cd: 8, d: '사슬낫을 길게 던져 직선 위의 적을 최대 4명까지 한 번에 꿰어 붙잡습니다. 소형 적은 모두 끌어오고, 대형 적이 걸리면 암살자가 그 적에게 끌려갑니다. 도착하면 사슬낫을 크게 휘둘러 주변 적을 벱니다.' },
+    yarn: { n: '털실 그물', cd: 9, d: '털실 공을 던져 떨어진 위치에 3초 동안 털실 그물을 펼칩니다. 그물 안의 적은 묶인 뒤 이동 속도가 크게 감소하고, 그물이 끊어질 때 피해를 입습니다.' },
+    moons: { n: '월식', cd: 9, d: '은달과 흑달을 양쪽으로 던집니다. 두 달이 조준한 지점에서 겹치면 1초 동안 검은 달이 생성되어 주변 적을 끌어당기며 피해를 주고, 마지막에 폭발합니다.' },
     fangs2: { n: '박쥐 떼', cd: 10, d: '박쥐 떼로 흩어져 조준한 방향으로 날아가며 지나가는 적을 물어 출혈을 일으킵니다. 다시 모이며 핏빛 X자로 베고, 이 공격은 반드시 치명타가 됩니다.' },
-    nine: { n: '아홉 생', cd: 12, d: '주변의 적 사이를 아홉 번 순간 이동하며 벱니다. 벤 자리에 남은 혼불 아홉 개가 모여들어 크게 폭발합니다.' },
+    nine: { n: '아홉 생', cd: 12, d: '주변의 적 사이를 아홉 번 순간 이동하며 벱니다. 벤 위치에 남은 혼불 아홉 개가 한곳에 모여 크게 폭발합니다.' },
   };
   for (const k in DEF) SK_META[k] = Object.assign(SK_META[k] || {}, { K: DEF[k].n, KD: DEF[k].d });
   const K = { g: null, slashes: [], threads: [], webs: [], bats: [], souls: [], dark: 0, darkMax: 0 };
@@ -672,7 +672,7 @@ var ARS = (() => {
             slash(P.x, P.y - 8, 0, 50, TAU * 0.95, '#a070ff', '#efe6ff', 4, 0.4, 0.55); slash(P.x, P.y - 8, 1, 38, TAU * 0.9, '#6a5a8a', '#d8c8ff', 3, 0.35, 0.55);
             FXK.ring(P.x, P.y - 6, '#a070ff', 300, 0.38, 12); FXK.burst(P.x, P.y - 8, ['#a070ff', '#d8c8ff', '#ffffff', '#3a2a48'], 18, 260, 0, true, 0.4); FXK.rays(P.x, P.y - 8, 10, 64, '#d8c8ff', 0.2);
             for (const o of foes()) if (dist(P, o) < 66 + o.r && o !== B) damageEnemy(o, 1.2, { ang: angTo(P, o), kb: big(o) ? 0 : 260, grogi: 12, heavy: true, gauge: 5 });
-            FXK.punch(7, 0.03, 0.06); FXK.light(P.x, P.y, 140, 0.9, '170,120,255', 0.3); (L.length > 1 && pop(P.x, P.y - 40, L.length + '연쇄!', '#d8c8ff', 3)); sfx('whoosh', 0.7); sfx('heavy', 1.1); } } }
+            FXK.punch(7, 0.03, 0.06); FXK.light(P.x, P.y, 140, 0.9, '170,120,255', 0.3); sfx('whoosh', 0.7); sfx('heavy', 1.1); } } }
     } else if (k === 'yarn') { setRel(P, lerp(-150, 120, Math.min(1, t / 0.12)), 60); P.arsFront = t < 0.16;
     } else if (k === 'moons') { setRel(P, lerp(-150, 120, Math.min(1, t / 0.1)), lerp(150, -120, Math.min(1, t / 0.1))); P.arsFront = t < 0.16;
     } else if (k === 'fangs2') {
@@ -697,7 +697,7 @@ var ARS = (() => {
         xLine(cx, cy, a + rand(-0.6, 0.6), 34, '#7af0ff'); slash(cx, cy, a + Math.PI / 2, 22, 1.2, '#7af0ff', '#ffffff', 3, 0.25);
         if (e) { damageEnemy(e, 0.6, { ang: a, kb: 0, grogi: 6, gauge: 2 }); sparks(e.x, e.y - 12, a, '#e8ffff', 5); }
         R.pts.push({ x: cx, y: cy }); K.souls.push({ x: cx, y: cy, t: 0, i, gx: 0, gy: 0 });
-        pop(cx, cy - 24, String(i + 1), '#bff8ff', 1 + (i === N - 1 ? 2 : 0)); sfx('whoosh', 1.2 + i * 0.06); addShake(2, a); FXK.light(cx, cy, 60, 0.6, '120,240,255', 0.12); }
+        sfx('whoosh', 1.2 + i * 0.06); addShake(2, a); FXK.light(cx, cy, 60, 0.6, '120,240,255', 0.12); }
       const TB = T0 + N * ST + 0.12;
       if (t >= T0 + N * ST && !R.did.back) { R.did.back = true; ghost(P, 'hRangerGhost', 0.4); P.x = R.sx; P.y = R.sy; P.face = Math.cos(P.ang) > 0 ? 1 : -1; P.sign = P.face; P.atkAng = P.ang; smoke(P.x, P.y, 10); for (const s of K.souls) { s.gx = P.x; s.gy = P.y - 12; s.go = true; } }
       if (R.did.back) setRel(P, -120 + Math.min(1, (t - TB) / 0.1) * 0, 120);
@@ -872,16 +872,16 @@ var ARS = (() => {
 // ==================================================================================================
 var GRS = (() => {
   const DEF = {
-    blunder: { n: '나팔 포효', cd: 8, d: '나팔총으로 잡동사니를 넓게 터뜨립니다. 앞쪽 넓은 부채꼴의 적에게 큰 피해를 주고 멀리 날려 보내며, 0.8초 동안 기절시킵니다.' },
-    harpoon: { n: '고래잡이', cd: 9, d: '작살을 세게 쏩니다. 작살은 닿는 적을 모두 꿰어 달고 처음 만나는 벽이나 장애물까지 밀고 가 박히며, 박힌 적은 큰 피해를 받고 오래 기절합니다. 보스는 꿰뚫고 지나갑니다.' },
-    duck: { n: '오리 행진', cd: 9, d: '고무 오리 다섯 마리를 풀어 놓습니다. 오리는 통통 뛰어 가까운 적을 쫓아가 「꽥」 하고 터집니다.' },
-    longrifle: { n: '관통 저격', cd: 10, d: '잠시 조준한 뒤 화면 끝까지 꿰뚫는 한 발을 쏩니다. 줄 위의 모든 적에게 아주 큰 피해를 줍니다. 조준하는 동안 방향을 바꿀 수 있습니다.' },
-    revolver: { n: '팬 해머', cd: 7, d: '두 리볼버의 공이를 손바닥으로 연달아 쳐 0.6초 동안 12발을 쏟아붓습니다. 앞쪽의 적을 번갈아 노립니다.' },
-    cannon: { n: '일제 포격', cd: 10, d: '하늘로 무거운 포탄 세 발을 쏘아 올립니다. 조준한 지점 주변에 차례로 떨어져 크게 폭발하고, 폭발한 자리에 불길이 남습니다.' },
-    puffer: { n: '거대 복어', cd: 9, d: '큰 복어를 굴려 보냅니다. 복어는 벽에 튕기며 점점 부풀고, 닿는 적을 밀쳐낸 뒤 터져 가시를 사방으로 쏩니다.' },
-    match: { n: '화염 방사', cd: 9, d: '1초 동안 앞으로 불을 뿜습니다. 불길에 닿은 적은 계속 피해를 받고 불이 붙으며, 지나간 바닥에 불길이 남습니다. 뿜는 동안 방향을 바꿀 수 있습니다.' },
-    undertaker: { n: '장례 행렬', cd: 11, d: '혼불 해골탄 여섯 발을 줄지어 쏩니다. 해골탄은 크게 한 바퀴 돌아 적의 등 뒤로 파고들어 반드시 치명타를 주고 폭발합니다.' },
-    kingrev: { n: '왕의 처결', cd: 11, d: '주변의 적 최대 여섯에게 왕관 표식을 띄우고, 몸 주위로 금탄 여섯 발을 돌립니다. 금탄이 하나씩 날아가 표식에 꽂히며 터지고, 마지막 탄은 크게 폭발합니다.' },
+    blunder: { n: '나팔 포효', cd: 8, d: '나팔총으로 잡동사니를 넓게 발사합니다. 전방 넓은 부채꼴 범위의 적에게 큰 피해를 주고 멀리 밀어내며, 0.8초 동안 기절시킵니다.' },
+    harpoon: { n: '고래잡이', cd: 9, d: '작살을 강하게 발사합니다. 작살은 닿는 적을 모두 꿰어 처음 닿는 벽이나 장애물까지 밀어붙인 뒤 박히며, 함께 박힌 적은 큰 피해를 입고 오랫동안 기절합니다. 보스는 관통합니다.' },
+    duck: { n: '오리 행진', cd: 9, d: '고무 오리 다섯 마리를 풀어 놓습니다. 오리는 가까운 적을 추적하여 「꽥」 소리와 함께 폭발합니다.' },
+    longrifle: { n: '관통 저격', cd: 10, d: '잠시 조준한 뒤 화면 끝까지 관통하는 탄 1발을 발사합니다. 탄도 위의 모든 적에게 매우 큰 피해를 줍니다. 조준하는 동안 방향을 바꿀 수 있습니다.' },
+    revolver: { n: '팬 해머', cd: 7, d: '두 리볼버의 공이를 손바닥으로 연속으로 젖혀 0.6초 동안 12발을 연사합니다. 전방의 적을 번갈아 조준합니다.' },
+    cannon: { n: '일제 포격', cd: 10, d: '하늘로 무거운 포탄 3발을 발사합니다. 포탄은 조준한 지점 주변에 차례로 떨어져 크게 폭발하고, 폭발한 위치에 불길이 남습니다.' },
+    puffer: { n: '거대 복어', cd: 9, d: '큰 복어를 굴려 보냅니다. 복어는 벽에 튕기며 점점 부풀고, 닿는 적을 밀쳐낸 뒤 폭발하여 가시를 사방으로 발사합니다.' },
+    match: { n: '화염 방사', cd: 9, d: '1초 동안 전방으로 화염을 방사합니다. 화염에 닿은 적은 지속적으로 피해를 입고 불이 붙으며, 화염이 지나간 바닥에 불길이 남습니다. 방사하는 동안 방향을 바꿀 수 있습니다.' },
+    undertaker: { n: '장례 행렬', cd: 11, d: '혼불 해골탄 6발을 연속으로 발사합니다. 해골탄은 크게 선회하여 적의 등 뒤를 공격하며, 반드시 치명타로 적중한 뒤 폭발합니다.' },
+    kingrev: { n: '왕의 처결', cd: 11, d: '주변의 적 최대 6명에게 왕관 표식을 부여하고, 몸 주위에 금탄 6발을 회전시킵니다. 금탄이 1발씩 표식을 향해 날아가 폭발하고, 마지막 탄은 크게 폭발합니다.' },
   };
   for (const k in DEF) SK_META[k] = Object.assign(SK_META[k] || {}, { K: DEF[k].n, KD: DEF[k].d });
   const K = { g: null, tr: [], marks: [], beams: [], crowns: [], coffins: [], blasts: [], scorch: [] };
@@ -1057,7 +1057,7 @@ var GRS = (() => {
       else if (w.k === 'grsKing') { w.t += dt; if (live(w.tg)) { const a = Math.atan2(w.tg.y - 12 - w.y, w.tg.x - w.x); w.a = a; } const sp = 300 + w.t * 1600; w.x += Math.cos(w.a) * sp * dt; w.y += Math.sin(w.a) * sp * dt; w.hist.push({ x: w.x, y: w.y, t: 0.16 }); for (const q of w.hist) q.t -= dt; w.hist = w.hist.filter(q => q.t > 0);
         if (Math.random() < 0.7) G.parts.push({ x: w.x, y: w.y, vx: rand(-20, 20), vy: rand(-20, 20), t: 0.25, c: pick(['#fff2b0', '#ffd34d']), g: 0, glow: true }); FXK.light(w.x, w.y, 40, 0.2, '255,210,90', 0.03);
         const e = w.tg, hitE = live(e) && Math.hypot(e.x - w.x, e.y - 12 - w.y) < 8 + e.r;
-        if (hitE || w.t > 0.8 || !live(e)) { w.dead = true; if (hitE) { P.critNext = true; damageEnemy(e, w.last ? 1.4 : 0.9, { ang: w.a, kb: big(e) ? 0 : 100, grogi: 8, heavy: w.last, gauge: 3 }); pop(e.x, e.y - 34, ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ'][w.n], '#ffe080', w.last ? 3 : 2); }
+        if (hitE || w.t > 0.8 || !live(e)) { w.dead = true; if (hitE) { P.critNext = true; damageEnemy(e, w.last ? 1.4 : 0.9, { ang: w.a, kb: big(e) ? 0 : 100, grogi: 8, heavy: w.last, gauge: 3 }); }
           blast(w.x, w.y, w.last ? 54 : 16, PAL_Y, w.last); FXK.ring(w.x, w.y, '#ffd34d', w.last ? 420 : 180, 0.25, 4); sparks(w.x, w.y, w.a, '#ffd34d', 6); sfx('blast', w.last ? 0.7 : 1.5);
           if (w.last) { boom(w.x, w.y + 12, 58, 1.6, ['#ffd34d', '#fff2b0', '#c9952a', '#ffffff'], '255,210,90', null); FXK.flash('#fff2b0', 0.09); FXK.punch(12, 0.045, 0.1); FXK.rays(w.x, w.y, 16, 90, '#fff2b0', 0.25); sfx('heavy', 0.8); sfx('perfect'); } else FXK.punch(4, 0.012, 0.02); } }
       else if (w.k === 'grsSkull') { w.t += dt; if (!live(w.tg)) { let bd = 1e9; w.tg = null; for (const e of foes()) { const d = Math.hypot(e.x - w.x, e.y - w.y); if (d < bd) { bd = d; w.tg = e; } } }
@@ -1084,7 +1084,7 @@ var GRS = (() => {
     for (const e of w.car) if (live(e)) { damageEnemy(e, wall ? 1.6 : 0.9, { ang: w.a, kb: 0, grogi: 14, heavy: true, gauge: 5 }); applySt(e, 'stun', wall ? 1.5 : 0.7); }
     blast(w.x, w.y + 6, 20 + n * 6, PAL_Y, true); FXK.flash('#fff6e0', 0.05); FXK.ring(w.x, w.y + 6, '#ffffff', 300, 0.3, 8); FXK.burst(w.x, w.y, ['#ffffff', '#d8d0b8', '#8a8e98'], 14, 240, 0, false, 0.35); FXK.debris(w.x, w.y + 10, wall ? 10 : 5); FXK.rays(w.x, w.y, 8, 50, '#e8e0d0', 0.18);
     FXK.punch(wall ? 9 : 5, wall ? 0.035 : 0.015, wall ? 0.08 : 0.03, w.a); FXK.light(w.x, w.y, 120, 0.8, '230,230,240', 0.25); sfx('crunch', 0.7); sfx('heavy', 1.2);
-    (n > 1 && pop(w.x, w.y - 30, n + '마리 꽂기!', '#ffffff', 4)); dust(w.x, w.y + 10, 8);
+    dust(w.x, w.y + 10, 8);
   }
 
   // ---------------------------------------------------------------- 그리기 (2px 칸)
@@ -1197,16 +1197,16 @@ var GRS = (() => {
 // ==================================================================================================
 var MRS = (() => {
   const DEF = {
-    candle: { n: '거대 화염구', cd: 10, d: '촛불을 모아 커다란 화염구를 만들어 날립니다. 적이나 벽에 닿으면 크게 폭발하고, 지나간 길과 터진 자리에 불길이 남습니다.' },
-    rod: { n: '대어 낚기', cd: 9, d: '찌를 멀리 던져 떨어진 자리의 적을 한꺼번에 낚습니다. 낚인 적은 머리 위로 크게 넘어가 등 뒤 바닥에 내리꽂히고 1초 동안 기절합니다.' },
-    crystal: { n: '보석 분출', cd: 10, d: '조준한 자리에서 거대한 보석 기둥이 무더기로 솟구쳐 적을 띄웁니다. 잠시 뒤 보석이 한꺼번에 깨지며 큰 피해를 주고, 조각이 사방으로 튑니다.' },
-    broom: { n: '먼지 회오리', cd: 9, d: '빗자루를 타고 앞쪽으로 크게 한 바퀴 돌며 닿는 적을 쳐냅니다. 지나간 길에 먼지 구름이 남고, 돌아오며 바닥을 쓸어 고리 안의 적에게 피해를 줍니다.' },
-    skull: { n: '뼈 무덤', cd: 10, d: '조준한 자리의 땅이 갈라지며 둘레로 뼈 가시가 솟구치고, 가운데서 거대한 뼈 가시 무리가 터져 나오며 초록 혼불을 터뜨립니다.' },
-    lrod: { n: '연쇄 번개', cd: 11, d: '지팡이에서 굵은 번개를 세 번 내뿜습니다. 번개는 가까운 적에게서 적으로 최대 여섯 번 튀며 피해를 줍니다.' },
-    ladle: { n: '수프 대폭발', cd: 10, d: '커다란 수프 덩어리를 던집니다. 떨어진 자리에 넓은 수프 웅덩이가 생겨 적을 태우고 느리게 하며, 내가 밟으면 조금 회복합니다.' },
-    mirror: { n: '반사광 난사', cd: 10, d: '거울에서 빛줄기 열두 개를 사방으로 흩뿌립니다. 빛줄기는 크게 휘어 가까운 적을 쫓아가 꽂히며 터지고, 마지막 빛줄기는 더 굵고 크게 터집니다.' },
+    candle: { n: '거대 화염구', cd: 10, d: '촛불을 모아 커다란 화염구를 만들어 발사합니다. 화염구는 적이나 벽에 닿으면 크게 폭발하고, 이동 경로와 폭발한 위치에 불길이 남습니다.' },
+    rod: { n: '대어 낚기', cd: 9, d: '찌를 멀리 던져 찌가 떨어진 위치의 적을 한꺼번에 낚아 올립니다. 낚인 적은 머리 위로 넘어가 등 뒤 바닥에 내리꽂히고 1초 동안 기절합니다.' },
+    crystal: { n: '보석 분출', cd: 10, d: '조준한 위치에서 거대한 보석 기둥이 무더기로 솟구쳐 적을 공중으로 띄웁니다. 잠시 뒤 보석이 한꺼번에 깨지며 큰 피해를 주고, 조각이 사방으로 흩어집니다.' },
+    broom: { n: '먼지 회오리', cd: 9, d: '빗자루를 타고 전방으로 크게 한 바퀴 선회하며 닿는 적을 밀쳐냅니다. 이동 경로에 먼지 구름이 남고, 돌아오면서 바닥을 쓸어 고리 안의 적에게 피해를 줍니다.' },
+    skull: { n: '뼈 무덤', cd: 10, d: '조준한 위치의 땅이 갈라지며 둘레로 뼈 가시가 솟구치고, 중앙에서 거대한 뼈 가시 무리가 솟아오르며 초록 혼불이 폭발합니다.' },
+    lrod: { n: '연쇄 번개', cd: 11, d: '지팡이에서 굵은 번개를 3회 방출합니다. 번개는 가까운 적 사이로 최대 6번 전이되며 피해를 줍니다.' },
+    ladle: { n: '수프 대폭발', cd: 10, d: '커다란 수프 덩어리를 던집니다. 떨어진 위치에 넓은 수프 웅덩이가 생겨 적에게 화상을 입히고 이동 속도를 감소시키며, 웅덩이 위에 서 있는 동안 체력을 조금씩 회복합니다.' },
+    mirror: { n: '반사광 난사', cd: 10, d: '거울에서 빛줄기 12개를 사방으로 발사합니다. 빛줄기는 가까운 적에게 유도되어 적중하면 폭발하고, 마지막 빛줄기는 더 크게 폭발합니다.' },
     ashstar2: { n: '유성우', cd: 11, d: '조준한 곳 주변에 2초 동안 불타는 유성이 쏟아집니다. 마지막에 커다란 잿빛 별이 떨어져 크게 폭발하고 불바다를 남깁니다.' },
-    hourglass: { n: '멈춘 초침', cd: 12, d: '조준한 자리에 커다란 황금 시계판을 펼칩니다. 초침이 한 바퀴 돌며 지나가는 적을 멈춰 세우고, 열두 시에 시계판이 깨지며 멈춘 적 모두에게 큰 피해를 줍니다.' },
+    hourglass: { n: '멈춘 초침', cd: 12, d: '조준한 위치에 커다란 황금 시계판을 펼칩니다. 초침이 한 바퀴 회전하며 닿는 적을 정지시키고, 초침이 12시에 도달하면 시계판이 깨지며 정지된 모든 적에게 큰 피해를 줍니다.' },
   };
   for (const k in DEF) SK_META[k] = Object.assign(SK_META[k] || {}, { K: DEF[k].n, KD: DEF[k].d });
   const K = { g: null, zones: [], bolts: [] };
@@ -1278,10 +1278,10 @@ var MRS = (() => {
       if (t < L) { const q = t / L, a = R.a0 + q * TAU * (P.face > 0 ? 1 : -1), nx = R.c.x + Math.cos(a) * Rr, ny = R.c.y + Math.sin(a) * Rr * 0.8; P.x = nx; P.y = ny;
         const ta = a + Math.PI / 2 * (P.face > 0 ? 1 : -1); P.blade = ta + Math.PI; P.lift = 6;
         if ((R.dc = (R.dc || 0) - dt) <= 0) { R.dc = 0.06; (G.dustC = G.dustC || []).push({ x: P.x, y: P.y, t: 2.2 }); for (let i = 0; i < 4; i++) G.parts.push({ x: P.x + rand(-6, 6), y: P.y - rand(0, 6), vx: rand(-30, 30), vy: rand(-30, -5), t: rand(0.5, 0.9), c: pick(['#a89c90', '#8a8078', '#c8b8a0']), g: -10 }); }
-        for (const e of foes()) if (!R.hit.has(e) && Math.hypot(e.x - P.x, (e.y - P.y) / 0.8) < 16 + e.r) { R.hit.add(e); const oa = Math.atan2(e.y - R.c.y, e.x - R.c.x); damageEnemy(e, 0.7, { ang: oa, kb: big(e) ? 0 : 260, grogi: 6, gauge: 3 }); blast(e.x, e.y - 10, 12, ['#ffffff', '#f0e8d8', '#c8b8a0', '#8a8078', '#5a524c', '#2a2624']); FXK.punch(3, 0.01, 0.02, oa); }
+        for (const e of foes()) if (!R.hit.has(e) && Math.hypot(e.x - P.x, (e.y - P.y) / 0.8) < 16 + e.r) { R.hit.add(e); const oa = Math.atan2(e.y - R.c.y, e.x - R.c.x); damageEnemy(e, 1.05, { ang: oa, kb: big(e) ? 0 : 260, grogi: 6, gauge: 3 }); blast(e.x, e.y - 10, 12, ['#ffffff', '#f0e8d8', '#c8b8a0', '#8a8078', '#5a524c', '#2a2624']); FXK.punch(3, 0.01, 0.02, oa); } // v4.06 세리안 레어 우클릭 피해 ×1.5
         if (Math.random() < 0.4) sfx('whoosh', 1.4 + rand(0, 0.3)); }
       else { P.lift = 0; P.x = R.sx; P.y = R.sy; P.blade = lerpAng(up, R.a, Math.min(1, (t - L) / 0.08));
-        if (!R.did.f) { R.did.f = true; const c = R.c; for (const e of foes()) if (inE(e, c.x, c.y, Rr + 4)) { damageEnemy(e, 1.0, { ang: angTo(c, e), kb: big(e) ? 0 : 120, grogi: 8, heavy: true, gauge: 4 }); zoneSlow(e, 0.4); }
+        if (!R.did.f) { R.did.f = true; const c = R.c; for (const e of foes()) if (inE(e, c.x, c.y, Rr + 4)) { damageEnemy(e, 1.5, { ang: angTo(c, e), kb: big(e) ? 0 : 120, grogi: 8, heavy: true, gauge: 4 }); zoneSlow(e, 0.4); } // v4.06 세리안 레어 우클릭 피해 ×1.5
           blast(c.x, c.y - 6, 44, ['#ffffff', '#f0e8d8', '#c8b8a0', '#8a8078', '#5a524c', '#2a2624']); FXK.ring(c.x, c.y, '#d8ccb8', 300, 0.35, Rr * 0.5); dust(c.x, c.y, 16); FXK.punch(7, 0.025, 0.05); sfx('heavy', 1.2); } }
     } else if (k === 'skull') {
       if (t < 0.12) raise(t / 0.12); else { P.blade = up + Math.sin(t * 30) * 0.04; if (!R.did.f) { R.did.f = true; castFx('#bfffcf'); zone({ k: 'grave', x: R.T.x, y: R.T.y, sp: [] }); FXK.punch(4, 0.012, 0.02); sfx('warn', 0.6); } }
@@ -1341,14 +1341,14 @@ var MRS = (() => {
         const tp = staffTip(); Z.lx = tp.x; Z.ly = tp.y;
         if (Z.ph === 'fly') { const q = Math.min(1, t / 0.3); Z.bx = lerp(Z.tp.x, Z.x, q); Z.by = lerp(Z.tp.y, Z.y - 4, q) - Math.sin(q * Math.PI) * 60;
           if (q >= 1) { Z.ph = 'tense'; Z.pt = 0; blast(Z.x, Z.y - 4, 18, PAL_B); FXK.ring(Z.x, Z.y, '#9ad8ff', 220, 0.3, 8); sfx('crunch', 1.6);
-            for (const e of foes()) if (inE(e, Z.x, Z.y, 56)) { if (e.type === 'boss') { damageEnemy(e, 1.2, { ang: 0, kb: 0, grogi: 10, heavy: true, gauge: 4 }); continue; } Z.fish.push({ e, x0: e.x, y0: e.y }); damageEnemy(e, 0.4, { ang: angTo(Z, e), kb: 0, grogi: 6, gauge: 2 }); applySt(e, 'stun', 1.2); }
+            for (const e of foes()) if (inE(e, Z.x, Z.y, 56)) { if (e.type === 'boss') { damageEnemy(e, 1.8, { ang: 0, kb: 0, grogi: 10, heavy: true, gauge: 4 }); continue; } Z.fish.push({ e, x0: e.x, y0: e.y }); damageEnemy(e, 0.6, { ang: angTo(Z, e), kb: 0, grogi: 6, gauge: 2 }); applySt(e, 'stun', 1.2); } // v4.06 세리안 레어 우클릭 피해 ×1.5
             for (let i = 0; i < 16; i++) { const a = rand(0, TAU); G.parts.push({ x: Z.x, y: Z.y - 4, vx: Math.cos(a) * rand(40, 140), vy: rand(-180, -60), t: rand(0.4, 0.7), c: pick(['#9ad8ff', '#e8f8ff', '#4f8dff']), g: 500 }); } } }
         else if (Z.ph === 'tense') { Z.bx = Z.x + rand(-2, 2); Z.by = Z.y - 4 + rand(-2, 2); for (const f of Z.fish) if (live(f.e)) { f.e.x = f.x0 + rand(-2, 2); } if (Z.pt > 0.28) { Z.ph = Z.fish.length ? 'yank' : 'back'; Z.pt = 0; sfx('whoosh', 0.6); } }
         else if (Z.ph === 'yank') { const q = Math.min(1, Z.pt / 0.42), back = Math.atan2(Z.y - Z.sy, Z.x - Z.sx) + Math.PI;
           Z.fish.forEach((f, i) => { if (!live(f.e)) return; const lx = clamp(Z.sx + Math.cos(back + (i - (Z.fish.length - 1) / 2) * 0.45) * 46, A.x0 + 16, A.x1 - 16), ly = clamp(Z.sy + Math.sin(back + (i - (Z.fish.length - 1) / 2) * 0.45) * 32, A.y0 + 16, A.y1 - 16);
             f.lx = lx; f.ly = ly; f.e.x = lerp(f.x0, lx, q); f.e.y = lerp(f.y0, ly, q) - Math.sin(q * Math.PI) * 70; f.e.vx = f.e.vy = 0; if (Math.random() < 0.5) G.parts.push({ x: f.e.x, y: f.e.y - 10, vx: 0, vy: 30, t: 0.3, c: pick(['#9ad8ff', '#e8f8ff']), g: 200 }); });
           const c = Z.fish.find(f => live(f.e)); if (c) { Z.bx = c.e.x; Z.by = c.e.y - 10; }
-          if (q >= 1) { Z.ph = 'slam'; Z.pt = 0; for (const f of Z.fish) { if (!live(f.e)) continue; damageEnemy(f.e, 1.6, { ang: 0, kb: 0, grogi: 16, heavy: true, gauge: 5 }); applySt(f.e, 'stun', 1.0); blast(f.e.x, f.e.y - 6, 22, PAL_B); dust(f.e.x, f.e.y, 8); FXK.debris(f.e.x, f.e.y, 6); }
+          if (q >= 1) { Z.ph = 'slam'; Z.pt = 0; for (const f of Z.fish) { if (!live(f.e)) continue; damageEnemy(f.e, 2.4, { ang: 0, kb: 0, grogi: 16, heavy: true, gauge: 5 }); applySt(f.e, 'stun', 1.0); blast(f.e.x, f.e.y - 6, 22, PAL_B); dust(f.e.x, f.e.y, 8); FXK.debris(f.e.x, f.e.y, 6); } // v4.06 세리안 레어 우클릭 피해 ×1.5
             FXK.punch(10, 0.04, 0.08); FXK.flash('#e8f8ff', 0.05); sfx('heavy', 0.8); sfx('crunch', 0.6); } }
         else if (Z.ph === 'back') { const q = Math.min(1, Z.pt / 0.25); Z.bx = lerp(Z.x, Z.lx, q); Z.by = lerp(Z.y, Z.ly, q); if (q >= 1) Z.dead = true; }
         else if (Z.ph === 'slam' && Z.pt > 0.3) Z.dead = true;
@@ -1357,21 +1357,21 @@ var MRS = (() => {
         if (!Z.gs.length) { const C = ['sap', 'ame', 'eme', 'rub']; Z.gs.push({ x: Z.x, y: Z.y + 4, h: 86, w: 10, c: 'sap', d: 0.1 }, { x: Z.x - 22, y: Z.y + 8, h: 62, w: 8, c: 'ame', d: 0.14, lean: -1 }, { x: Z.x + 22, y: Z.y + 6, h: 66, w: 8, c: 'eme', d: 0.12, lean: 1 }, { x: Z.x - 6, y: Z.y + 14, h: 40, w: 6, c: 'rub', d: 0.16, lean: -0.5 });
           for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, r = 46 + (i % 2) * 10; Z.gs.push({ x: Z.x + Math.cos(a) * r, y: Z.y + Math.sin(a) * r * 0.6, h: 30 + (i % 3) * 10, w: 5 + (i % 2) * 2, c: C[i % 4], d: 0.02 * i, lean: Math.cos(a) > 0 ? 1 : -1 }); } }
         for (const g of Z.gs) if (t >= g.d && !g.up) { g.up = true; blast(g.x, g.y - g.h * 0.3, g.w * 3, PAL_B); FXK.debris(g.x, g.y, 3, ['#5a524c', '#8a7c70']); if (g.h > 40) { FXK.punch(6, 0.02, 0.03); sfx('crunch', 1.2); } }
-        if (!Z.did.up) { Z.did.up = true; for (const e of foes()) if (inE(e, Z.x, Z.y, 64)) { damageEnemy(e, 0.9, { ang: -Math.PI / 2, kb: big(e) ? 0 : 60, grogi: 10, heavy: true, gauge: 4 }); applySt(e, 'stun', 0.9); } FXK.ring(Z.x, Z.y, '#c8e8ff', 300, 0.35, 20); FXK.flash('#e8f4ff', 0.05); }
+        if (!Z.did.up) { Z.did.up = true; for (const e of foes()) if (inE(e, Z.x, Z.y, 64)) { damageEnemy(e, 1.35, { ang: -Math.PI / 2, kb: big(e) ? 0 : 60, grogi: 10, heavy: true, gauge: 4 }); applySt(e, 'stun', 0.9); } FXK.ring(Z.x, Z.y, '#c8e8ff', 300, 0.35, 20); FXK.flash('#e8f4ff', 0.05); } // v4.06 세리안 레어 우클릭 피해 ×1.5
         if (Math.random() < 0.6) { const g = pick(Z.gs); if (g.up) Z.sp = (Z.sp || []).concat([{ x: g.x + rand(-g.w, g.w), y: g.y - rand(4, g.h), t: 0.3 }]); } if (Z.sp) { for (const s of Z.sp) s.t -= dt; Z.sp = Z.sp.filter(s => s.t > 0); }
         FXK.light(Z.x, Z.y - 30, 150, 0.3, '170,210,255', 0.03);
-        if (t >= 1.1 && !Z.did.br) { Z.did.br = true; for (const e of foes()) if (inE(e, Z.x, Z.y, 70)) damageEnemy(e, 1.8, { ang: angTo(Z, e), kb: big(e) ? 0 : 240, grogi: 16, heavy: true, gauge: 6 });
+        if (t >= 1.1 && !Z.did.br) { Z.did.br = true; for (const e of foes()) if (inE(e, Z.x, Z.y, 70)) damageEnemy(e, 2.7, { ang: angTo(Z, e), kb: big(e) ? 0 : 240, grogi: 16, heavy: true, gauge: 6 }); // v4.06 세리안 레어 우클릭 피해 ×1.5
           for (const g of Z.gs) blast(g.x, g.y - g.h * 0.5, g.h > 40 ? 30 : 16, PAL_B); blast(Z.x, Z.y - 24, 60, PAL_B, true);
           FXK.flash('#ffffff', 0.1); FXK.punch(14, 0.05, 0.1); FXK.rays(Z.x, Z.y - 24, 18, 120, '#c8e8ff', 0.3); FXK.ring(Z.x, Z.y - 10, '#ffffff', 560, 0.4, 14); sfx('heavy', 1.4); sfx('crunch', 2.0); sfx('perfect');
           for (let i = 0; i < 46; i++) { const a = rand(0, TAU), sp = rand(160, 380); G.parts.push({ x: Z.x + rand(-20, 20), y: Z.y - rand(4, 50), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - 140, t: rand(0.5, 0.9), c: pick(['#e8f8ff', '#9ad8ff', '#4f8dff', '#c8a0ff', '#8a5ae0', '#7affc0', '#ff7a9a', '#ffffff']), g: 520, glow: Math.random() < 0.5 }); }
-          for (const e of foes()) { const d = Math.hypot(e.x - Z.x, (e.y - Z.y) / 0.6); if (d > 70 && d < 150) damageEnemy(e, 0.6, { ang: angTo(Z, e), kb: 100, grogi: 4, gauge: 1 }); } }
+          for (const e of foes()) { const d = Math.hypot(e.x - Z.x, (e.y - Z.y) / 0.6); if (d > 70 && d < 150) damageEnemy(e, 0.9, { ang: angTo(Z, e), kb: 100, grogi: 4, gauge: 1 }); } } // v4.06 세리안 레어 우클릭 피해 ×1.5
         if (t > 1.15) Z.dead = true; }
       else if (Z.k === 'grave') { // 땅이 갈라지고 거대 해골이 솟아 포효 · 둘레로 뼈 가시
         if (!Z.did.crack) { Z.did.crack = true; for (let i = 0; i < 6; i++) KRS.crack && KRS.crack({ x: Z.x, y: Z.y + 2, ang: i / 6 * TAU, len: 50, t: 1.8, max: 1.8, seed: Math.random() * 99 }); FXK.punch(5, 0.015, 0.02); dust(Z.x, Z.y, 10); }
         const N = 12; for (let i = 0; i < N; i++) if (t >= 0.12 + i * 0.035 && !Z.did['s' + i]) { Z.did['s' + i] = true; const a = i / N * TAU, r = 50 + (i % 2) * 8, x = Z.x + Math.cos(a) * r, y = Z.y + Math.sin(a) * r * 0.6; Z.sp.push({ x, y, t0: t, i, lean: Math.cos(a) });
-          for (const e of foes()) if (Math.hypot(e.x - x, (e.y - y) / 0.7) < 18 + e.r && !Z.hit.has(e)) { Z.hit.add(e); damageEnemy(e, 0.7, { ang: angTo(Z, e), kb: big(e) ? 0 : 80, grogi: 8, gauge: 3 }); applySt(e, 'stun', 0.5); }
+          for (const e of foes()) if (Math.hypot(e.x - x, (e.y - y) / 0.7) < 18 + e.r && !Z.hit.has(e)) { Z.hit.add(e); damageEnemy(e, 1.05, { ang: angTo(Z, e), kb: big(e) ? 0 : 80, grogi: 8, gauge: 3 }); applySt(e, 'stun', 0.5); } // v4.06 세리안 레어 우클릭 피해 ×1.5
           FXK.debris(x, y, 3, ['#e8e8ec', '#a8a8b0', '#5a5a64']); dust(x, y, 3); if (i % 3 === 0) { sfx('crunch', 1.1 + i * 0.04); addShake(3, 0); } }
-        if (t >= 0.6 && !Z.did.roar) { Z.did.roar = true; for (const e of foes()) if (inE(e, Z.x, Z.y, 62)) damageEnemy(e, 1.7, { ang: angTo(Z, e), kb: big(e) ? 0 : 260, grogi: 16, heavy: true, gauge: 6 });
+        if (t >= 0.6 && !Z.did.roar) { Z.did.roar = true; for (const e of foes()) if (inE(e, Z.x, Z.y, 62)) damageEnemy(e, 2.55, { ang: angTo(Z, e), kb: big(e) ? 0 : 260, grogi: 16, heavy: true, gauge: 6 }); // v4.06 세리안 레어 우클릭 피해 ×1.5
           blast(Z.x, Z.y - 34, 58, PAL_G, true); blast(Z.x - 30, Z.y - 10, 26, PAL_G); blast(Z.x + 30, Z.y - 10, 26, PAL_G); FXK.ring(Z.x, Z.y - 20, '#7aff9a', 480, 0.4, 12); FXK.rays(Z.x, Z.y - 34, 16, 100, '#bfffcf', 0.3);
           FXK.flash('#d8ffe0', 0.08); FXK.punch(13, 0.05, 0.1); FXK.light(Z.x, Z.y, 220, 1, '110,255,150', 0.4); sfx('roar', 0.7); sfx('heavy', 0.8);
           for (let i = 0; i < 30; i++) { const a = rand(0, TAU); G.parts.push({ x: Z.x, y: Z.y - 34, vx: Math.cos(a) * rand(100, 260), vy: Math.sin(a) * rand(60, 160) - 80, t: rand(0.5, 0.9), c: pick(['#7aff9a', '#30c060', '#d8ffe0', '#ffffff']), g: -40, glow: true }); } }
@@ -1398,14 +1398,14 @@ var MRS = (() => {
         if (Math.random() < 0.6) G.parts.push({ x: Z.x, y: Z.y, vx: rand(-20, 20), vy: rand(-20, 20), t: 0.25, c: pick(['#fff6d0', '#ffd34d', '#bfe8ff']), g: 0, glow: true });
         FXK.light(Z.x, Z.y, 40, 0.25, '255,240,190', 0.03);
         if (q >= 1 && !Z.did.hit) { Z.did.hit = true; Z.end = t;
-          if (T) { if (Z.last) P.critNext = true; damageEnemy(T, Z.last ? 1.4 : 0.55, { ang: Math.atan2(ey - cy, ex - cx), kb: big(T) ? 0 : (Z.last ? 160 : 50), grogi: Z.last ? 12 : 4, heavy: Z.last, gauge: 2 }); }
+          if (T) { if (Z.last) P.critNext = true; damageEnemy(T, Z.last ? 1.0 : 0.4, /* v4.06 반사광 140/55% → 100/40% */ { ang: Math.atan2(ey - cy, ex - cx), kb: big(T) ? 0 : (Z.last ? 160 : 50), grogi: Z.last ? 12 : 4, heavy: Z.last, gauge: 2 }); }
           if (Z.last) for (const o of foes()) if (o !== T && Math.hypot(o.x - ex, o.y - 12 - ey) < 46 + o.r) damageEnemy(o, 0.6, { ang: angTo({ x: ex, y: ey }, o), kb: 100, grogi: 5, gauge: 2 });
           blast(ex, ey, Z.last ? 40 : 14, PAL_Y); for (let i = 0; i < (Z.last ? 14 : 6); i++) { const a = rand(0, TAU), sp = rand(80, 220); G.parts.push({ x: ex, y: ey, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0.25, c: pick(['#ffffff', '#fff6d0', '#bfe8ff']), g: 0, glow: true }); }
           if (Z.last) { FXK.ring(ex, ey + 10, '#fff6d0', 360, 0.35, 10); FXK.rays(ex, ey, 12, 70, '#fff6d0', 0.22); FXK.flash('#fff6d0', 0.06); FXK.punch(8, 0.03, 0.05); sfx('heavy', 1.3); } else { FXK.punch(2, 0.006, 0.01); sfx('hit', 1.6 + rand(0, 0.3)); } }
         if (Z.did.hit && t > Z.end + 0.14) Z.dead = true; }
       else if (Z.k === 'star') {
         for (const m of Z.ms) if (!m.done && t >= m.land) { m.done = true; const r = m.big ? 90 : 34;
-          for (const e of foes()) if (inE(e, m.x, m.y, r)) damageEnemy(e, m.big ? 2.6 : 0.75, { ang: angTo(m, e), kb: big(e) ? 0 : (m.big ? 340 : 140), grogi: m.big ? 20 : 6, heavy: true, gauge: m.big ? 8 : 2 });
+          for (const e of foes()) if (inE(e, m.x, m.y, r)) damageEnemy(e, m.big ? 2.6 : 0.55, /* v4.06 작은 유성 75% → 55% */ { ang: angTo(m, e), kb: big(e) ? 0 : (m.big ? 340 : 140), grogi: m.big ? 20 : 6, heavy: true, gauge: m.big ? 8 : 2 });
           blast(m.x, m.y - 10, m.big ? 92 : 36, PAL_F, true); FXK.debris(m.x, m.y, m.big ? 24 : 6, ['#5a4a48', '#8a7a70', '#ff8a30', '#ffd060']); FXK.ring(m.x, m.y, '#ffd080', m.big ? 700 : 260, m.big ? 0.5 : 0.25, m.big ? 18 : 6);
           if (m.big) { blast(m.x - 44, m.y, 40); blast(m.x + 44, m.y, 40); blast(m.x, m.y - 50, 40); FXK.flash('#fff0d0', 0.14); FXK.punch(18, 0.07, 0.14); FXK.rays(m.x, m.y - 10, 20, 150, '#ffe0a0', 0.35); FXK.light(m.x, m.y, 300, 1, '255,180,90', 0.6);
             for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; (G.pfire = G.pfire || []).push({ x: m.x + Math.cos(a) * rand(20, 70), y: m.y + Math.sin(a) * rand(12, 40), t: 3.5, tick: 0 }); } sfx('heavy', 0.5); sfx('blast', 0.5); sfx('perfect'); }
@@ -1415,7 +1415,7 @@ var MRS = (() => {
         if (t > T0 && t < T0 + SW) for (const e of foes()) { if (Z.frozen.has(e) || !inE(e, Z.x, Z.y, Z.r)) continue; const ea = Math.atan2((e.y - Z.y) / 0.6, e.x - Z.x); if (Math.abs(angDiff(ea, ha)) < 0.2) { Z.frozen.add(e); applySt(e, 'stun', 1.8); damageEnemy(e, 0.5, { ang: 0, kb: 0, grogi: 6, gauge: 2 }); blast(e.x, e.y - 12, 16, PAL_Y); FXK.ring(e.x, e.y - 10, '#ffd34d', 160, 0.25, 4); sfx('reload', 1.6); } }
         if (t > T0 && Math.floor((t - T0) / (SW / 12)) !== Z.lt) { Z.lt = Math.floor((t - T0) / (SW / 12)); if (Z.lt <= 12) { sfx('blip', 1.4 + Z.lt * 0.03); const a = -Math.PI / 2 + Z.lt / 12 * TAU; for (let i = 0; i < 3; i++) G.parts.push({ x: Z.x + Math.cos(a) * Z.r, y: Z.y + Math.sin(a) * Z.r * 0.6, vx: Math.cos(a) * 40, vy: -40, t: 0.4, c: pick(['#ffd34d', '#fff2b0']), g: 0, glow: true }); } }
         if (t < T0 + SW) FXK.light(Z.x, Z.y, 180, 0.25, '255,220,140', 0.03);
-        if (t >= T0 + SW && !Z.did.chime) { Z.did.chime = true; for (const e of Z.frozen) if (live(e)) { damageEnemy(e, 2.0, { ang: 0, kb: 0, grogi: 18, heavy: true, gauge: 7 }); blast(e.x, e.y - 12, 32, PAL_Y); }
+        if (t >= T0 + SW && !Z.did.chime) { Z.did.chime = true; for (const e of Z.frozen) if (live(e)) { damageEnemy(e, 3.5, /* v4.06 멈춘 초침 200% → 350% */ { ang: 0, kb: 0, grogi: 18, heavy: true, gauge: 7 }); blast(e.x, e.y - 12, 32, PAL_Y); }
           for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i / 12 * TAU; blast(Z.x + Math.cos(a) * Z.r, Z.y + Math.sin(a) * Z.r * 0.6, 14, i % 2 ? PAL_B : PAL_Y); }
           for (let i = 0; i < 4; i++) FXK.ring(Z.x, Z.y, i % 2 ? '#bfe8ff' : '#ffd34d', 260 + i * 120, 0.35 + i * 0.08, Z.r * 0.5); FXK.flash('#fff6d8', 0.12); FXK.punch(14, 0.05, 0.1); FXK.rays(Z.x, Z.y, 24, 140, '#ffe8a0', 0.3); sfx('perfect'); sfx('heavy', 1.4);
           for (let i = 0; i < 40; i++) { const a = rand(0, TAU), sp = rand(120, 300); G.parts.push({ x: Z.x + Math.cos(a) * Z.r * 0.8, y: Z.y + Math.sin(a) * Z.r * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - 100, t: rand(0.5, 0.9), c: pick(['#ffd34d', '#c9952a', '#fff2b0', '#9ad8ff', '#ffffff']), g: 420 }); } }
@@ -1541,8 +1541,8 @@ var MRS = (() => {
   // ---------------------------------------------------------------- 옮긴 고유 효과 (화염구 → 기본 공격)
   const _cb = castBolt;
   castBolt = function () { const P = G.player, n0 = G.mproj.length; _cb(); if (G.cls !== 'mage') return; const sk = wSkill(), nb = G.mproj.slice(n0).filter(p => p.kind === 'bolt'); if (!nb.length) return; const b = nb[0];
-    if (sk === 'mirror') { const mx = P.x - Math.cos(P.ang) * 34, my = P.y - Math.sin(P.ang) * 24; G.mproj.push(Object.assign({}, b, { x: mx, y: my - 12, hist: [], hitS: new Set() })); G.fx.push({ kind: 'ghost', x: mx, y: my, face: P.face, rot: 0, t: 0.3, max: 0.3, tint: true }); }
-    if (sk === 'ashstar2' && b.big) for (const s of [-1, 1]) G.mproj.push(Object.assign({}, b, { ang: b.ang + s * 0.26, hist: [], hitS: new Set() })); };
+    if (sk === 'mirror') { const mx = P.x - Math.cos(P.ang) * 34, my = P.y - Math.sin(P.ang) * 24; G.mproj.push(Object.assign({}, b, { x: mx, y: my - 12, hist: [], hitS: new Set(), coef: b.coef * 0.25 })); /* v4.06 거울 분신 탄 위력 25% */ G.fx.push({ kind: 'ghost', x: mx, y: my, face: P.face, rot: 0, t: 0.3, max: 0.3, tint: true }); }
+    if (sk === 'ashstar2' && b.big) for (const s of [-1, 1]) G.mproj.push(Object.assign({}, b, { ang: b.ang + s * 0.26, hist: [], hitS: new Set(), coef: b.coef * 0.3 })); /* v4.06 잿빛 별 양옆 큰 탄 위력 30% */ };
   const _woh = weaponOnHit;
   weaponOnHit = function (e, o, crit) { _woh(e, o, crit); if (G.cls === 'mage' && o && o.basic && wSkill() === 'ladle' && !e.dead) addBurn(e, 1.5, 0.25); };
 
@@ -1561,18 +1561,18 @@ var MRS = (() => {
 // ==================================================================================================
 var PRS = (() => {
   const DEF = {
-    censer: { n: '향연 회오리', cd: 9, d: '향로를 크게 세 바퀴 휘둘러 주변 적을 치고 밀쳐냅니다. 끝나면 둘레에 짙은 향 연기가 깔려, 그 안에서는 공격을 흘려낼 확률이 오릅니다.' },
-    pan: { n: '무쇠 받아치기', cd: 8, d: '0.7초 동안 프라이팬을 앞으로 들어 정면의 투사체를 모두 되받아치고 피해를 막습니다. 이어서 팬을 크게 휘둘러 앞의 적을 멀리 날려 보내고 기절시킵니다.' },
-    water: { n: '성수 소나기', cd: 10, d: '조준한 자리에 성수 구름을 띄워 2.4초 동안 성수 비를 내립니다. 빗속의 적은 계속 피해를 받고 느려지며, 빗속에 선 미레아는 조금씩 회복합니다.' },
-    carrot: { n: '토끼 돌격대', cd: 9, d: '당근 밭에서 작은 토끼 다섯 마리가 뛰쳐나옵니다. 토끼는 깡충깡충 가까운 적에게 다가가 몸을 낮췄다가 돌진해 들이받고, 세 번 부딪히면 털뭉치로 사라집니다.' },
-    bellh: { n: '대종 낙하', cd: 10, d: '조준한 자리에 커다란 황금 종을 떨어뜨려 안의 적을 가두고 기절시킵니다. 종이 세 번 크게 울리며 울림이 퍼질 때마다 주변 적에게 피해를 줍니다.' },
-    reliq: { n: '성유물 수호', cd: 10, d: '빛의 방패를 2칸 얻고, 금 성유물 십자가 셋이 3.5초 동안 몸 둘레를 돌며 닿는 적을 칩니다.' },
-    mochi: { n: '달떡 낙하', cd: 10, d: '하늘에서 커다란 떡이 쭉 늘어나며 떨어집니다. 철퍽 퍼졌다가 출렁이며 두 번 더 튀어 오를 때마다 적에게 피해를 주고, 마지막에 크게 내려앉아 끈적하게 붙어 적을 느리게 합니다.' },
-    dawn: { n: '새벽 찬가', cd: 11, d: '발밑에 커다란 별빛 성좌를 펼칩니다. 2.4초 동안 성좌가 빛을 뿜으며 안의 적에게 빛기둥이 연달아 내리꽂히고, 끝나면 미레아를 조금 회복합니다.' },
-    whip: { n: '참회의 난타', cd: 9, d: '1.3초 동안 채찍으로 양옆을 번갈아 마구 내리칩니다. 갈수록 빨라지고, 마지막에 앞으로 크게 휘둘러 터뜨리며 적을 기절시킵니다.' },
-    spear: { n: '천상의 창', cd: 12, d: '미레아 뒤쪽 하늘에서 거대한 성창이 대각선으로 날아와 조준한 자리에 내리꽂힙니다. 꽂힌 자리에서 빛이 폭발하고, 잠시 뒤 성스러운 파동이 한 번 더 퍼집니다.' },
+    censer: { n: '향연 회오리', cd: 9, d: '향로를 크게 세 바퀴 휘둘러 주변 적을 타격하고 밀쳐냅니다. 공격이 끝나면 주변에 짙은 향 연기가 깔리며, 연기 안에서는 공격을 흘려낼 확률이 증가합니다.' },
+    pan: { n: '무쇠 받아치기', cd: 8, d: '0.7초 동안 프라이팬을 앞으로 들어 정면의 투사체를 모두 되받아치고 피해를 막습니다. 이어서 팬을 크게 휘둘러 전방의 적을 멀리 밀어내고 기절시킵니다.' },
+    water: { n: '성수 소나기', cd: 10, d: '조준한 위치에 성수 구름을 생성하여 2.4초 동안 성수 비를 내립니다. 비가 내리는 범위의 적은 지속적으로 피해를 입고 이동 속도가 감소하며, 범위 안에 있는 미레아는 체력을 조금씩 회복합니다.' },
+    carrot: { n: '토끼 돌격대', cd: 9, d: '당근 밭에서 작은 토끼 다섯 마리가 나타납니다. 토끼는 가까운 적에게 다가가 몸을 낮춘 뒤 돌진하여 들이받고, 3회 부딪히면 털뭉치가 되어 사라집니다.' },
+    bellh: { n: '대종 낙하', cd: 10, d: '조준한 위치에 커다란 황금 종을 떨어뜨려 안의 적을 가두고 기절시킵니다. 종이 세 번 크게 울리며 울림이 퍼질 때마다 주변 적에게 피해를 줍니다.' },
+    reliq: { n: '성유물 수호', cd: 10, d: '빛의 방패를 2칸 얻고, 금 성유물 십자가 3개가 3.5초 동안 몸 주위를 회전하며 닿는 적을 타격합니다.' },
+    mochi: { n: '달떡 낙하', cd: 10, d: '하늘에서 커다란 떡이 길게 늘어나며 떨어집니다. 떡은 바닥에 퍼진 뒤 두 번 더 튀어 오르며 그때마다 적에게 피해를 주고, 마지막에 크게 내려앉아 적에게 달라붙어 이동 속도를 감소시킵니다.' },
+    dawn: { n: '새벽 찬가', cd: 11, d: '발밑에 커다란 별빛 성좌를 펼칩니다. 2.4초 동안 성좌가 빛을 발하며 범위 안의 적에게 빛기둥이 연속으로 내리꽂히고, 효과가 끝나면 미레아의 체력을 조금 회복합니다.' },
+    whip: { n: '참회의 난타', cd: 9, d: '1.3초 동안 채찍으로 좌우를 번갈아 연속으로 내리칩니다. 공격 속도가 점점 빨라지고, 마지막에 전방으로 크게 휘둘러 적을 기절시킵니다.' },
+    spear: { n: '천상의 창', cd: 12, d: '미레아 뒤쪽 하늘에서 거대한 성창이 대각선으로 날아와 조준한 위치에 내리꽂힙니다. 꽂힌 위치에서 빛이 폭발하고, 잠시 뒤 성스러운 파동이 한 번 더 퍼집니다.' },
   };
-  const SHD = ' 쓸 때 빛의 방패 1칸을 얻습니다.';
+  const SHD = ' 사용할 때 빛의 방패 1칸을 얻습니다.';
   for (const k in DEF) SK_META[k] = Object.assign(SK_META[k] || {}, { K: DEF[k].n, KD: DEF[k].d + SHD });
   const K = { g: null, zones: [] };
   const def = () => (G && G.cls === 'priest' ? DEF[wSkill()] || null : null);
@@ -2510,7 +2510,7 @@ const AWK = (() => {
   // ---------------------------------------------------------------- 성직자: 기적 (패시브 부활)
   const _pd = playerDie;
   playerDie = function () { const P = G.player;
-    if (G.cls === 'priest' && !G.miracleUsed && wSkill() !== 'nine') { G.miracleUsed = true; P.hp = Math.min(3, G.stats.hp); P.inv = 2; startMiracle(true); banner('기적', '빛이 미레아를 다시 일으켜 세운다'); return; }
+    if (G.cls === 'priest' && !G.miracleUsed && wSkill() !== 'nine') { G.miracleUsed = true; P.hp = Math.min(3, G.stats.hp); P.inv = 2; startMiracle(true); return; }
     return _pd.apply(this, arguments); };
 
   // ---------------------------------------------------------------- 연결
@@ -2535,7 +2535,7 @@ const AWK = (() => {
   return {
     start, tick, on, get shots() { return S.n || 0; },
     spd: () => (on('ranger') ? 1.5 : 1), crit: () => (on('ranger') ? 0.2 : 0),
-    press() { const P = G.player; if (G.cls === 'priest') { G.nums.push({ x: P.x, y: P.y - 30, v: '쓰러지면 저절로 발동', t: 0.9, c: '#ffe39a', s: 1, txt: true }); sfx('blip', 0.7); return; } start(); },
+    press() { const P = G.player; if (G.cls === 'priest') { sfx('blip', 0.7); return; } start(); },
   };
 })();
 ;
