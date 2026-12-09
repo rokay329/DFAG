@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="boot">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<title>던리스: 잿빛 왕관 원정대 — 프로토타입</title>
+<title data-s="ui.index.1">던리스: 잿빛 왕관 원정대 — 프로토타입</title>
 <link rel="stylesheet" href="fonts.css">
 <style>
+  /* v4.63 켜는 순간: 게임 코드가 화면을 다 채우기 전의 기본 모습(빈 기술 칸 · PHASE 1 / 10 · 옛 버전 표기 등)이 잠깐 보이던 문제 — 준비가 끝날 때까지 화면 전체를 숨김 (맨 아래 스크립트가 boot 표시를 뗌) */
+  html.boot body > * { visibility: hidden !important; }
   :root {
     --bg: #070509; --panel: #1a141f; --panel2: #231a2a; --hi: #5d4a6a; --lo: #07050a;
     --gold: #c9a24a; --gold-l: #f2d78c; --gold-d: #6e5320; --ink: #efe6d2; --quiet: #9a8ea5; --dim: #5e5466;
@@ -235,30 +237,14 @@
   body:has(#ovTitle.on) #mute { display: none; }
   #ovTitle.howto #titleMenu { width: 500px; }
   .logo { text-align: center; }
-  .logo .crown { width: 81px; height: 51px; margin: 0 auto 2px; }
-  .logo h1 { margin: 0; font-family: 'Galmuri11'; font-weight: bold; font-size: 36px; letter-spacing: 3px; color: #e6e4de;
-    text-shadow: 3px 0 0 #000, -3px 0 0 #000, 0 3px 0 #000, 0 -3px 0 #000, 3px 3px 0 #000, 0 6px 0 #4a4850, 3px 6px 0 #000, 0 9px 0 #000; } /* v2.56 잿빛 글자 */
-  .logo h1 { position: relative; } /* v2.56 노란 빛이 칸 단위 디더로 훑고 지나감 (::before 바깥 디더 · ::after 가운데 심) */
-  .logo h1::before, .logo h1::after { content: attr(data-t); position: absolute; left: 0; top: 0; width: 100%; text-shadow: none; pointer-events: none;
-    -webkit-mask-repeat: no-repeat, repeat; mask-repeat: no-repeat, repeat; -webkit-mask-position: -140px 0, 0 0; mask-position: -140px 0, 0 0;
-    animation: tGlint 4.2s steps(1) infinite; }
-  .logo h1::before { color: #fff2a8;
-    -webkit-mask-image: linear-gradient(105deg, transparent 0 18px, #000 18px 102px, transparent 102px), conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
-    mask-image: linear-gradient(105deg, transparent 0 18px, #000 18px 102px, transparent 102px), conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
-    -webkit-mask-size: 120px 100%, 6px 6px; mask-size: 120px 100%, 6px 6px; -webkit-mask-composite: source-in; mask-composite: intersect; }
-  .logo h1::after { color: #fff2a8;
-    -webkit-mask-image: linear-gradient(105deg, transparent 0 46px, #000 46px 74px, transparent 74px), linear-gradient(transparent, transparent);
-    mask-image: linear-gradient(105deg, transparent 0 46px, #000 46px 74px, transparent 74px), linear-gradient(transparent, transparent);
-    -webkit-mask-size: 120px 100%, 6px 6px; mask-size: 120px 100%, 6px 6px; -webkit-mask-composite: source-over; mask-composite: add; }
-  @keyframes tGlint { 0.00% { -webkit-mask-position: -138px 0, 0 0; mask-position: -138px 0, 0 0; } 0.75% { -webkit-mask-position: -126px 0, 0 0; mask-position: -126px 0, 0 0; } 1.50% { -webkit-mask-position: -108px 0, 0 0; mask-position: -108px 0, 0 0; } 2.25% { -webkit-mask-position: -90px 0, 0 0; mask-position: -90px 0, 0 0; } 3.00% { -webkit-mask-position: -78px 0, 0 0; mask-position: -78px 0, 0 0; } 3.75% { -webkit-mask-position: -60px 0, 0 0; mask-position: -60px 0, 0 0; } 4.50% { -webkit-mask-position: -42px 0, 0 0; mask-position: -42px 0, 0 0; } 5.25% { -webkit-mask-position: -30px 0, 0 0; mask-position: -30px 0, 0 0; } 6.00% { -webkit-mask-position: -12px 0, 0 0; mask-position: -12px 0, 0 0; } 6.75% { -webkit-mask-position: 6px 0, 0 0; mask-position: 6px 0, 0 0; } 7.50% { -webkit-mask-position: 18px 0, 0 0; mask-position: 18px 0, 0 0; } 8.25% { -webkit-mask-position: 36px 0, 0 0; mask-position: 36px 0, 0 0; } 9.00% { -webkit-mask-position: 54px 0, 0 0; mask-position: 54px 0, 0 0; } 9.75% { -webkit-mask-position: 66px 0, 0 0; mask-position: 66px 0, 0 0; } 10.50% { -webkit-mask-position: 84px 0, 0 0; mask-position: 84px 0, 0 0; } 11.25% { -webkit-mask-position: 102px 0, 0 0; mask-position: 102px 0, 0 0; } 12.00% { -webkit-mask-position: 114px 0, 0 0; mask-position: 114px 0, 0 0; } 12.75% { -webkit-mask-position: 132px 0, 0 0; mask-position: 132px 0, 0 0; } 13.50% { -webkit-mask-position: 150px 0, 0 0; mask-position: 150px 0, 0 0; } 14.25% { -webkit-mask-position: 162px 0, 0 0; mask-position: 162px 0, 0 0; } 15.00% { -webkit-mask-position: 180px 0, 0 0; mask-position: 180px 0, 0 0; } 15.75% { -webkit-mask-position: 198px 0, 0 0; mask-position: 198px 0, 0 0; } 16.50% { -webkit-mask-position: 210px 0, 0 0; mask-position: 210px 0, 0 0; } 17.25% { -webkit-mask-position: 228px 0, 0 0; mask-position: 228px 0, 0 0; } 18.00% { -webkit-mask-position: 246px 0, 0 0; mask-position: 246px 0, 0 0; } 18.75% { -webkit-mask-position: 258px 0, 0 0; mask-position: 258px 0, 0 0; } 19.50% { -webkit-mask-position: 276px 0, 0 0; mask-position: 276px 0, 0 0; } 20.25% { -webkit-mask-position: 294px 0, 0 0; mask-position: 294px 0, 0 0; } 21.00% { -webkit-mask-position: 306px 0, 0 0; mask-position: 306px 0, 0 0; } 21.75% { -webkit-mask-position: 324px 0, 0 0; mask-position: 324px 0, 0 0; } 22.50% { -webkit-mask-position: 342px 0, 0 0; mask-position: 342px 0, 0 0; } 23.25% { -webkit-mask-position: 354px 0, 0 0; mask-position: 354px 0, 0 0; } 24.00% { -webkit-mask-position: 372px 0, 0 0; mask-position: 372px 0, 0 0; } 24.75% { -webkit-mask-position: 390px 0, 0 0; mask-position: 390px 0, 0 0; } 25.50% { -webkit-mask-position: 402px 0, 0 0; mask-position: 402px 0, 0 0; } 26.25% { -webkit-mask-position: 420px 0, 0 0; mask-position: 420px 0, 0 0; } 27.00% { -webkit-mask-position: 438px 0, 0 0; mask-position: 438px 0, 0 0; } 27.75% { -webkit-mask-position: 450px 0, 0 0; mask-position: 450px 0, 0 0; } 28.50% { -webkit-mask-position: 468px 0, 0 0; mask-position: 468px 0, 0 0; } 29.25% { -webkit-mask-position: 486px 0, 0 0; mask-position: 486px 0, 0 0; } 30.00% { -webkit-mask-position: 498px 0, 0 0; mask-position: 498px 0, 0 0; } 30.01%, 100% { -webkit-mask-position: -140px 0, 0 0; mask-position: -140px 0, 0 0; } }
-  .logo .en { margin-top: 10px; font-family: 'Galmuri7'; font-size: 8px; letter-spacing: 5px; color: #9a9aa2; }
   #ovTitle { --gold: #8a8a90; --gold-l: #d0d0d4; --gold-d: #4a4a50; --panel: #17171a; --panel2: #1f1f23; --hi: #4a4a50; --lo: #060608; --quiet: #9a9aa0; --dim: #5a5a60; } #ovTitle .mi.sel { background: linear-gradient(90deg, rgba(200,200,210,.16), transparent); } /* v2.56 타이틀은 금빛 대신 잿빛 테 */
   #titleMenu { width: 220px; padding: 8px 10px; }
   #titleInfo { font-family: 'Galmuri7'; font-size: 8px; color: var(--quiet); text-align: center; line-height: 1.6; }
   #titleInfo b { color: var(--gold-l); font-weight: normal; }
   .ver { position: absolute; right: 10px; bottom: 8px; font-family: 'Galmuri7'; font-size: 8px; color: var(--dim); }
+  #ovTitle .ver .key { background: #f2d78c; } /* v4.26b 타이틀의 잿빛 색 설정(v2.56)이 키캡 바탕까지 회색으로 만들던 것 — 게임 안과 같은 금색 키캡으로 */
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 6px 0; align-items: center; }
-  .keys .key { justify-self: start; }
+  .keys .key { justify-self: start; color: #1a1208; } /* v4.26a 아래 .keys span 글자색(밝은 색)이 키캡 글자까지 덮던 것 수정 */
   body:not(.touch) .touchOnly, body.touch .pcOnly { display: none !important; }
   /* 조작법 패널: 넓게 펼치고 로고를 숨겨 화면 안에 들어오게, 그래도 길면 안에서 스크롤 */
   #ovTitle.howto .logo, #ovTitle.howto #titleInfo { display: none; }
@@ -281,11 +267,11 @@
   .arcStat { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font: 9px 'Galmuri7'; color: var(--quiet); border-top: 1px solid #2a2430; padding-top: 6px; margin-top: auto; }
   .arcStat b { color: var(--ink); font-weight: normal; }
   /* v3.00 도트 스크롤바: 12px(2px 칸 6개) · 점선 홈 · 모서리 깎은 금빛 손잡이 */
-  .arcList::-webkit-scrollbar, .popPane .keys::-webkit-scrollbar { width: 12px; }
-  .arcList::-webkit-scrollbar-button, .popPane .keys::-webkit-scrollbar-button { display: none; height: 0; }
-  .arcList::-webkit-scrollbar-track, .popPane .keys::-webkit-scrollbar-track { background-color: #0d0a10; background-image: repeating-linear-gradient(to bottom, #2a2232 0 2px, transparent 2px 4px); background-size: 2px 100%; background-position: center; background-repeat: no-repeat; box-shadow: inset 2px 0 0 #050407, inset -2px 0 0 #050407; }
-  .arcList::-webkit-scrollbar-thumb, .popPane .keys::-webkit-scrollbar-thumb { background: linear-gradient(#0d0a10,#0d0a10) 0 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 0 100%/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 100%/2px 2px no-repeat, linear-gradient(#050407,#050407) 0 0/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 100%/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 0/2px 100% no-repeat, linear-gradient(#050407,#050407) 100% 0/2px 100% no-repeat, linear-gradient(#5a4318,#5a4318) 50% calc(50% - 4px)/4px 2px no-repeat, linear-gradient(#5a4318,#5a4318) 50% 50%/4px 2px no-repeat, linear-gradient(#5a4318,#5a4318) 50% calc(50% + 4px)/4px 2px no-repeat, linear-gradient(#c9a24a,#c9a24a) 0 2px/100% 2px no-repeat, linear-gradient(#c9a24a,#c9a24a) 2px 0/2px 100% no-repeat, linear-gradient(#5a4318,#5a4318) 0 calc(100% - 2px)/100% 2px no-repeat, linear-gradient(#5a4318,#5a4318) calc(100% - 2px) 0/2px 100% no-repeat; background-color: #8a6a2a; min-height: 28px; }
-  .arcList::-webkit-scrollbar-thumb:hover, .popPane .keys::-webkit-scrollbar-thumb:hover { background: linear-gradient(#0d0a10,#0d0a10) 0 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 0 100%/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 100%/2px 2px no-repeat, linear-gradient(#050407,#050407) 0 0/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 100%/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 0/2px 100% no-repeat, linear-gradient(#050407,#050407) 100% 0/2px 100% no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 50% calc(50% - 4px)/4px 2px no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 50% 50%/4px 2px no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 50% calc(50% + 4px)/4px 2px no-repeat, linear-gradient(#f2d78c,#f2d78c) 0 2px/100% 2px no-repeat, linear-gradient(#f2d78c,#f2d78c) 2px 0/2px 100% no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 0 calc(100% - 2px)/100% 2px no-repeat, linear-gradient(#8a6a2a,#8a6a2a) calc(100% - 2px) 0/2px 100% no-repeat; background-color: #c9a24a; min-height: 28px; }
+  .arcList::-webkit-scrollbar, .popPane .keys::-webkit-scrollbar, .fgList::-webkit-scrollbar, .fgDetail::-webkit-scrollbar, .invFx::-webkit-scrollbar, .invGrid::-webkit-scrollbar, .invDetail::-webkit-scrollbar, .items::-webkit-scrollbar, #ovTitle.howto #titleMenu::-webkit-scrollbar { width: 12px; }
+  .arcList::-webkit-scrollbar-button, .popPane .keys::-webkit-scrollbar-button, .fgList::-webkit-scrollbar-button, .fgDetail::-webkit-scrollbar-button, .invFx::-webkit-scrollbar-button, .invGrid::-webkit-scrollbar-button, .invDetail::-webkit-scrollbar-button, .items::-webkit-scrollbar-button, #ovTitle.howto #titleMenu::-webkit-scrollbar-button { display: none; height: 0; }
+  .arcList::-webkit-scrollbar-track, .popPane .keys::-webkit-scrollbar-track, .fgList::-webkit-scrollbar-track, .fgDetail::-webkit-scrollbar-track, .invFx::-webkit-scrollbar-track, .invGrid::-webkit-scrollbar-track, .invDetail::-webkit-scrollbar-track, .items::-webkit-scrollbar-track, #ovTitle.howto #titleMenu::-webkit-scrollbar-track { background-color: #0d0a10; background-image: repeating-linear-gradient(to bottom, #2a2232 0 2px, transparent 2px 4px); background-size: 2px 100%; background-position: center; background-repeat: no-repeat; box-shadow: inset 2px 0 0 #050407, inset -2px 0 0 #050407; }
+  .arcList::-webkit-scrollbar-thumb, .popPane .keys::-webkit-scrollbar-thumb, .fgList::-webkit-scrollbar-thumb, .fgDetail::-webkit-scrollbar-thumb, .invFx::-webkit-scrollbar-thumb, .invGrid::-webkit-scrollbar-thumb, .invDetail::-webkit-scrollbar-thumb, .items::-webkit-scrollbar-thumb, #ovTitle.howto #titleMenu::-webkit-scrollbar-thumb { background: linear-gradient(#0d0a10,#0d0a10) 0 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 0 100%/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 100%/2px 2px no-repeat, linear-gradient(#050407,#050407) 0 0/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 100%/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 0/2px 100% no-repeat, linear-gradient(#050407,#050407) 100% 0/2px 100% no-repeat, linear-gradient(#5a4318,#5a4318) 50% calc(50% - 4px)/4px 2px no-repeat, linear-gradient(#5a4318,#5a4318) 50% 50%/4px 2px no-repeat, linear-gradient(#5a4318,#5a4318) 50% calc(50% + 4px)/4px 2px no-repeat, linear-gradient(#c9a24a,#c9a24a) 0 2px/100% 2px no-repeat, linear-gradient(#c9a24a,#c9a24a) 2px 0/2px 100% no-repeat, linear-gradient(#5a4318,#5a4318) 0 calc(100% - 2px)/100% 2px no-repeat, linear-gradient(#5a4318,#5a4318) calc(100% - 2px) 0/2px 100% no-repeat; background-color: #8a6a2a; min-height: 28px; }
+  .arcList::-webkit-scrollbar-thumb:hover, .popPane .keys::-webkit-scrollbar-thumb:hover, .fgList::-webkit-scrollbar-thumb:hover, .fgDetail::-webkit-scrollbar-thumb:hover, .invFx::-webkit-scrollbar-thumb:hover, .invGrid::-webkit-scrollbar-thumb:hover, .invDetail::-webkit-scrollbar-thumb:hover, .items::-webkit-scrollbar-thumb:hover, #ovTitle.howto #titleMenu::-webkit-scrollbar-thumb:hover { background: linear-gradient(#0d0a10,#0d0a10) 0 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 0/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 0 100%/2px 2px no-repeat, linear-gradient(#0d0a10,#0d0a10) 100% 100%/2px 2px no-repeat, linear-gradient(#050407,#050407) 0 0/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 100%/100% 2px no-repeat, linear-gradient(#050407,#050407) 0 0/2px 100% no-repeat, linear-gradient(#050407,#050407) 100% 0/2px 100% no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 50% calc(50% - 4px)/4px 2px no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 50% 50%/4px 2px no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 50% calc(50% + 4px)/4px 2px no-repeat, linear-gradient(#f2d78c,#f2d78c) 0 2px/100% 2px no-repeat, linear-gradient(#f2d78c,#f2d78c) 2px 0/2px 100% no-repeat, linear-gradient(#8a6a2a,#8a6a2a) 0 calc(100% - 2px)/100% 2px no-repeat, linear-gradient(#8a6a2a,#8a6a2a) calc(100% - 2px) 0/2px 100% no-repeat; background-color: #c9a24a; min-height: 28px; }
   .arcSub { font: 10px 'Galmuri9'; color: var(--quiet); margin: -4px 0 8px; text-align: center; }
   .arcList { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 4px; }
   .arcTabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 3px; padding: 2px 0 6px; background: #17131c; }
@@ -304,10 +290,12 @@
   .arcC img { width: 27px; height: 27px; image-rendering: pixelated; flex: none; }
   .arcC .an { font: 10px 'Galmuri9'; color: var(--ink); line-height: 1.25; display: block; }
   .arcC .ac { font: 9px 'Galmuri7'; color: var(--quiet); display: block; margin-top: 1px; }
+  canvas.wic { width: 36px; height: 36px; image-rendering: pixelated; flex: none; display: block; } /* v4.85 무기 아이콘 (18칸 ×2) */
   .arcC.lock img { filter: brightness(0); opacity: .55; }
   .arcC.lock .an { color: #8a8494; }
   .arcC .bar { display: block; height: 3px; background: #2a2430; margin-top: 3px; position: relative; } .arcC .bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gold); }
   #ovPop { z-index: 40; } .popWin { width: 500px; height: 330px; max-width: 94%; display: flex; flex-direction: column; } .popPane { display: none; flex: 1; min-height: 0; flex-direction: column; } .popPane.on { display: flex; } .popPane .keys { flex: 1; overflow-y: auto; align-content: start; } .popPane .vol { flex: 1; align-content: center; } .popPane > .menu { margin-top: auto; } .popWin:has(#tmSound.on) { width: 300px; height: auto; } .popWin:has(#tmSound.on) .vol { margin: 10px 0 12px; } /* v2.19 조작법 팝업 · 사운드는 작게 */
+  .langRow { grid-template-columns: 54px 1fr; } .langSel { display: flex; gap: 6px; } .langBtn { font: inherit; font-size: 11px; padding: 3px 10px; color: var(--ink-d, #b9ac94); background: rgba(0,0,0,.35); border: 1px solid #5a4a36; cursor: pointer; } .langBtn.on { color: #1a1208; background: var(--gold-l, #f2d78c); border-color: var(--gold-l, #f2d78c); } html.lang-en .langRow, html.lang-en .vol { grid-template-columns: 84px 1fr 26px; } html.lang-en .langRow { grid-template-columns: 84px 1fr; }
   .vol { display: grid; grid-template-columns: 54px 1fr 26px; gap: 6px 8px; align-items: center; margin: 8px 0; }
   .vol span { color: var(--ink); }
   .vol output { font-family: 'Galmuri7'; font-size: 8px; color: var(--gold-l); text-align: right; }
@@ -353,6 +341,36 @@
   .engC .engHue { display: block; font-size: 11px; color: var(--ec); letter-spacing: 1px; margin-bottom: 2px; } /* v3.25 빛의 샘 */
   .engC .engCost { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 6px; font-size: 13px; color: #f0e8d8; }
   .engC .engCost img { width: 18px; height: 18px; image-rendering: pixelated; }
+  /* v5.16 빛의 결정: 빛의 방 정제 카드 · 대장간 결정 칸 */
+  .engC.gemC .gemSeal { display: flex; align-items: center; justify-content: center; width: 78px; height: 78px; margin: 4px auto 8px; }
+  .engC.gemC { box-shadow: inset 0 2px 0 #4a4352, inset 2px 0 0 #39333f, inset -2px 0 0 #0c0a0e, inset 0 -2px 0 #0c0a0e, 0 0 0 2px #2a2532; } /* 색 테두리 없음 — 색은 글자로만 */
+  .engC.gemC:hover, .engC.gemC.sel { box-shadow: inset 0 2px 0 #5a5262, inset 2px 0 0 #433c4a, inset -2px 0 0 #0c0a0e, inset 0 -2px 0 #0c0a0e, 0 0 0 2px #5a5262; }
+  .gemPx { image-rendering: pixelated; vertical-align: middle; }
+  .engC .engD.gemT { min-height: 0; margin-top: 4px; color: #8a8494; font-size: 10px; }
+  .gemBox { margin-top: 8px; padding-top: 6px; border-top: 1px solid #3a3444; }
+  .gemCap { font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); margin-bottom: 4px; }
+  .gemSlots { display: flex; flex-direction: column; gap: 4px; }
+  .gemSlot { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 8px; min-height: 58px; background: #120f16; border: 1px solid #3a3444; color: var(--ink); font: inherit; font-size: 11px; cursor: pointer; }
+  .gemSlot.pick { border-color: #6a6274; }
+  .gemSlot em { margin-left: auto; flex: 0 0 auto; white-space: nowrap; font-style: normal; font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); }
+  .gemSlot.on { cursor: default; } .gemSlot .gemOff { margin-left: auto; flex: none; white-space: nowrap; } /* v5.17 분리는 공용 단추 · 두 번째는 붉은 「분리 확인」 */
+  .fgBody { position: relative; } #gemPop { position: absolute; z-index: 6; margin: 0; padding: 8px; max-height: 200px; overflow: visible; } #gemPop .gemCap { color: var(--gold-l); } #gemPop .gemBag { background: #221a28; border-color: #3d3046; } #gemPop .gemBag:hover { border-color: var(--gold); }
+  #gemDim { position: absolute; z-index: 5; background: rgba(6, 4, 8, .62); pointer-events: none; } /* v5.17 결정 창 뒤 상세 창은 어둡게 — 깔린 UI와 구분 */ /* v5.17 결정 창은 빈 칸 위에 */
+  .gemSlot .gemHole { width: 40px; height: 40px; margin: 0 6px; background: #050407; box-shadow: inset 0 2px 0 #000, inset 0 -2px 0 #2a2532; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+  .gemSlot .q { color: var(--quiet); }
+  .gemSlot:not(.on) { min-height: 0; padding: 3px 8px; } .gemSlot:not(.on) .gemHole { width: 22px; height: 22px; margin: 0 4px; } /* v5.17 빈 칸은 작게 */
+  .gemPick { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 6px; background: #0c0a0f; border: 1px solid #3a3444; }
+  .gemBag { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #17141c; border: 1px solid #2a2532; color: var(--ink); font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+  .gemBag:hover { border-color: #6a6274; }
+  .gemSlot small, .gemBag small { font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); line-height: 1.4; }
+  /* v5.17 인벤토리: 무기 칸의 작은 결정 (5칸 마름모 · 2px 칸) · 툴팁 결정 칸 */
+  .wSlot .box .gms { position: absolute; right: 1px; bottom: 1px; display: flex; } .wSlot .box .gms img { width: 10px; height: 10px; margin-left: -2px; image-rendering: pixelated; }
+  .pxTip .gemTip { margin-top: 7px; padding-top: 6px; border-top: 1px solid #3a3444; } .pxTip .gemTip .gemCap { margin-bottom: 3px; }
+  .pxTip .gemTipR { display: flex; align-items: center; gap: 6px; margin-top: 3px; line-height: 1.35; } .pxTip .gemTipR small { font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); }
+  .pxTip .gemTipR.q { color: var(--quiet); } .pxTip .gemTipH { width: 20px; height: 20px; margin: 2px; flex: none; background: #050407; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+  .pxTip .gemTipN { margin-top: 4px; font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); }
+  .gemNow { margin-top: 6px; font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); }
+  .gemNo { font-family: 'Galmuri9'; font-size: 10px; color: var(--quiet); line-height: 1.5; }
   .engC.poor { opacity: .45; cursor: not-allowed; } .engC.poor .engCost { color: #ff7a6a; }
   .engC.none { opacity: .35; cursor: default; }
   .shrineLeave { display: block; margin: 14px auto 0; } /* v3.53 다른 시설과 같은 pbtn 단추 (닫기 + ESC 키캡) */
@@ -400,6 +418,7 @@
   #gearCmp .gcCols { display: flex; gap: 6px; align-items: flex-start; } #gearCmp .item { width: 139px; font-size: 9px; line-height: 1.45; padding: 5px; } #gearCmp .item .nm { font-size: 11px; } #gearCmp .setx span { display: none; }
   .gcH { font-family: 'Galmuri7'; font-size: 8px; letter-spacing: 1px; color: #8a8090; margin: 0 0 3px 1px; }
   .gcEmpty { color: #6a6070; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+  #gearCmp .skx { display: none; } /* v5.17 바닥 무기 비교창에는 우클릭 기술 설명을 넣지 않음 (창이 길어져 화면 밖으로 잘림) */
   #gearCmp .pkCmp { margin-top: 5px; } .gcKey { margin-top: 4px; color: var(--gold-l); font-family: 'Galmuri9'; font-size: 9px; } .gcKey .kb { display: inline-block; padding: 0 3px; background: #2a2230; color: #fff; box-shadow: inset 0 0 0 1px #5a4a60; }
   #pkCur { margin-top: 10px; text-align: left; } .pcRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } /* v2.00 장비 4칸 */
   .pc { padding: 3px 5px; font-size: 9px; line-height: 1.5; background: #120e15; box-shadow: inset 2px 0 0 var(--c), 0 0 0 1px #000; } .pc b { font-family: 'Galmuri7'; font-size: 8px; font-weight: normal; color: #8a8090; margin-right: 4px; } .pc span { color: var(--c); } .pc i { display: block; font-style: normal; color: #b8b0c0; }
@@ -432,7 +451,7 @@
   .selc.sel::before { content: ''; position: absolute; left: 50%; top: -14px; margin-left: -5px; width: 10px; height: 6px; background: var(--gold-l); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 1px 0 #000); } /* 위 화살표 */
   .selc .pv { display: flex; justify-content: flex-end; align-items: flex-end; padding: 0 4px 4px 0; height: 86px; background: #0d0a10 center / 100% 100% no-repeat; image-rendering: pixelated; margin-bottom: 6px; } /* v2.21 직업색 디더 배경 + 액자(.pvFrame) — 초상은 액자 안쪽 아래에 붙임 */
   .selc .pv canvas { width: 108px; height: 88px; } .selc .pv .pvArt { width: 60px; height: 78px; } /* 초상: 30×39를 2px 칸으로 */
-  .selDetail { width: 534px; padding: 7px 12px; box-sizing: border-box; height: 104px; overflow: hidden; } /* v1.99 설명 길이와 상관없이 높이 고정 · v3.19 89 → 104px (그레이브 각성 설명 두 줄) */
+  .selDetail { width: 534px; padding: 7px 12px; box-sizing: border-box; height: 116px; overflow: hidden; } /* v1.99 설명 길이와 상관없이 높이 고정 · v3.19 89 → 104px (그레이브 각성 설명 두 줄) · v4.26e 104 → 116px (그레이브 설명 마지막 줄이 8px 잘림) */
   .selDetail .sdh { margin-bottom: 5px; } .selDetail .sdh b { font-family: 'Galmuri11'; font-weight: bold; color: var(--gold-l); font-size: 12px; } .selDetail .sdh span { font-family: 'Galmuri7'; font-size: 8px; color: var(--quiet); }
   .selDetail .sk2 i { color: var(--quiet); font-style: normal; }
   .selc h3 { margin: 0; font-family: 'Galmuri11'; font-weight: bold; font-size: 12px; color: var(--gold-l); }
@@ -442,6 +461,7 @@
   .selc .st .pbar { height: 5px; }
   .selDetail .sk2 { display: grid; grid-template-columns: auto 1fr; gap: 4px 6px; align-items: start; line-height: 1.45; }
   .selDetail .sk2 b { color: var(--gold-l); font-weight: normal; }
+  html.lang-en .selDetail { height: 124px; } html.lang-en .selDetail .sk2 { line-height: 1.32; } /* v4.25 영어 설명이 길어 잘리던 것 */
   .selHint { color: var(--quiet); }
 
   /* 대장간 */
@@ -459,7 +479,7 @@
   .fgRow .lv { color: var(--gold-l); }
   .fgRow .eq { font-family: 'Galmuri7'; font-size: 8px; background: var(--gold); color: #1a1208; padding: 0 2px; }
   .fgRow .sl { font-family: 'Galmuri7'; font-size: 8px; color: var(--quiet); }
-  .fgDetail { flex: 1; background: #120e15; border: 1px solid #000; box-shadow: inset 0 0 0 1px #3a2f40; padding: 8px 10px; overflow-y: auto; }
+  .fgDetail { flex: 1; background: #120e15; border: 7px solid #120e15; box-shadow: 0 0 0 1px #3a2f40, 0 0 0 2px #000; margin: 2px; padding: 1px 3px; overflow-y: auto; } /* v5.17 스크롤해도 내용이 테두리 선에 붙지 않게 */
   .fgHead .gr { font-family: 'Galmuri7'; font-size: 8px; color: var(--c); letter-spacing: 1px; }
   .fgHead .big { font-family: 'Galmuri11'; font-size: 12px; color: var(--c); }
   .fgHead .big b { color: var(--gold-l); }
@@ -520,7 +540,7 @@
   .invTabs .pbtn { white-space: nowrap; }
   .invTabs .pbtn.sel { background: #5d1a1e; color: #fff; }
   .invTabs .cnt { margin-left: auto; font-family: 'Galmuri7'; font-size: 8px; color: var(--quiet); }
-  .invGrid { display: grid; grid-template-columns: repeat(10, 36px); grid-auto-rows: 36px; gap: 3px; height: 156px; overflow-y: auto; align-content: start; background: #0b080d; border: 1px solid #000; box-shadow: inset 0 0 0 1px #3a2f40; padding: 4px; }
+  .invGrid { display: grid; grid-template-columns: repeat(10, 36px); grid-auto-rows: 36px; gap: 3px; height: 156px; overflow-y: auto; align-content: start; background: #0b080d; border: 5px solid #0b080d; box-shadow: 0 0 0 1px #3a2f40, 0 0 0 2px #000; margin: 2px; padding: 0; }
   .ivCell { position: relative; width: 36px; height: 36px; padding: 0; cursor: pointer; background: #17121b; border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--c); display: flex; align-items: center; justify-content: center; }
   .ivCell img { width: 28px; height: 28px; image-rendering: pixelated; }
   .ivCell.off img { filter: grayscale(.8) brightness(.55); }
@@ -543,7 +563,7 @@
   .pxTip .cmp em { font-style: normal; }
   .pxTip .tK { grid-column: 1 / -1; margin-top: 6px; padding-top: 5px; border-top: 1px solid #3a2f40; font-family: 'Galmuri7'; font-size: 8px; color: var(--gold-l); } .pxTip .tK { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink); } .pxTip .kI { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; } .pxTip .key { color: #1a1208; background: var(--gold-l); }
   .pxTip .tDrop { grid-column: 1 / -1; height: 3px; margin-top: 3px; background: #0b080d; } .pxTip .tDrop i { display: block; height: 100%; width: 0; background: var(--blood); }
-  .invDetail { flex: 1; background: #120e15; border: 1px solid #000; box-shadow: inset 0 0 0 1px #3a2f40; padding: 6px 9px; overflow-y: auto; display: flex; gap: 10px; }
+  .invDetail { flex: 1; background: #120e15; border: 6px solid #120e15; box-shadow: 0 0 0 1px #3a2f40, 0 0 0 2px #000; margin: 2px; padding: 0 3px; overflow-y: auto; display: flex; gap: 10px; }
   .invDetail .dl { flex: 1; min-width: 0; }
   .invDetail .dr { width: 170px; }
   .invDetail .gr { font-family: 'Galmuri7'; font-size: 8px; color: var(--c); letter-spacing: 1px; }
@@ -650,11 +670,64 @@
   .exMsg { min-height: 15px; margin: 8px 0 0 !important; color: var(--gold-l) !important; }
   /* v3.18 환전하기 창: 글자 수에 따라 크기가 바뀌지 않게 높이 · 폭 고정 */
   #game.noCur { cursor: none !important; } /* v3.18 말주머니 위에선 커서 숨김 */
-  #ovDen { z-index: 30; } /* 선택 창은 HUD보다 늘 위 */
+  #ovDen { z-index: 30; }
+  #ovBm { z-index: 30; } /* v4.88 암거래상 구매 창 B안 */
+  .bmB { position: relative; display: flex; align-items: flex-end; gap: 14px; padding-bottom: 26px; }
+  .bmNpc { width: 140px; display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 34px; }
+  .npcBub { position: absolute; left: 50%; top: 0; width: 320px; height: 34px; margin-left: -160px; image-rendering: pixelated; pointer-events: none; } /* v4.89 NPC 창 말주머니: 필드 말주머니와 같은 그림 (npcwin.js) */
+  .bmNpc canvas.npcCv { image-rendering: pixelated; display: block; }
+  .bmNpc.auto { width: auto; min-width: 60px; }
+  .bmNpc { display: none !important; } /* v5.17 상점 · 비스트로 · 대장간 창 안에는 인물을 세우지 않음 (필드의 NPC가 그대로 보임) */
+  .bmCard .bmTop { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; } .bmCard .bmTop .bmIc { flex: none; width: 34px; height: 34px; margin: 0; background-size: 176px 72px; background-position: center; } .bmCard .bmTop b { margin: 0; } /* v5.17 암거래상 A안: 유물 칸(34px) + 이름 */
+  .bmCard .bmIc canvas.bmRelCv { width: 22px; height: 22px; image-rendering: pixelated; display: block; } /* v4.94 살아 움직이는 유물 그림 (9칸 + 둘레 1칸, 3배) */
+  .bmCard .bmIc { background-position: center; background-repeat: no-repeat; image-rendering: pixelated; } /* v4.91 저주 유물 그림 뒤 검붉은 디더 */
+  .relicTag, .relicSlots .relicRow { position: relative; } .cSeal { position: absolute; image-rendering: pixelated; pointer-events: none; }
+  .tag.relicTag .cSeal { right: -2px; top: -2px; width: 5px; height: 5px; } .relicSlots .relicRow .cSeal { right: -4px; top: -4px; width: 10px; height: 10px; } /* v4.91 저주 유물: 모서리에 암거래상 봉인 */
+  .bmB.fgB { padding-bottom: 0; gap: 44px; } .fgB.k .fgWin { width: 540px; } .fgB.k .fgList { width: 180px; } .fgB:not(.k) #fgNpc { display: none; } /* v4.89 쿤과 창 사이는 넓게 */
+  .bisB .bmCard { width: 168px; } .bisB.n4 .bmCard { width: 128px; } /* v4.89 비스트로 (코크스 유물이면 네 장) */
+  .bisB .bmIc { height: 66px; } .bisB .bmIc .dishPic { flex: 1; align-self: stretch; display: flex; align-items: center; justify-content: center; background-size: 160px 64px; background-position: center; background-repeat: no-repeat; image-rendering: pixelated; }
+  .bisB .bmIc .dishPic canvas { width: 56px; height: 56px; margin: 0; image-rendering: pixelated; display: block; }
+  .bisB .pr .cf { color: var(--quiet); font: 8px/10px Galmuri7; } .bisB .bmUnder { justify-content: center; } #restDesc { color: var(--quiet); }
+  #bmNpcCv { image-rendering: pixelated; display: block; }
+  .gemB .bmIc.gemIc { height: 70px; } /* v5.17 도트 표준 크기 (비스트로 카드와 같은 틀) */
+  .gemB .bmIc.gemIc canvas { width: 48px; height: 48px; image-rendering: pixelated; display: block; }
+  .gemB .bmCard .ln.q { color: var(--quiet); } .gemTag { font: 9px Galmuri9; color: var(--quiet); margin-left: 4px; }
+  .gemB .bmCard .pr .gemCost { display: flex; align-items: center; gap: 4px; color: var(--ink); } .gemB .bmCard .pr .gemCost img { width: 14px; height: 14px; image-rendering: pixelated; }
+  .gemB .bmCard .pr .gemCost small { color: var(--quiet); font: 8px Galmuri7; } .gemB .bmCard.poor .pr .gemCost { color: #ff9090; }
+  .gemB .bmUnder { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .bmCards { display: flex; gap: 14px; align-items: stretch; }
+  .bmCard { width: 176px; padding: 10px 10px 8px; display: flex; flex-direction: column; cursor: pointer; text-align: left; color: var(--ink); font: inherit; }
+  .bmCard .seal { position: absolute; right: -7px; top: -7px; image-rendering: pixelated; }
+  .bmCard .bmIc { align-self: stretch; box-sizing: border-box; height: 70px; margin: -2px -2px 8px; background: #120d17; border: 1px solid #000; box-shadow: inset 1px 1px 0 var(--lo), inset -1px -1px 0 #2a2030; display: flex; align-items: center; justify-content: center; }
+  .bmCard .bmIc img { flex: none; width: 54px; height: 54px; image-rendering: pixelated; }
+  .bmCard b { display: block; font-size: 12px; margin-bottom: 6px; }
+  .bmCard .ln { display: flex; gap: 5px; font: 10px/14px Galmuri9; margin-bottom: 4px; } .bmCard .ln i { font-style: normal; flex: none; width: 10px; }
+  .bmCard .ln.g { color: var(--gold-l); } .bmCard .ln.r { color: #ff9090; }
+  .bmCard .pr { margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid #3a2f40; font: 10px Galmuri9; color: var(--gold-l); }
+  .bmCard .pr .why { color: #ff9090; font: 8px/10px Galmuri7; white-space: nowrap; }
+  #ovBm .bmCard .pr { height: 23px; box-sizing: border-box; line-height: 16px; } /* v5.17 「한 번 더」 선택 때 카드 크기가 바뀌지 않게 */
+  .bmCard.on { box-shadow: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 0 0 0 1px #ff9090, 0 0 0 2px #000; }
+  .bmCard[disabled] { cursor: not-allowed; } .bmCard[disabled] > * { opacity: .45; } .bmCard[disabled] > .seal { opacity: .7; } /* 카드 판은 불투명 그대로, 안의 내용만 흐리게 */
+  .bmUnder { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; }
+  #bmWarn { color: #ff9090; white-space: nowrap; } /* v5.17 인물 칸이 빠져 왼쪽 여백 없앰 */ #ovBm .bmUnder { left: 0; right: 0; } /* v5.17 아래 줄은 카드 양 끝에 맞춤 */ #ovBm .bmInfo { white-space: nowrap; } .bmInfo { font: 10px Galmuri9; color: var(--ink); display: flex; align-items: center; gap: 4px; } .bmInfo b { color: var(--gold-l); font-weight: normal; }
+  #bmClose { padding: 1px 6px; }
   .exHold b { display: inline-block; width: 30px; } .exSay { height: 15px; overflow: hidden; white-space: nowrap; }
   .choice.ex .d { height: 45px; min-height: 0; overflow: hidden; } .choice.ex .w { box-sizing: border-box; height: 46px; min-height: 0; overflow: hidden; word-break: keep-all; font: 8px/12px Galmuri7; } /* 사유 문구: 작은 글꼴로 세 줄(맡긴 칸 수 1줄 + 사유 2줄)까지 들어가게 높이 확보 (v3.19 잘림 수정) */
   .exMsg { height: 30px; min-height: 0; overflow: hidden; }
   #denGame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; z-index: 60; background: #070509; }
+  /* v4.26c 타이틀(v4.23 디자인)을 처음부터 이 모양으로: 예전엔 스크립트가 다 불러와진 뒤에야 옛 로고 · 상자 메뉴를 바꿔 끼워서, 켤 때 옛 디자인이 잠깐 보였음 */
+  .logo .crown { display: none; }
+  .logo .subKo { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:6px; }
+  .logo .subKo span { font-family:'Galmuri11'; font-weight:normal; font-size:11px; letter-spacing:4px; color:#d8d0c0; padding-left:4px; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 2px 0 #3a1a14; }
+  #ovTitle { background: none !important; }
+  #ovTitle:not(.howto) #titleMenu { background: none; border: none; box-shadow: none; padding: 2px 0; width: 150px !important; }
+  #ovTitle:not(.howto) #titleMenu::before { display: none; }
+  #ovTitle:not(.howto) #tmMain .mi { padding: 2px 0 2px 26px; position: relative; color: #8e8a84; font-weight: bold; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
+  #ovTitle:not(.howto) #tmMain .mi.sel { background: none; color: #f2ede2; }
+  #ovTitle:not(.howto) #tmMain .mi.danger.sel { color: #ff9090; }
+  #ovTitle:not(.howto) #tmMain .mi::before { position: absolute; left: 0; top: 50%; margin-top: -3px; width: 20px; height: 6px; animation: none;
+    background: linear-gradient(#5a3a22, #5a3a22) 0 2px / 4px 2px no-repeat, linear-gradient(#c8b890, #c8b890) 4px 0 / 2px 6px no-repeat, linear-gradient(#e8e4dc, #e8e4dc) 6px 1px / 12px 2px no-repeat, linear-gradient(#8a8a90, #8a8a90) 6px 3px / 12px 1px no-repeat, linear-gradient(#e8e4dc, #e8e4dc) 18px 2px / 2px 1px no-repeat; }
+  #ovTitle:not(.howto) #tmMain .mi.sel::before { animation: tSword .8s steps(2) infinite; } @keyframes tSword { 50% { transform: translateX(-2px); } }
 </style>
 </head>
 <body>
@@ -676,18 +749,18 @@
 
     <!-- 상단 중앙: 보스 -->
     <div class="hud pf glass" id="boss">
-      <div class="top"><canvas class="px" id="bossIcon" width="7" height="7"></canvas><span id="bossName">타락 기사단장 발도르</span><canvas class="px" id="bossIcon2" width="7" height="7"></canvas></div>
+      <div class="top"><canvas class="px" id="bossIcon" width="7" height="7"></canvas><span id="bossName" data-s="ui.index.2">타락 기사단장 발도르</span><canvas class="px" id="bossIcon2" width="7" height="7"></canvas></div>
       <div class="pbar" id="bossbar"><i class="back" id="bossback"></i><i class="boss" id="bossfill"></i><span class="mk" style="left:70%"></span><span class="mk" style="left:35%"></span></div>
       <div class="pbar" id="grogi"><i class="grogi" id="grogifill"></i></div>
-      <div class="t"><span id="bossTime"></span><span id="shieldtag">보호막: 망령 기사를 먼저 처치해야 합니다.</span><span id="bossStage"></span></div>
+      <div class="t"><span id="bossTime"></span><span id="shieldtag" data-s="ui.index.3">보호막: 망령 기사를 먼저 처치해야 합니다.</span><span id="bossStage"></span></div>
     </div>
 
     <!-- 하단: 스킬 -->
     <div class="hud" id="skills">
-      <div class="sk" id="skA"><div class="ic"><canvas class="px" width="32" height="32"></canvas><div class="sweep"></div><div class="num"></div><div class="pips" id="comboPips"><b></b><b></b><b></b></div></div><span class="key">좌클릭</span><span class="skn">공격</span></div>
-      <div class="sk" id="skK"><div class="ic"><canvas class="px" width="16" height="16"></canvas><div class="sweep"></div><div class="num"></div><div class="pips"></div></div><span class="key">우클릭</span><span class="skn">돌진 참격</span></div>
-      <div class="sk" id="skL"><div class="ic"><canvas class="px" width="16" height="16"></canvas><div class="fill"></div><div class="num"></div></div><span class="key">E</span><span class="skn">각성</span></div>
-      <div class="sk" id="skD"><div class="ic"><canvas class="px" width="16" height="16"></canvas><div class="sweep"></div><div class="pips blue"><b></b><b></b></div></div><span class="key">SPACE</span><span class="skn">점멸</span></div>
+      <div class="sk" id="skA"><div class="ic"><canvas class="px" width="32" height="32"></canvas><div class="sweep"></div><div class="num"></div><div class="pips" id="comboPips"><b></b><b></b><b></b></div></div><span class="key" data-s="ui.index.4">좌클릭</span><span class="skn" data-s="ui.index.5">공격</span></div>
+      <div class="sk" id="skK"><div class="ic"><canvas class="px" width="16" height="16"></canvas><div class="sweep"></div><div class="num"></div><div class="pips"></div></div><span class="key" data-s="ui.index.6">우클릭</span><span class="skn" data-s="ui.index.7">돌진 참격</span></div>
+      <div class="sk" id="skL"><div class="ic"><canvas class="px" width="16" height="16"></canvas><div class="fill"></div><div class="num"></div></div><span class="key">E</span><span class="skn" data-s="ui.index.8">각성</span></div>
+      <div class="sk" id="skD"><div class="ic"><canvas class="px" width="16" height="16"></canvas><div class="sweep"></div><div class="pips blue"><b></b><b></b></div></div><span class="key">SPACE</span><span class="skn" data-s="ui.index.9">점멸</span></div>
     </div>
 
     <div class="hud pf glass" id="keyguide"></div>
@@ -701,40 +774,42 @@
     <div class="ov on" id="ovTitle">
       <div class="logo">
         <canvas class="px crown" id="crown" width="27" height="17"></canvas>
-        <h1 data-t="잿빛 왕관 원정대">잿빛 왕관 원정대</h1>
-        <div class="en">ASHEN CROWN EXPEDITION</div>
+        <canvas class="px" id="logoEn" width="120" height="27" aria-label="DAWNLESS" style="display:block;width:360px;height:81px;margin:0 auto;image-rendering:pixelated"></canvas>
+        <div class="subKo"><span>THE ASHEN CROWN EXPEDITION</span></div>
       </div>
       <div class="pf win" id="titleMenu">
         <div class="menu" id="tmMain">
-          <button class="mi sel" data-act="start">원정 시작</button>
-          <button class="mi" data-act="archive">기록 보관소</button>
-          <button class="mi" data-act="howto">조작법</button>
-          <button class="mi" data-act="sound">사운드</button>
-          <button class="mi danger" data-act="reset">저장 초기화</button>
+          <button class="mi sel" data-act="start" data-s="ui.index.10">원정 시작</button>
+          <button class="mi" data-act="archive" data-s="ui.index.11">기록 보관소</button>
+          <button class="mi" data-act="howto" data-s="ui.index.12">조작법</button>
+          <button class="mi" data-act="sound" data-s="ui.index.13">설정</button>
+          <button class="mi danger" data-act="reset" data-s="ui.index.14">저장 초기화</button>
         </div>
       </div>
-      <div class="ver">PROTOTYPE v2.56<span class="pcOnly"> · <span class="key">↑↓</span> 선택 · <span class="key">ENTER</span> 결정</span><span class="touchOnly"> · 탭하여 선택</span></div>
+      <div class="ver">PROTOTYPE v2.56<span class="pcOnly"> · <span class="key">↑↓</span> 선택 · <span class="key">ENTER</span> 결정</span><span class="touchOnly" data-s="ui.index.15"> · 탭하여 선택</span></div>
     </div>
 
     <!-- 직업 선택 -->
     <div class="ov" id="ovSelect">
       <div class="selWrap">
-        <div class="selTitle">직업 선택</div>
+        <div class="selTitle" data-s="ui.index.16">직업 선택</div>
         <div class="stageTabs" id="stageTabs"></div>
         <div class="selCards" id="selCards"></div>
         <div class="selDetail pf" id="selDetail"></div>
-        <div class="selHint f7"><span class="pcOnly"><span class="key">← →</span> 직업 · <span class="key">ENTER</span> 출정 · <span class="key">ESC</span> 닫기</span><span class="touchOnly">카드를 탭하면 살펴보고, 한 번 더 탭하면 출정합니다.</span></div>
+        <div class="selHint f7"><span class="pcOnly"><span class="key">← →</span> 직업 · <span class="key">ENTER</span> 출정 · <span class="key">ESC</span> 닫기</span><span class="touchOnly" data-s="ui.index.17">카드를 탭하면 살펴보고, 한 번 더 탭하면 출정합니다.</span></div>
       </div>
     </div>
 
     <!-- 대장간 -->
     <div class="ov" id="ovForge">
+      <div class="bmB fgB"> <!-- v4.89 대장간 방에서 열면 왼쪽에 쿤 (암거래상 창과 같은 틀) -->
+      <div class="bmNpc auto" id="fgNpc"><canvas class="npcBub" id="fgSay" width="320" height="34"></canvas><canvas class="npcCv" id="fgNpcCv"></canvas></div>
       <div class="pf win fgWin">
         <div class="fgTop">
-          <h2 id="fgTitle">대장간 — 강화</h2>
+          <h2 id="fgTitle" data-s="ui.index.18">대장간</h2>
           <div class="fgMoney"><span>골드 <b id="fgGold">0</b></span><span>철광석 조각 <b id="fgIron">0</b></span><span>정령의 결정 <b id="fgCrystal">0</b></span></div>
         </div>
-        <div class="fgTabs" id="fgTabs"><span class="f7" style="color:var(--quiet)">장착 기준</span><button class="pbtn" data-cls="knight">기사</button><button class="pbtn" data-cls="ranger">암살자</button><button class="pbtn" data-cls="mage">마법사</button><button class="pbtn" data-cls="priest">사제</button><button class="pbtn" data-cls="gunner">거너</button></div>
+        <div class="fgTabs" id="fgTabs"><span class="f7" style="color:var(--quiet)" data-s="ui.index.19">장착 기준</span><button class="pbtn" data-cls="knight" data-s="ui.index.20">기사</button><button class="pbtn" data-cls="ranger" data-s="ui.index.21">암살자</button><button class="pbtn" data-cls="mage" data-s="ui.index.22">마법사</button><button class="pbtn" data-cls="priest" data-s="ui.index.23">사제</button><button class="pbtn" data-cls="gunner" data-s="ui.index.24">거너</button></div>
         <div class="fgBody">
           <div class="fgList" id="fgList"></div>
           <div class="fgDetail" id="fgDetail"></div>
@@ -745,30 +820,48 @@
         </div>
       </div>
     </div>
+    </div>
 
     <!-- 휴식 -->
-    <div class="ov" id="ovRest">
-      <div class="pf win">
-        <h2>쿠키 · 쿠오의 출장 비스트로</h2>
-        <p>식사하면 체력이 모두 회복되고 이로운 효과를 얻습니다.</p>
-        <div class="choices" id="restChoices"></div>
+    <div class="ov" id="ovRest"> <!-- v4.89 암거래상 창과 같은 틀: 쿠키 · 요리 카드 · 쿠오 -->
+      <div class="bmB bisB">
+        <div class="bmNpc auto"><canvas class="npcBub" id="bisSayL" width="320" height="34"></canvas><canvas class="npcCv" id="bisCvL"></canvas></div>
+        <div class="bmCards" id="restChoices"></div>
+        <div class="bmNpc auto"><canvas class="npcBub" id="bisSayR" width="320" height="34"></canvas><canvas class="npcCv" id="bisCvR"></canvas></div>
+        <div class="bmUnder"><span class="f7" id="restDesc" data-s="ui.index.26">식사하면 체력이 모두 회복되고 이로운 효과를 얻습니다.</span></div>
+      </div>
+    </div>
+
+    <div class="ov" id="ovGem"> <!-- v5.16 빛의 방: 결정 정제 (비스트로와 같은 카드 세 장) -->
+      <div class="bmB bisB gemB">
+        <div class="bmCards" id="gemCards"></div>
+        <div class="bmUnder"><span class="f7" id="gemDesc"></span><button class="pbtn" id="gemClose"></button></div>
       </div>
     </div>
 
     <!-- v3.17 영수 명수의 안전 놀이터: 환전하기 -->
     <div class="ov" id="ovDen">
       <div class="pf win exWin">
-        <div class="exTop"><h2>환전하기</h2><div class="exHold"><span><canvas data-ic="heart" data-s="1"></canvas>최대 체력 <b id="denHp"></b></span><span><canvas data-ic="twig" data-s="1"></canvas>개다래나무 가지 칩 <b id="denTw"></b></span></div></div>
+        <div class="exTop"><h2 data-s="ui.index.27">환전하기</h2><div class="exHold"><span><canvas data-ic="heart" data-s="1"></canvas>최대 체력 <b id="denHp"></b></span><span><canvas data-ic="twig" data-s="1"></canvas>개다래나무 가지 칩 <b id="denTw"></b></span></div></div>
         <p class="exSay" id="denSay"></p>
         <div class="choices" id="denCh"></div>
         <p class="exMsg" id="denMsg"></p>
-        <div class="row" style="justify-content:space-between;align-items:center"><span class="f7" style="color:var(--quiet)">개다래나무 가지 칩은 무너진 성채를 벗어나면 모두 사라집니다.</span><button class="pbtn" id="denClose">닫기 <span class="key kc">ESC</span></button></div>
+        <div class="row" style="justify-content:space-between;align-items:center"><span class="f7" style="color:var(--quiet)" data-s="ui.index.28">개다래나무 가지 칩은 무너진 성채를 벗어나면 모두 사라집니다.</span><button class="pbtn" id="denClose">닫기 <span class="key kc">ESC</span></button></div>
+      </div>
+    </div>
+
+    <!-- v4.88 암거래상: 구매 창 (B안 · 왼쪽 암거래상 + 말주머니 · 봉인 찍힌 카드 두 장) -->
+    <div class="ov" id="ovBm">
+      <div class="bmB">
+        <div class="bmNpc"><canvas class="npcBub" id="bmSay" width="320" height="34"></canvas><canvas class="npcCv" id="bmNpcCv"></canvas></div>
+        <div class="bmCards" id="bmCh"></div>
+        <div class="bmUnder"><span class="f7" id="bmWarn"></span><span class="bmInfo"><span id="bmGoldL"></span> · <span id="bmSlotL"></span> · <button class="pbtn" id="bmClose"><span id="bmCloseT"></span> <span class="key kc">ESC</span></button></span></div>
       </div>
     </div>
 
     <div class="ov" id="ovEng">
       <div class="pf win">
-        <h2 id="engTitle">빛의 각인</h2>
+        <h2 id="engTitle" data-s="ui.index.29">빛의 각인</h2>
         <p id="engSub"></p>
         <div class="choices" id="engChoices"></div>
       </div>
@@ -777,12 +870,12 @@
     <!-- 결과 -->
     <div class="ov" id="ovResult">
       <div class="pf win">
-        <h2 id="resTitle">원정 완료</h2>
+        <h2 id="resTitle" data-s="ui.index.30">원정 완료</h2>
         <p id="resSub"></p>
         <div class="items" id="resItems"></div>
         <div class="mats" id="resMats"></div>
         <div class="stats" id="resStats"></div>
-        <div class="row"><button class="pbtn primary" id="btnAgain">원정 다시 떠나기 <span class="key kc">ENTER</span></button><button class="pbtn" id="btnInv">장비 전체 보기</button><button class="pbtn" id="btnArch">코코아의 기록 보관소</button><button class="pbtn" id="btnTitle">타이틀로</button></div>
+        <div class="row"><button class="pbtn primary" id="btnAgain">원정 다시 떠나기 <span class="key kc">ENTER</span></button><button class="pbtn" id="btnInv" data-s="ui.index.31">장비 전체 보기</button><button class="pbtn" id="btnArch" data-s="ui.index.32">코코아의 기록 보관소</button><button class="pbtn" id="btnTitle" data-s="ui.index.33">타이틀로</button></div>
       </div>
     </div>
 
@@ -790,7 +883,7 @@
     <div class="ov" id="ovInv">
       <div class="pf win invWin">
         <div class="fgTop">
-          <h2>장비 · 인벤토리</h2>
+          <h2 data-s="ui.index.34">장비 · 인벤토리</h2>
           <div class="fgMoney"><span>골드 <b id="ivGold">0</b></span><span>철광석 조각 <b id="ivIron">0</b></span><span>정령의 결정 <b id="ivCrystal">0</b></span></div>
         </div>
         <div class="invBody">
@@ -805,20 +898,20 @@
             <div class="invFx" id="invFx"></div>
           </div>
         </div>
-        <div class="invHint f7"><span class="pcOnly"></span><span class="touchOnly">칸을 탭하면 설명이 표시되고, 한 번 더 탭하면 장착합니다.</span><button class="pbtn" id="ivClose">닫기 <span class="key kc">ESC</span></button></div>
+        <div class="invHint f7"><span class="pcOnly"></span><span class="touchOnly" data-s="ui.index.35">칸을 탭하면 설명이 표시되고, 한 번 더 탭하면 장착합니다.</span><button class="pbtn" id="ivClose">닫기 <span class="key kc">ESC</span></button></div>
       </div>
     </div>
 
     <!-- 일시정지 -->
     <div class="ov" id="ovPause">
       <div class="pf win" style="width:240px" id="pmWin">
-        <h2>일시정지</h2>
+        <h2 data-s="ui.index.36">일시정지</h2>
         <div class="menu" id="pmMenu">
-          <button class="mi sel" data-act="resume">계속하기</button>
+          <button class="mi sel" data-act="resume" data-s="ui.index.37">계속하기</button>
           <button class="mi" data-act="inv">장비 · 인벤토리 <span class="key kc">I</span></button>
-          <button class="mi" data-act="howto">조작법</button>
-          <button class="mi" data-act="sound">사운드</button>
-          <button class="mi danger" data-act="quit">원정 포기</button>
+          <button class="mi" data-act="howto" data-s="ui.index.38">조작법</button>
+          <button class="mi" data-act="sound" data-s="ui.index.39">설정</button>
+          <button class="mi danger" data-act="quit" data-s="ui.index.40">원정 포기</button>
         </div>
       </div>
     </div>
@@ -826,46 +919,47 @@
     <div class="ov" id="ovPop">
       <div class="pf win popWin">
         <div id="tmHowto" class="popPane">
-          <h2>조작법</h2>
+          <h2 data-s="ui.index.41">조작법</h2>
           <div class="keys pcOnly">
-            <span class="key">WASD</span><span>이동합니다. 마우스를 움직이면 커서 방향으로 조준합니다.</span>
-            <span class="key">좌클릭</span><span>공격합니다.</span>
-            <span class="key">우클릭</span><span>직업별 특수 기술을 사용합니다.</span>
-            <span class="key">E</span><span>투지가 100에 도달하면 직업별 각성기를 사용합니다.</span>
-            <span class="key">SPACE</span><span>점멸합니다. 적의 공격 직전에 사용하면 퍼펙트 회피에 성공합니다.</span>
-            <span class="key">F</span><span>가까운 대상과 상호작용합니다.</span>
+            <span class="key">WASD</span><span data-s="ui.index.42">이동합니다. 마우스를 움직이면 커서 방향으로 조준합니다.</span>
+            <span class="key" data-s="ui.index.43">좌클릭</span><span data-s="ui.index.44">공격합니다.</span>
+            <span class="key" data-s="ui.index.45">우클릭</span><span data-s="ui.index.46">직업별 특수 기술을 사용합니다.</span>
+            <span class="key">E</span><span data-s="ui.index.47">투지가 100에 도달하면 직업별 각성기를 사용합니다.</span>
+            <span class="key">SPACE</span><span data-s="ui.index.48">점멸합니다. 적의 공격 직전에 사용하면 퍼펙트 회피에 성공합니다.</span>
+            <span class="key">F</span><span data-s="ui.index.49">가까운 대상과 상호작용합니다.</span>
             <span class="key">1~3</span><span>무기를 교체합니다. <span class="key">F</span>를 길게 누르면 무기를 버립니다.</span>
-            <span class="key">TAB</span><span>지도를 엽니다. 클리어한 방의 텔레포터로 순간 이동할 수 있습니다.</span>
-            <span class="key">I</span><span>장비 창을 엽니다.</span>
-            <span class="key">H</span><span>조작 안내를 켜거나 끕니다. 시작할 때 자동으로 표시됩니다.</span>
-            <span class="key">M</span><span>음악을 켜거나 끕니다.</span>
+            <span class="key">TAB</span><span data-s="ui.index.50">지도를 엽니다. 클리어한 방의 텔레포터로 순간 이동할 수 있습니다.</span>
+            <span class="key">I</span><span data-s="ui.index.51">장비 창을 엽니다.</span>
+            <span class="key">H</span><span data-s="ui.index.52">조작 안내를 켜거나 끕니다. 시작할 때 자동으로 표시됩니다.</span>
+            <span class="key">M</span><span data-s="ui.index.53">음악을 켜거나 끕니다.</span>
           </div>
           <div class="keys touchOnly">
-            <span class="key">왼쪽 끌기</span><span>이동합니다.</span>
-            <span class="key">공격</span><span>가까운 적을 자동으로 조준해 공격합니다.</span>
-            <span class="key">스킬</span><span>직업별 특수 기술을 사용합니다.</span>
-            <span class="key">각성</span><span>투지가 100에 도달하면 직업별 각성기를 사용합니다.</span>
-            <span class="key">점멸</span><span>회피합니다. 적의 공격 직전에 사용하면 퍼펙트 회피에 성공합니다.</span>
-            <span class="key">F</span><span>가까운 대상과 상호작용합니다.</span>
-            <span class="key">지도</span><span>지도를 엽니다. 클리어한 방의 텔레포터로 순간 이동할 수 있습니다.</span>
-            <span class="key">가방</span><span>장비를 비교하고 교체합니다. 장비 창을 연 동안에는 게임이 일시정지됩니다.</span>
-            <span class="key">❚❚</span><span>게임을 일시정지합니다. <b style="color:var(--gold-l);font-weight:normal">전체</b>를 누르면 전체 화면으로 전환됩니다. (지원하는 기기에 한함)</span>
-            <span class="key">화면 탭</span><span>누른 방향으로 즉시 공격합니다.</span>
+            <span class="key" data-s="ui.index.54">왼쪽 끌기</span><span data-s="ui.index.55">이동합니다.</span>
+            <span class="key" data-s="ui.index.56">공격</span><span data-s="ui.index.57">가까운 적을 자동으로 조준해 공격합니다.</span>
+            <span class="key" data-s="ui.index.58">스킬</span><span data-s="ui.index.59">직업별 특수 기술을 사용합니다.</span>
+            <span class="key" data-s="ui.index.60">각성</span><span data-s="ui.index.61">투지가 100에 도달하면 직업별 각성기를 사용합니다.</span>
+            <span class="key" data-s="ui.index.62">점멸</span><span data-s="ui.index.63">회피합니다. 적의 공격 직전에 사용하면 퍼펙트 회피에 성공합니다.</span>
+            <span class="key">F</span><span data-s="ui.index.64">가까운 대상과 상호작용합니다.</span>
+            <span class="key" data-s="ui.index.65">지도</span><span data-s="ui.index.66">지도를 엽니다. 클리어한 방의 텔레포터로 순간 이동할 수 있습니다.</span>
+            <span class="key" data-s="ui.index.67">가방</span><span data-s="ui.index.68">장비를 비교하고 교체합니다. 장비 창을 연 동안에는 게임이 일시정지됩니다.</span>
+            <span class="key">❚❚</span><span>게임을 일시정지합니다. <b style="color:var(--gold-l);font-weight:normal" data-s="ui.index.69">전체</b>를 누르면 전체 화면으로 전환됩니다. (지원하는 기기에 한함)</span>
+            <span class="key" data-s="ui.index.70">화면 탭</span><span data-s="ui.index.71">누른 방향으로 즉시 공격합니다.</span>
           </div>
           <p>붉은 장판은 곧 해당 위치에 공격이 떨어진다는 표시입니다.<br>정예가 떨어뜨리는 봉인 열쇠 2개를 모으면 보스 방이 열립니다. 금 간 벽은 부술 수 있습니다.<br>오크에게 붙잡히면 공격 키를 연타하거나 점멸하여 빠져나올 수 있습니다.</p>
           <div class="menu"><button class="mi sel" data-act="popClose">닫기 <span class="key kc">ESC</span></button></div>
         </div>
         <div id="tmArchive" class="popPane">
-          <h2>코코아의 기록 보관소</h2>
+          <h2 data-s="ui.index.72">코코아의 기록 보관소</h2>
           <div class="arcList" id="arcList"></div>
           <div class="menu"><button class="mi sel" data-act="popClose">닫기 <span class="key kc">ESC</span></button></div>
         </div>
         <div id="tmSound" class="popPane">
-          <h2>사운드</h2>
+          <h2 data-s="ui.index.73">설정</h2>
           <div class="vol">
-            <span>배경음악</span><input type="range" min="0" max="100" class="volBgm"><output class="volBgmV"></output>
-            <span>효과음</span><input type="range" min="0" max="100" class="volSfx"><output class="volSfxV"></output>
+            <span data-s="ui.index.74">배경음악</span><input type="range" min="0" max="100" class="volBgm"><output class="volBgmV"></output>
+            <span data-s="ui.index.75">효과음</span><input type="range" min="0" max="100" class="volSfx"><output class="volSfxV"></output>
           </div>
+          <div class="vol langRow"><span data-s="ui.index.76">언어</span><div class="langSel"><button class="langBtn" data-lang="ko" data-s="ui.index.77">한국어</button><button class="langBtn" data-lang="en">English</button></div></div>
           <div class="menu"><button class="mi sel" data-act="popClose">닫기 <span class="key kc">ESC</span></button></div>
         </div>
       </div>
@@ -874,50 +968,121 @@
 </div>
 <div id="touch">
   <div class="zone" id="tZone"><div class="stick" id="tStick"><div class="knob" id="tKnob"></div></div></div>
-  <div class="tb big" id="tAtk" data-k="j"><canvas width="32" height="32"></canvas><span>공격</span><i class="ring"></i></div>
-  <div class="tb mid" id="tSkill" data-k="k"><canvas width="32" height="32"></canvas><span>스킬</span><i class="cdo"></i><b class="cdn"></b><u class="pips"></u></div>
-  <div class="tb mid" id="tAwk" data-k="e"><canvas width="32" height="32"></canvas><span>각성</span><i class="gfill"></i><b class="cdn"></b></div>
-  <div class="tb mid" id="tDodge" data-k=" "><canvas width="32" height="32"></canvas><span>점멸</span><i class="cdo"></i><u class="pips blue"></u></div>
-  <div class="tb act" id="tF" data-k="f"><span class="al">줍기</span></div>
+  <div class="tb big" id="tAtk" data-k="j"><canvas width="32" height="32"></canvas><span data-s="ui.index.78">공격</span><i class="ring"></i></div>
+  <div class="tb mid" id="tSkill" data-k="k"><canvas width="32" height="32"></canvas><span data-s="ui.index.79">스킬</span><i class="cdo"></i><b class="cdn"></b><u class="pips"></u></div>
+  <div class="tb mid" id="tAwk" data-k="e"><canvas width="32" height="32"></canvas><span data-s="ui.index.80">각성</span><i class="gfill"></i><b class="cdn"></b></div>
+  <div class="tb mid" id="tDodge" data-k=" "><canvas width="32" height="32"></canvas><span data-s="ui.index.81">점멸</span><i class="cdo"></i><u class="pips blue"></u></div>
+  <div class="tb act" id="tF" data-k="f"><span class="al" data-s="ui.index.82">줍기</span></div>
   <div class="tb sm" id="tWep"></div>
-  <div class="tb sm" id="tMap" data-k="Tab">지도</div>
+  <div class="tb sm" id="tMap" data-k="Tab" data-s="ui.index.83">지도</div>
   <div class="tb sm" id="tPause" data-k="Escape">❚❚</div>
-  <div class="tb sm" id="tFull">전체</div>
-  <div class="tb sm" id="tInv" data-k="i">가방</div>
+  <div class="tb sm" id="tFull" data-s="ui.index.84">전체</div>
+  <div class="tb sm" id="tInv" data-k="i" data-s="ui.index.85">가방</div>
 </div>
-<div id="rotate"><b>⟳</b>가로로 돌려 주세요<span style="font-size:11px;color:var(--quiet)">던리스는 가로 화면에서 플레이합니다.</span></div>
+<div id="rotate"><b>⟳</b>가로로 돌려 주세요<span style="font-size:11px;color:var(--quiet)" data-s="ui.index.86">던리스는 가로 화면에서 플레이합니다.</span></div>
 
 <script>/* 오류 표시: 휴대폰 등 콘솔을 볼 수 없는 기기에서 첫 오류를 화면에 띄움 */
 (function(){var shown=0;function show(m){if(shown++>2)return;var b=document.getElementById('errBox');if(!b){b=document.createElement('pre');b.id='errBox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;margin:0;padding:8px 10px;background:#2a0d12;color:#ffd7d7;border:2px solid #e05060;font:12px/1.4 monospace;white-space:pre-wrap;max-height:45vh;overflow:auto';(document.body||document.documentElement).appendChild(b);}b.textContent+=m+'\n';}
 window.addEventListener('error',function(e){show('오류: '+e.message+'\n위치: '+(e.filename||'').split('/').pop()+' '+e.lineno+':'+e.colno+(e.error&&e.error.stack?'\n'+String(e.error.stack).split('\n').slice(0,4).join('\n'):'')+'\n'+navigator.userAgent);});
 window.addEventListener('unhandledrejection',function(e){show('오류(promise): '+(e.reason&&e.reason.message||e.reason));});})();</script>
-<script src="music.js"></script>
-<!-- 게임 코드: js/ 폴더를 번호 순서대로 불러온다 (순서 중요 — 앞 파일의 함수·상수를 뒤 파일이 쓴다. 새 파일은 번호 사이에 끼워 넣기) -->
-<iframe id="denGame" title="미니게임"></iframe>
-<script src="js/core.js"></script>
-<script src="js/world.js"></script>
-<script src="js/combat.js"></script>
-<script src="js/town.js"></script>
-<script src="js/frame.js"></script>
-<script src="js/stage_props.js"></script>
-<script src="js/bounty.js"></script>
-<script src="js/stage_maps.js"></script>
-<script src="js/cult_ruin.js"></script>
-<script src="js/death_fx.js"></script>
-<script src="js/class_skills.js"></script>
-<script src="js/rooms_extra.js"></script>
-<script src="js/siege.js"></script>
-<script src="js/story_ui.js"></script>
-<script src="js/cultboss.js"></script>
-<script src="js/misc_fx.js"></script>
-<script src="js/daycity.js"></script>
-<script src="js/light2.js"></script> <!-- v4.14 빛의 각인 개편 (평타 성질 · 잔탄 · 강화) -->
-<script src="js/seal_altar.js"></script> <!-- v4.15 봉인 제단 방 (보스 방 앞방 · 장별 제단 · 컷신) -->
-<script src="js/ashking_v2.js"></script> <!-- v4.16 잿빛 왕 리디자인 (사자 수인 왕 · 애쉬른 왕홀 밤 버전) -->
-<script src="js/ending_v2.js"></script> <!-- v4.17 엔딩: 왕관 연출 없이 하루가 끝나는 흐름 (왕홀 보석이 마지막 불빛) -->
-<script src="js/throne_room.js"></script> <!-- v4.19 4장 보스 방 「쓸쓸한 왕좌」 · 잿빛 왕 등장 컷신 -->
-<script src="js/boss_roll.js"></script> <!-- v4.20 불꽃 비늘 교주 · 잿빛 왕 구르기 회피 -->
-<script src="js/title_logo.js"></script> <!-- v4.23 타이틀 화면: DAWNLESS 로고 · 영문 부제 · 탑 위에서 내려다보는 밤의 세계 · 상자 없는 메뉴 -->
+<script src="js/engine/music.js?v=509"></script>
+<script src="js/strings/ko.js?v=517p"></script>
+<script src="js/strings/en.js?v=517p"></script>
+<script src="js/strings/i18n.js?v=431b"></script>
+<script src="js/engine/base.js?v=431b"></script>
+<script src="js/engine/state.js?v=501"></script>
+<script src="js/engine/sound.js?v=509"></script>
+<script src="js/engine/sprites.js?v=431b"></script>
+<script src="js/gear/weapon_art.js?v=431b"></script>
+<script src="js/gear/weapon_catalog.js?v=431b"></script>
+<script src="js/monsters/ch2_citadel.js?v=431b"></script>
+<script src="js/monsters/ch4_capital.js?v=431b"></script>
+<script src="js/monsters/boss_gurug.js?v=431b"></script>
+<script src="js/maps/dungeon.js?v=517n"></script>
+<script src="js/maps/special_rooms.js?v=431b"></script>
+<script src="js/story/legend_lines.js?v=507"></script>
+<script src="js/ui/npcwin.js?v=517n"></script> <!-- v4.89 NPC 창 공통 -->
+<script src="js/combat/hit.js?v=431b"></script>
+<script src="js/monsters/common.js?v=431b"></script>
+<script src="js/monsters/invaders.js?v=431b"></script>
+<script src="js/monsters/bosses_core.js?v=480"></script>
+<script src="js/gear/weapon_skills.js?v=509"></script>
+<script src="js/player/light.js?v=486"></script>
+<script src="js/player/knight.js?v=486"></script>
+<script src="js/player/ranged.js?v=513"></script>
+<script src="js/engine/fx.js?v=431b"></script>
+<script src="js/gear/forge.js?v=517o"></script>
+<script src="js/maps/ch2_citadel.js?v=431b"></script>
+<script src="js/maps/ch1_meadow.js?v=431b"></script>
+<script src="js/maps/room_draw.js?v=431b"></script>
+<script src="js/gear/items.js?v=498"></script>
+<script src="js/gear/weapon_icons.js?v=485"></script>
+<script src="js/maps/decor.js?v=431b"></script>
+<script src="js/story/ending.js?v=431b"></script>
+<script src="js/town/home.js?v=511"></script>
+<script src="js/town/archive.js?v=511"></script>
+<script src="js/town/bistro.js?v=511"></script>
+<script src="js/story/truth1.js?v=517j"></script>
+<script src="js/monsters/ch3_orc.js?v=431b"></script>
+<script src="js/monsters/boss_krugash.js?v=431b"></script>
+<script src="js/maps/ch3_camp.js?v=431b"></script>
+<script src="js/monsters/rig.js?v=517n"></script>
+<script src="js/engine/lighting.js?v=486"></script>
+<script src="js/ui/title.js?v=514"></script>
+<script src="js/ui/icons.js?v=431b"></script>
+<script src="js/ui/hud.js?v=517j"></script>
+<script src="js/ui/menu.js?v=485"></script>
+<script src="js/gear/inventory.js?v=517"></script>
+<script src="js/ui/select.js?v=431b"></script>
+<script src="js/engine/loop.js?v=517n"></script>
+<script src="js/maps/scenery12.js?v=431b"></script>
+<script src="js/maps/ch4_capital.js?v=431b"></script>
+<script src="js/maps/scenery34.js?v=431b"></script>
+<script src="js/story/truth3.js?v=504b"></script>
+<script src="js/maps/occupancy.js?v=431b"></script>
+<script src="js/maps/ch4_extra.js?v=431b"></script>
+<script src="js/town/den.js?v=456"></script>
+<script src="js/town/blackmarket.js?v=517p"></script> <!-- v4.86 암거래상 -->
+<script src="js/town/pets.js?v=500"></script> <!-- v4.95 저주 유물 펫 -->
+<script src="js/strings/rollword.js?v=431b"></script>
+<script src="js/maps/cult_ruin.js?v=511"></script>
+<script src="js/monsters/boss_fx.js?v=431b"></script>
+<script src="js/player/misc.js?v=431b"></script>
+<script src="js/monsters/ch1_meadow.js?v=431b"></script>
+<script src="js/town/altar.js?v=517n"></script>
+<script src="js/gear/skills_knight.js?v=517k"></script>
+<script src="js/player/awakening.js?v=431b"></script>
+<script src="js/ui/loading.js?v=431b"></script>
+<script src="js/maps/blood_altar.js?v=431b"></script>
+<script src="js/maps/ch2_extra.js?v=431b"></script>
+<script src="js/maps/ch3_extra.js?v=431b"></script>
+<script src="js/maps/ch4_extra2.js?v=431b"></script>
+<script src="js/monsters/siege.js?v=480"></script>
+<script src="js/monsters/ch4_ashgrip.js?v=431b"></script>
+<script src="js/player/grabpose.js?v=431b"></script>
+<script src="js/story/cinema.js?v=508"></script>
+<script src="js/story/notebook.js?v=514"></script>
+<script src="js/monsters/boss_cult.js?v=508"></script>
+<script src="js/maps/boss_door.js?v=431b"></script>
+<script src="js/story/clue.js?v=468"></script>
+<script src="js/monsters/boss_grogi.js?v=431b"></script>
+<script src="js/ui/select_anim.js?v=512"></script>
+<script src="js/town/heartroom.js?v=515"></script>
+<script src="js/town/daycity.js?v=517q"></script>
+<script src="js/monsters/boss_ashern.js?v=504"></script>
+<script src="js/story/dayend.js?v=480c"></script>
+<script src="js/player/light2.js?v=431b"></script>
+<script src="js/player/gemart.js?v=516"></script>
+<script src="js/player/gems.js?v=517m"></script>
+<script src="js/monsters/boss_ashking.js?v=431b"></script>
+<script src="js/story/ending2.js?v=501b"></script>
+<script src="js/maps/throne_room.js?v=431b"></script>
+<script src="js/monsters/boss_roll.js?v=460"></script>
+<script src="js/engine/gore.js?v=505"></script>
+<!-- v4.23 타이틀 화면: DAWNLESS 로고 · 영문 부제 · 탑 위에서 내려다보는 밤의 세계 · 상자 없는 메뉴 -->
 <!-- v3.37 성벽 공격 구멍 뺌 (사용자 결정: 난잡함) · 파일 js/66_wallholes.js 는 남겨 둠 -->
+<script>/* v4.63 모든 게임 코드와 글꼴이 준비되고 첫 화면을 한 번 그린 뒤에 화면을 보여 줌 (글꼴이 늦어도 3초 뒤에는 보여 줌) */
+(function () { var d = document.documentElement, done = false, go = function () { if (done) return; done = true; requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.remove('boot'); }); }); };
+  var t = setTimeout(go, 3000), f = document.fonts && document.fonts.ready ? document.fonts.ready : null; if (f) f.then(function () { clearTimeout(t); go(); }, function () { clearTimeout(t); go(); }); else { clearTimeout(t); go(); } })();</script>
 </body>
 </html>
